@@ -30,16 +30,17 @@ import founders as F
 import inventory as INV
 import rewards as R
 
-LEVELS = ("blue", "pink", "red", "golden")             # visual category of the EARNED level (low -> high)
+LEVELS = ("keepsake", "vanity", "atelier", "signature")  # V8.5: privilege names (low -> high); no colour classes (owner, V8.4)
+OLD_LEVELS = {"blue": "keepsake", "pink": "vanity", "red": "atelier", "golden": "signature"}  # V8.3 RD names -> V8.5
 RANK = {lv: i for i, lv in enumerate(LEVELS)}
 TIERS = R.TIERS
 
 # Every number below is a DRAFT placeholder. The program cannot go live until the owner confirms them.
 DEFAULTS = {
-    "thresholds": {"blue": 100.0, "pink": 200.0, "red": 300.0, "golden": 400.0},   # month net spend (USD)
-    "tier_cap": {"member": "red", "gold": "golden", "elite": "golden"},           # highest level per tier
-    "elite_step_up": True,              # Elite members reaching Blue get one level higher (still capped)
-    "level_cost_cap": {"blue": 4.0, "pink": 7.0, "red": 11.0, "golden": 18.0},     # max landed cost per gift
+    "thresholds": {"keepsake": 100.0, "vanity": 200.0, "atelier": 300.0, "signature": 400.0},   # month net spend (USD)
+    "tier_cap": {"member": "atelier", "gold": "signature", "elite": "signature"},           # highest level per tier
+    "elite_step_up": True,              # Elite members reaching Keepsake get one level higher (still capped)
+    "level_cost_cap": {"keepsake": 4.0, "vanity": 7.0, "atelier": 11.0, "signature": 18.0},     # max landed cost per gift
     "max_gift_ratio": 0.10,             # landed gift cost <= 10% of the month's net spend (margin guard)
     "open_grace_months": 1,             # a drop of month M can be opened until the end of month M+1
     "separate_shipping_fee": None,      # None = a separate parcel is never offered (gift waits for an order)
@@ -47,19 +48,19 @@ DEFAULTS = {
 }
 REEL_LEN, WIN_INDEX = 56, 48            # cards in the reel, position of the earned gift (same for everyone)
 
-THEMES = {   # month -> (key, English title, line, accent colour); all twelve are editable drafts
-    "01": ("new-beginnings", "New Beginnings", "A fresh ritual for a fresh year.", "#C9D6E3"),
-    "02": ("love-your-ritual", "Love Your Ritual", "A little more love for your daily care.", "#E8B4BC"),
-    "03": ("spring-renewal", "Spring Renewal", "Renew, refresh, begin again.", "#B9CBB0"),
-    "04": ("fresh-glow", "Fresh Glow", "Light, dewy and yours.", "#F1D9B5"),
-    "05": ("bloom", "Bloom", "Your ritual in full bloom.", "#E6C1CF"),
-    "06": ("golden-hour", "Golden Hour", "Warm light, slow evenings.", "#E7C48C"),
-    "07": ("sun-ritual", "Sun Ritual", "Summer care, beautifully kept.", "#F0C38E"),
-    "08": ("late-summer-calm", "Late Summer Calm", "Slow down. Breathe. Care.", "#CDBBA7"),
+THEMES = {   # month -> (key, English title, line, accent); V8.5: accents only from the gold/ivory family; editable drafts
+    "01": ("new-beginnings", "New Beginnings", "A fresh ritual for a fresh year.", "#FAF8F4"),
+    "02": ("love-your-ritual", "Love Your Ritual", "A little more love for your daily care.", "#F3DFB8"),
+    "03": ("spring-renewal", "Spring Renewal", "Renew, refresh, begin again.", "#E9DCC4"),
+    "04": ("fresh-glow", "Fresh Glow", "Light, dewy and yours.", "#F3DFB8"),
+    "05": ("bloom", "Bloom", "Your ritual in full bloom.", "#E9DCC4"),
+    "06": ("golden-hour", "Golden Hour", "Warm light, slow evenings.", "#D7B98A"),
+    "07": ("sun-ritual", "Sun Ritual", "Summer care, beautifully kept.", "#D7B98A"),
+    "08": ("late-summer-calm", "Late Summer Calm", "Slow down. Breathe. Care.", "#CDB58C"),
     "09": ("atelier-season", "Atelier Season", "Crafted in our atelier, for you.", "#D7B98A"),
-    "10": ("midnight-ritual", "Midnight Ritual", "Deep, quiet, after dark.", "#8E7BA8"),
-    "11": ("gratitude", "Gratitude", "Thank you for being part of Ardora.", "#C8A27A"),
-    "12": ("winter-radiance", "Winter Radiance", "A radiant close to the year.", "#E9E4DA"),
+    "10": ("midnight-ritual", "Midnight Ritual", "Deep, quiet, after dark.", "#B89663"),
+    "11": ("gratitude", "Gratitude", "Thank you for being part of Ardora.", "#C9A877"),
+    "12": ("winter-radiance", "Winter Radiance", "A radiant close to the year.", "#FAF8F4"),
 }
 
 SCHEMA = """
@@ -80,7 +81,7 @@ CREATE TABLE IF NOT EXISTS drop_months (
 );
 CREATE TABLE IF NOT EXISTS drop_pool (
   month TEXT NOT NULL,
-  level TEXT NOT NULL CHECK (level IN ('blue','pink','red','golden')),
+  level TEXT NOT NULL CHECK (level IN ('keepsake','vanity','atelier','signature')),
   gift_sku TEXT NOT NULL,
   priority INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (month, level, gift_sku)
@@ -90,7 +91,7 @@ CREATE TABLE IF NOT EXISTS drop_entitlements (
   customer_id TEXT NOT NULL,
   month TEXT NOT NULL,
   holder TEXT,                                   -- verified phone hash: one drop per person per month
-  level TEXT CHECK (level IN ('blue','pink','red','golden')),
+  level TEXT CHECK (level IN ('keepsake','vanity','atelier','signature')),
   earned_level TEXT NOT NULL,                    -- level from spend + tier before any stock step-down
   gift_sku TEXT,
   landed_cost REAL,
@@ -114,13 +115,56 @@ CREATE TABLE IF NOT EXISTS drop_events (id INTEGER PRIMARY KEY AUTOINCREMENT, at
 """
 
 
+def _migrate_levels(db):
+    """V8.5: a V8.3 RD database used colour level names (blue/pink/red/golden) in CHECK constraints, stored config and
+    reels. Rebuild those tables with the privilege names. Idempotent; runs inside one transaction."""
+    row = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='drop_pool'").fetchone()
+    if not row or "'blue'" not in row[0]:
+        return False
+    case = "CASE level " + " ".join("WHEN '%s' THEN '%s'" % kv for kv in OLD_LEVELS.items()) + " ELSE level END"
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        for t in ("drop_pool", "drop_entitlements"):
+            db.execute("ALTER TABLE %s RENAME TO %s_v83" % (t, t))
+        db.execute("DROP INDEX IF EXISTS drop_one_per_person")
+        for stmt in [x for x in SCHEMA.split(";\n") if x.strip()]:
+            db.execute(stmt)
+        db.execute("INSERT INTO drop_pool SELECT month, %s, gift_sku, priority FROM drop_pool_v83" % case)  # nosec B608
+        cols = [r[1] for r in db.execute("PRAGMA table_info(drop_entitlements_v83)")]
+        sel = ", ".join(case.replace("level", c) if c in ("level", "earned_level") else c for c in cols)
+        sel = sel.replace("CASE earned_earned_level", "CASE earned_level")
+        db.execute("INSERT INTO drop_entitlements(%s) SELECT %s FROM drop_entitlements_v83" % (", ".join(cols), sel))  # nosec B608
+        for t in ("drop_pool", "drop_entitlements"):
+            db.execute("DROP TABLE %s_v83" % t)
+        for eid, reel in db.execute("SELECT id, reel FROM drop_entitlements WHERE reel IS NOT NULL").fetchall():
+            cards = json.loads(reel)
+            for c in cards:
+                c["level"] = OLD_LEVELS.get(c.get("level"), c.get("level"))
+            db.execute("UPDATE drop_entitlements SET reel=? WHERE id=?", (json.dumps(cards), eid))
+        st = db.execute("SELECT config FROM drop_program WHERE id=1").fetchone()
+        if st:
+            cfg = json.loads(st[0])
+            for key in ("thresholds", "level_cost_cap"):
+                if key in cfg:
+                    cfg[key] = {OLD_LEVELS.get(k, k): v for k, v in cfg[key].items()}
+            if "tier_cap" in cfg:
+                cfg["tier_cap"] = {k: OLD_LEVELS.get(v, v) for k, v in cfg["tier_cap"].items()}
+            db.execute("UPDATE drop_program SET config=? WHERE id=1", (json.dumps(cfg),))
+        db.execute("INSERT INTO drop_events(at,entitlement_id,event,detail) VALUES (strftime('%s','now'),NULL,'migrated_v85','colour levels renamed')")
+        db.execute("COMMIT")
+    except Exception:
+        db.execute("ROLLBACK")
+        raise
+    return True
+
+
 def _cfg_problems(cfg):
     th, caps = cfg["thresholds"], cfg["level_cost_cap"]
     out = []
     if set(th) != set(LEVELS) or any(th[lv] is None or th[lv] <= 0 for lv in LEVELS):
         out.append("every level needs a positive spend threshold")
     elif any(th[LEVELS[i]] >= th[LEVELS[i + 1]] for i in range(3)):
-        out.append("thresholds must rise from blue to golden")
+        out.append("thresholds must rise from keepsake to signature")
     if set(caps) != set(LEVELS) or any(caps[lv] is None or caps[lv] <= 0 for lv in LEVELS):
         out.append("every level needs a positive cost cap")
     if not 0 < float(cfg["max_gift_ratio"]) <= 0.5:
@@ -137,6 +181,7 @@ class Drops:
         self.inv = inventory or INV.Inventory(founders)
         self.tz = self.r.tz
         db = self.f._connect()
+        _migrate_levels(db)
         db.executescript(SCHEMA)
         db.execute("INSERT OR IGNORE INTO drop_program(id,status,config,updated_at) VALUES (1,'off',?,?)",
                    (json.dumps(DEFAULTS), self.f._now()))
@@ -194,7 +239,7 @@ class Drops:
 
     # ------------------------------------------------------------ months and pools (staff drafts, owner approves)
     def month_set(self, month, actor, pools):
-        """pools = {"blue": ["SKU", ...], ...} in priority order. Editing a month puts it back to draft."""
+        """pools = {"keepsake": ["SKU", ...], ...} in priority order. Editing a month puts it back to draft."""
         theme = THEMES[month[5:7]][0]
 
         def tx(db):
