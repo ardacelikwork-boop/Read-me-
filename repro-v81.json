@@ -1,0 +1,27 @@
+{
+ "version": "V8.1",
+ "P0-1": {
+  "gift_attached_to_1_dollar_order_next_month": 0
+ },
+ "P0-2": {
+  "rewards_in_one_month": 1,
+  "results": [
+   "claimed",
+   "refused:monthly_limit",
+   "refused:monthly_limit"
+  ]
+ },
+ "P0-3": {
+  "codes_deactivated_on_cancel": 1
+ },
+ "P0-4": {
+  "approved_with_0.01_budget": false,
+  "approval": "refused:cost_missing"
+ },
+ "P0-5": {
+  "claim_without_activated_card": "refused:card_not_activated"
+ },
+ "P0-6": {
+  "printable_cards_before_any_member": 100
+ }
+}

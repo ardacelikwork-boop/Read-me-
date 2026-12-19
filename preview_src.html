@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ardora Founders 100 preview</title>
+<meta name="claude:search" content="An interactive preview of a 100-member founders programme for a skincare brand: a customer signs in, verifies a phone, orders, earns a numbered black and gold card with a holographic tilt and a verification QR code. Includes an admin panel with member counts, card shipping states, discount use and CSV export, plus a scenario lab for duplicates, cancellations, refunds and the 100 limit.">
+<style>/*FONTS*/</style>
+<style>/*THEMECSS*/</style>
+<style>
+:root{--font-body-scale:1;--font-heading-scale:1;--page-width:120rem;--ardora-obsidian:#0E0D0C;--ardora-obsidian-rgb:14,13,12;--ardora-gold:#D7B98A;--ardora-gold-rgb:215,185,138;--ardora-gold-light:#e6d3b5;--ardora-gold-deep:#b48c4f;--ardora-ivory:#FAF8F4;--ardora-ivory-rgb:250,248,244;--ardora-stone:#D5CCBF;--ardora-ease:cubic-bezier(.2,.7,.1,1);--font-heading-family:'Bodoni Moda',Georgia,serif;--font-body-family:'Manrope',Arial,sans-serif;--a-heading-scale:1;--a-heading-scale-mobile:1;color-scheme:light}
+html{font-size:62.5%;box-sizing:border-box}*,*::before,*::after{box-sizing:inherit;min-width:0}
+body{margin:0;background:#0E0D0C;color:#FAF8F4;font-family:var(--font-body-family);font-size:1.5rem;line-height:1.6;letter-spacing:.02em;overflow-x:clip}
+.pv-bar{position:sticky;top:0;z-index:20;background:#000;border-bottom:1px solid rgba(215,185,138,.25)}
+.pv-note{margin:0;padding:6px 16px;font-size:1.2rem;color:#D7B98A;text-align:center}
+.pv-tabs{display:flex;gap:4px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
+.pv-tabs button{flex:none;font:600 1.2rem/1 Manrope,sans-serif;letter-spacing:.08em;border:1px solid rgba(215,185,138,.35);background:none;color:#FAF8F4;padding:12px 14px;min-height:44px;cursor:pointer}
+.pv-tabs button[aria-selected=true]{background:#D7B98A;color:#0E0D0C;border-color:#D7B98A}
+.pv-view{display:none}.pv-view.is-on{display:block}
+.pv-wrap{max-width:1240px;margin:0 auto;padding:40px 20px 80px}
+.pv-ivory{background:#FAF8F4;color:#0E0D0C}
+.pv-h{font-family:var(--font-heading-family);font-weight:400;font-size:clamp(3rem,5vw,4.8rem);line-height:1.05;margin:0 0 12px}
+.pv-sub{color:rgba(250,248,244,.72);max-width:62ch;margin:0 0 28px}.pv-ivory .pv-sub{color:#5b5248}
+.pv-steps{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.pv-step{border:1px solid rgba(215,185,138,.3);padding:22px;display:grid;gap:12px;align-content:start}
+.pv-step h3{margin:0;font:600 1.2rem/1.2 Manrope;letter-spacing:.18em;text-transform:uppercase;color:#D7B98A}
+.pv-step.is-done{border-color:#D7B98A;background:rgba(215,185,138,.07)}
+.pv-field{display:grid;gap:6px}.pv-field label{font-size:1.2rem;color:rgba(250,248,244,.7)}
+.pv-field input,.pv-field select{font:inherit;font-size:16px;padding:12px;background:#151412;border:1px solid rgba(215,185,138,.35);color:#FAF8F4;min-height:44px}
+.pv-btn{font:600 1.2rem/1 Manrope;letter-spacing:.16em;text-transform:uppercase;padding:14px 18px;min-height:44px;border:1px solid #D7B98A;background:#D7B98A;color:#0E0D0C;cursor:pointer}
+.pv-btn--ghost{background:none;color:#D7B98A}.pv-btn:disabled{opacity:.4;cursor:not-allowed}
+.pv-btn:focus-visible,.pv-tabs button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pv-msg{font-size:1.3rem;min-height:1.6em;color:#e6d3b5}.pv-msg.is-bad{color:#f0a48f}
+.pv-kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:24px}
+.pv-kpi{border:1px solid rgba(215,185,138,.3);padding:16px}.pv-kpi b{display:block;font-family:var(--font-heading-family);font-weight:400;font-size:3.6rem;line-height:1;color:#D7B98A}
+.pv-kpi span{font-size:1.2rem;color:rgba(250,248,244,.7)}
+.pv-meter{height:8px;background:rgba(215,185,138,.15);margin:8px 0 24px}.pv-meter i{display:block;height:100%;background:#D7B98A;transition:width .4s}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:1.3rem}th,td{padding:10px 8px;border-bottom:1px solid rgba(215,185,138,.18);text-align:left;white-space:nowrap}
+th{font-weight:600;color:#D7B98A;font-size:1.1rem;letter-spacing:.1em;text-transform:uppercase}
+td select{font:inherit;background:#151412;color:#FAF8F4;border:1px solid rgba(215,185,138,.35);padding:6px;min-height:36px}
+.pv-log{font:1.25rem/1.5 ui-monospace,Menlo,monospace;background:#000;border:1px solid rgba(215,185,138,.2);padding:12px;max-height:340px;overflow:auto;white-space:pre-wrap}
+.pv-lab{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:20px}
+.pv-lab button{text-align:left;font:inherit;font-size:1.4rem;padding:14px;border:1px solid rgba(215,185,138,.35);background:#151412;color:#FAF8F4;cursor:pointer;min-height:64px}
+.pv-lab button b{display:block;color:#D7B98A;font-weight:600;margin-bottom:4px}
+.pv-earn{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:radial-gradient(60% 60% at 50% 45%,#1d1a16,#000);text-align:center;padding:24px}
+.pv-earn.is-on{display:grid}
+.pv-earn__ring{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(215,185,138,.5);display:grid;place-items:center;margin:0 auto 28px;position:relative}
+.pv-earn__ring::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid transparent;border-top-color:#D7B98A;animation:pvspin 1.4s linear infinite}
+.pv-earn__no{font-family:var(--font-heading-family);font-size:clamp(5rem,14vw,8.8rem);color:#D7B98A;line-height:1;opacity:0;transform:scale(.8);transition:all .9s var(--ardora-ease)}
+.pv-earn.is-num .pv-earn__no{opacity:1;transform:none}.pv-earn.is-num .pv-earn__ring::after{animation:none;border-color:#D7B98A}
+.pv-earn p{margin:6px 0;color:#e6d3b5}
+@keyframes pvspin{to{transform:rotate(360deg)}}
+.pv-mail{max-width:620px;margin:0 auto;background:#fff;color:#0E0D0C;border:1px solid #e5ded2}
+.pv-mail header{background:#0E0D0C;padding:28px;text-align:center}.pv-mail .b{padding:32px;font-size:1.5rem;line-height:1.7}
+.pv-mail h2{font-family:var(--font-heading-family);font-weight:400;font-size:3rem;margin:0 0 12px}
+.pv-draft{display:inline-block;font-size:1.1rem;letter-spacing:.14em;text-transform:uppercase;border:1px solid #b48c4f;color:#b48c4f;padding:4px 8px;margin-bottom:16px}
+.pv-verify{max-width:460px;margin:0 auto;text-align:center;border:1px solid rgba(215,185,138,.35);padding:36px 24px}
+.pv-verify .ok{font-family:var(--font-heading-family);font-size:4rem;color:#D7B98A;margin:8px 0}
+.pv-two{display:grid;gap:48px;align-items:center}@media(min-width:900px){.pv-two{grid-template-columns:1fr 1.1fr}}
+.a-fcard{color:#D7B98A}
+@media(prefers-reduced-motion:reduce){.pv-earn__ring::after{animation:none}.pv-earn__no{transition:none}}
+</style></head>
+<body class="ardora-motion--subtle">
+<div class="pv-bar" lang="tr">
+  <p class="pv-note">Founders 100 önizlemesi · tarayıcı içi simülasyon · Shopify'a bağlı değil · SMS gönderilmez · örnek veriler</p>
+  <div class="pv-tabs" role="tablist" aria-label="Bölümler">
+    <button role="tab" data-v="akis" aria-selected="true">Müşteri akışı</button>
+    <button role="tab" data-v="kart" aria-selected="false">Dijital kart</button>
+    <button role="tab" data-v="tesekkur" aria-selected="false">Teşekkür sayfası</button>
+    <button role="tab" data-v="dogrula" aria-selected="false">QR doğrulama</button>
+    <button role="tab" data-v="panel" aria-selected="false">Yönetim paneli</button>
+    <button role="tab" data-v="lab" aria-selected="false">Senaryo testleri</button>
+    <button role="tab" data-v="eposta" aria-selected="false">Hoş geldin e-postası</button>
+  </div>
+</div>
+
+<main>
+<!-- 1. customer flow -->
+<section class="pv-view is-on" id="akis"><div class="pv-wrap">
+  <h1 class="pv-h">Become a Founder</h1>
+  <p class="pv-sub" lang="tr">Müşterinin göreceği akış. Hesaba giriş, telefon doğrulama ve ödenmiş sipariş tamamlanınca numarayı sunucu verir; tarayıcı yalnızca sonucu gösterir.</p>
+  <div class="pv-steps">
+    <div class="pv-step" id="st1"><h3>1 · Sign in</h3>
+      <div class="pv-field"><label for="cname">Customer name</label><input id="cname" value="Elena Hart" autocomplete="off"></div>
+      <button class="pv-btn" id="b-login" type="button">Sign in</button><p class="pv-msg" id="m1"></p></div>
+    <div class="pv-step" id="st2"><h3>2 · Verify your mobile</h3>
+      <div class="pv-field"><label for="cphone">Mobile number</label><input id="cphone" inputmode="tel" value="(415) 555-0127" autocomplete="off"></div>
+      <button class="pv-btn pv-btn--ghost" id="b-send" type="button" disabled>Send code</button>
+      <div class="pv-field"><label for="ccode">6-digit code</label><input id="ccode" inputmode="numeric" maxlength="6" autocomplete="off" disabled></div>
+      <button class="pv-btn" id="b-verify" type="button" disabled>Verify</button><p class="pv-msg" id="m2"></p></div>
+    <div class="pv-step" id="st3"><h3>3 · Place your order</h3>
+      <div class="pv-field"><label for="ctotal">Order subtotal (USD)</label><input id="ctotal" inputmode="decimal" value="74.00"></div>
+      <button class="pv-btn" id="b-order" type="button" disabled>Pay (simulated)</button><p class="pv-msg" id="m3"></p></div>
+  </div>
+</div></section>
+
+<!-- 2. digital card -->
+<section class="pv-view" id="kart"><div class="pv-wrap">
+  <div class="pv-two">
+    <div>
+      <p class="a-eyebrow" style="color:#D7B98A">Founders 100 · My account</p>
+      <h1 class="pv-h">Your Founders card</h1>
+      <p class="a-lead" id="k-no">No. — / 100</p>
+      <p class="pv-sub" id="k-state">Önce “Müşteri akışı” sekmesinde üyelik kazanın veya “Senaryo testleri”nden örnek üye ekleyin.</p>
+      <ul class="a-fmember__perks" role="list" style="border-color:rgba(215,185,138,.25)">
+        <li style="border-color:rgba(215,185,138,.25)"><p class="a-h3" style="margin:0">10% off your next order</p><p class="a-fmember__code"><span class="a-caption">Your code</span> <strong id="k-code">—</strong></p></li>
+      </ul>
+      <p class="pv-sub" lang="tr" style="margin-top:16px;font-size:1.25rem">Erken erişim, doğum günü hediyesi ve üyelere özel alan altyapı olarak hazır; onaylanana kadar müşteriye gösterilmez.</p>
+    </div>
+    <div class="a-fmember__visual">
+      <ardora-member-card class="a-fcard-wrap a-mcard" id="mcard" data-reveal="always">
+        <div class="a-mcard__inner">
+          <div class="a-fcard a-mcard__face a-mcard__front" role="img" aria-label="Founders card">
+            <span class="a-fcard__watermark" aria-hidden="true"><img src="/*LOGO_DETAILED*/" width="320" alt=""></span>
+            <span class="a-mcard__holo" aria-hidden="true"></span><span class="a-fcard__glare" aria-hidden="true"></span>
+            <span class="a-fcard__row"><span class="a-fcard__emblem"><img src="/*LOGO_EMBLEM*/" width="40" alt=""></span><span class="a-fcard__label">Founders</span></span>
+            <span class="a-fcard__main"><span class="a-mcard__name" id="k-name">Member name</span><span class="a-fcard__no" id="k-no2">No. — / 100</span></span>
+            <span class="a-fcard__row"><span class="a-fcard__wordmark"><img src="/*LOGO_WORDMARK*/" width="96" alt=""></span><span class="a-fcard__label">2027</span></span>
+          </div>
+          <div class="a-fcard a-mcard__face a-mcard__back" aria-hidden="true">
+            <span class="a-mcard__qr" data-qr-slot></span>
+            <span class="a-fcard__label">Scan to verify membership</span>
+            <span class="a-small a-mcard__hint">The code shows only the card number and its status.</span>
+          </div>
+        </div>
+      </ardora-member-card>
+      <button type="button" class="a-btn a-btn--outline a-mcard__flip pv-btn pv-btn--ghost" aria-pressed="false" data-flip>Show verification code</button>
+      <button type="button" class="pv-btn pv-btn--ghost" id="b-replay">Replay opening</button>
+    </div>
+  </div>
+</div></section>
+
+<!-- 3. thank-you page -->
+<section class="pv-view pv-ivory" id="tesekkur"><div class="pv-wrap" style="text-align:center;max-width:760px">
+  <p class="a-eyebrow">Founders 100</p>
+  <h1 class="pv-h" id="t-h">Welcome, Founder.</h1>
+  <p class="a-lead" id="t-no">Your number: — / 100</p>
+  <p class="pv-sub" style="margin:16px auto">Thank you for being one of our first hundred. Your digital card is waiting in your account. Your matte black card, a 3D-printed keepsake from our studio and a handwritten note will follow once your membership is confirmed.</p>
+  <p class="pv-sub" style="margin:0 auto 28px;font-size:1.3rem">Your 10% code for your next order: <strong id="t-code">—</strong></p>
+  <button class="pv-btn" type="button" data-goto="kart">View my card</button>
+  <p class="pv-sub" lang="tr" style="margin:28px auto 0;font-size:1.2rem">Not: Shopify ödeme sonrası “Thank you” sayfası temayla değişmez. Bu sayfa temadaki “Founders welcome” sayfasıdır; ödeme sonrası sayfaya kısa bir bildirim için uygulama uzantısı gerekir.</p>
+</div></section>
+
+<!-- 4. QR verify -->
+<section class="pv-view" id="dogrula"><div class="pv-wrap">
+  <h1 class="pv-h" style="text-align:center">Membership check</h1>
+  <p class="pv-sub" lang="tr" style="text-align:center;margin:0 auto 28px">QR kodu okutulunca açılan sayfa. Kişisel bilgi göstermez: yalnızca numara, durum ve yıl.</p>
+  <div class="pv-verify" id="v-box"><p>Kart sekmesinde QR'ı açın veya aşağıdan bir numara seçin.</p></div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px">
+    <select id="v-pick" aria-label="Üye seç" style="font:inherit;font-size:16px;background:#151412;color:#FAF8F4;border:1px solid rgba(215,185,138,.35);padding:10px;min-height:44px"></select>
+    <button class="pv-btn" id="b-scan" type="button">Simulate scan</button>
+    <button class="pv-btn pv-btn--ghost" id="b-forged" type="button">Forged code</button>
+  </div>
+</div></section>
+
+<!-- 5. admin -->
+<section class="pv-view" id="panel" lang="tr"><div class="pv-wrap">
+  <h1 class="pv-h">Founders yönetim paneli</h1>
+  <p class="pv-sub">Gerçekte uygulamanın Shopify Admin içindeki sayfası olur. Her istek Shopify oturum jetonuyla (session token) doğrulanır, yalnızca izin listesindeki personel girer ve her işlem denetim kaydına yazılır. Telefon numaraları saklanmaz; yalnızca son iki hane görünür.</p>
+  <div class="pv-field" style="max-width:340px;margin-bottom:20px"><label for="role">Oturum rolü (simülasyon)</label>
+    <select id="role"><option value="owner">Sahip: her şey</option><option value="fulfilment">Gönderim: kart üret ve ilerlet</option><option value="viewer">İzleyici: yalnızca görüntüle</option></select></div>
+  <div class="pv-kpis" id="kpis"></div>
+  <div class="pv-meter" aria-hidden="true"><i id="meter" style="width:0"></i></div>
+  <div class="pv-step" style="margin-bottom:24px"><h3>Vitrindeki sayaç (sunucunun yazdığı mağaza metafield'larından)</h3>
+    <p class="a-caption" lang="en" id="ctr-text" style="margin:0;font-size:1.5rem">—</p>
+    <p class="pv-msg" id="ctr-raw" style="font-family:ui-monospace,Menlo,monospace;font-size:1.2rem"></p></div>
+  <p class="pv-msg" id="m-card" aria-live="polite"></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+    <button class="pv-btn" id="b-csv" type="button">CSV dışa aktar</button>
+    <button class="pv-btn pv-btn--ghost" id="b-copy" type="button">CSV'yi kopyala</button>
+    <span class="pv-msg" id="m-csv"></span>
+  </div>
+  <div class="scroll"><table><thead><tr><th>No.</th><th>Müşteri</th><th>Sipariş</th><th>Durum</th><th>Telefon</th><th>Kart seri no</th><th>Kart durumu</th><th>İndirim kodu</th><th>Kullanım</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <h2 class="pv-h" style="font-size:2.6rem;margin-top:36px">Fiziksel kart geçmişi</h2>
+  <div class="scroll"><table><thead><tr><th>Zaman</th><th>Seri no</th><th>Durum</th><th>Kargo / takip</th><th>Kim</th><th>Not</th></tr></thead><tbody id="cardlog"></tbody></table></div>
+  <h2 class="pv-h" style="font-size:2.6rem;margin-top:36px">Yönetici denetim kaydı</h2>
+  <div class="scroll"><table><thead><tr><th>Zaman</th><th>Kim</th><th>İşlem</th><th>Sonuç</th></tr></thead><tbody id="audit"></tbody></table></div>
+  <h2 class="pv-h" style="font-size:2.6rem;margin-top:36px">İndirim kodu kullanım geçmişi</h2>
+  <div class="scroll"><table><thead><tr><th>Sipariş</th><th>Kod</th><th>No.</th><th>İndirim</th></tr></thead><tbody id="uses"></tbody></table></div>
+  <h2 class="pv-h" style="font-size:2.6rem;margin-top:36px">İşlem günlüğü</h2>
+  <div class="pv-log" id="log" aria-live="polite"></div>
+</div></section>
+
+<!-- 6. lab -->
+<section class="pv-view" id="lab" lang="tr"><div class="pv-wrap">
+  <h1 class="pv-h">Senaryo testleri</h1>
+  <p class="pv-sub">Kurallar sunucu prototipiyle aynıdır. Tarayıcı tek iş parçacıklı olduğundan buradaki “eşzamanlı” deneme sırayla işlenir; gerçek eşzamanlılık testi sunucu prototipinde 8 ayrı süreçle yapıldı.</p>
+  <div class="pv-lab">
+    <button type="button" data-s="fill"><b>99 üyeye doldur</b>Örnek müşterilerle 99 numarayı dağıtır.</button>
+    <button type="button" data-s="burst"><b>30 eşzamanlı sipariş</b>Aynı anda gelen 30 sipariş: numaralar çakışmaz, 100'de durur.</button>
+    <button type="button" data-s="dupcust"><b>Aynı müşteri ikinci sipariş</b>İkinci kart verilmez.</button>
+    <button type="button" data-s="dupphone"><b>Aynı telefon, başka hesap</b>Doğrulama reddedilir.</button>
+    <button type="button" data-s="dupevent"><b>Aynı webhook iki kez</b>Bir kez işlenir.</button>
+    <button type="button" data-s="cancel"><b>Sipariş iptali (geçici üye)</b>Numara havuza döner, sıradaki müşteri alır.</button>
+    <button type="button" data-s="refund"><b>Tam iade (geçici üye)</b>Üyelik kaldırılır, kod kapatılır.</button>
+    <button type="button" data-s="partial"><b>Kısmi iade</b>Asgari tutarın üstünde kalırsa üyelik sürer.</button>
+    <button type="button" data-s="final"><b>31 gün ileri sar + iade</b>Kesinleşmiş üyelik iadede kalır (öneri). Kartlar artık üretilebilir.</button>
+    <button type="button" data-s="early"><b>V7 · Geçici üyeye kart</b>Reddedilir: kart yalnızca kesinleşmiş üyeye.</button>
+    <button type="button" data-s="cancelfirst"><b>V7 · İptal, ödemeden önce gelir</b>Bildirimler ters sırada gelse de numara verilmez.</button>
+    <button type="button" data-s="refundfirst"><b>V7 · Tam iade, ödemeden önce</b>Sonradan gelen ödeme bildirimi üyelik açmaz.</button>
+    <button type="button" data-s="badfin"><b>V7 · İade/iptal durumlu ödeme</b>financial_status refunded/voided/pending: numara yok.</button>
+    <button type="button" data-s="waitcancel"><b>V7 · Telefon beklerken iptal</b>Müşteri sonra doğrulasa da numara verilmez.</button>
+    <button type="button" data-s="neworderevt"><b>V7 · Aynı sipariş, yeni bildirim kimliği</b>Sipariş bir kez işlenir.</button>
+    <button type="button" data-s="race"><b>V7 · 40 ödeme + 40 iptal karışık</b>Sıra ne olursa olsun hiç üye oluşmaz.</button>
+    <button type="button" data-s="shipped"><b>V7 · Kesin üye, kart kargolandı</b>Takip numarasıyla; sonra iade: üyelik ve kart kalır.</button>
+    <button type="button" data-s="secondcard"><b>V7 · Aynı kişiye ikinci fiziksel kart</b>Reddedilir; yalnızca gerekçeli 1 yenileme.</button>
+    <button type="button" data-s="lostcard"><b>V7 · Kayıp kart yenileme</b>Eski QR iptal, yeni seri; ikinci yenileme reddedilir.</button>
+    <button type="button" data-s="holderphone"><b>V7 · Kart sahibinin telefonu, yeni hesap</b>Reddedilir (ömür boyu kart kaydı).</button>
+    <button type="button" data-s="wrongcode"><b>V7 · 5 yanlış SMS kodu</b>Doğrulama 1 saat kilitlenir.</button>
+    <button type="button" data-s="ratelimit"><b>V7 · Kod isteği sınırları</b>60 sn bekleme ve saatlik sınır.</button>
+    <button type="button" data-s="nonus"><b>V7 · ABD dışı / ücretsiz hat numarası</b>Reddedilir.</button>
+    <button type="button" data-s="guest"><b>Misafir ve test siparişi</b>Numara almaz.</button>
+    <button type="button" data-s="reset"><b>Sıfırla</b>Tüm simülasyonu temizler.</button>
+  </div>
+  <div class="pv-log" id="lablog" aria-live="polite"></div>
+</div></section>
+
+<!-- 7. email -->
+<section class="pv-view pv-ivory" id="eposta"><div class="pv-wrap">
+  <div style="text-align:center" lang="tr"><span class="pv-draft">Taslak · gönderilmedi · onay bekliyor</span></div>
+  <div class="pv-mail">
+    <header><img src="/*LOGO_WORDMARK*/" width="150" alt="Ardora Wellness"></header>
+    <div class="b">
+      <p style="margin:0 0 6px;font-size:1.2rem;letter-spacing:.2em;text-transform:uppercase;color:#684E2C">Founders 100</p>
+      <h2>Welcome, Founder No. <span class="e-no">027</span>.</h2>
+      <p>Dear <span class="e-name">Elena</span>,</p>
+      <p>You are one of the first hundred people to bring Ardora into their daily ritual, and we wanted to thank you properly.</p>
+      <p><strong>Your digital Founders card</strong> is ready in your account. It carries your name and your number, <span class="e-no">027</span> of 100.</p>
+      <p><strong>10% off your next order</strong> with your personal code <strong class="e-code">FOUNDER-027-XXXXXX</strong>. It works once, on your account.</p>
+      <p><strong>What follows by post:</strong> your matte black Founders card, a small keepsake 3D-printed in our studio, and a handwritten note. We send these once your membership is confirmed, after your first order's return window.</p>
+      <p style="text-align:center;margin:28px 0"><a href="#kart" data-goto="kart" style="display:inline-block;background:#0E0D0C;color:#D7B98A;padding:14px 26px;text-decoration:none;letter-spacing:.16em;font-size:1.2rem;text-transform:uppercase">View my card</a></p>
+      <p>With gratitude,<br>Ardora Wellness</p>
+      <p style="font-size:1.2rem;color:#7a7066;border-top:1px solid #eee;padding-top:16px">Membership terms and the cancellation and refund rules will be linked here once approved.</p>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<div class="pv-earn" id="earn" role="dialog" aria-modal="true" aria-labelledby="earn-t">
+  <div>
+    <div class="pv-earn__ring"><span class="pv-earn__no" id="earn-no">027</span></div>
+    <p class="a-eyebrow" style="color:#D7B98A" id="earn-t">Founders 100</p>
+    <p id="earn-msg">Confirming your place…</p>
+    <button class="pv-btn" id="b-earn" type="button" style="margin-top:20px;opacity:0" disabled>Open my card</button>
+  </div>
+</div>
+
+<script>/*QRJS*/</script>
+<script>/*MEMBERJS*/</script>
+<script>
+{
+/* ---------- simulated Founders service: same rules as founders.py (V7) ---------- */
+const CAP = 100, PROVISIONAL_DAYS = 30, MIN_SUBTOTAL = 0, QR_BASE = 'https://ardorawellness.net/apps/founders/v/';
+const LIM = { cooldown: 60, perPhoneHour: 3, perCustomerDay: 5, failMax: 5, failWindow: 900, lock: 3600, ttl: 600, replacements: 1 };
+const BAD_FIN = ['refunded', 'voided', 'pending', 'authorized', 'expired'];
+let S;
+const now = () => S.clock;
+const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+const pad = n => String(n).padStart(3, '0');
+function fresh() { return { clock: Date.UTC(2027, 0, 15) / 1000, seats: Array.from({ length: CAP }, (_, i) => ({ no: i + 1, state: 'free', member: null })), phones: {}, phoneOwner: {}, members: {}, byOrder: {}, orders: {}, cands: {}, cards: {}, holders: {}, holderPhones: {}, cardEvents: [], attempts: [], uses: [], events: new Set(), audit: [], log: [], seq: 1, counter: null } }
+function log(kind, txt) { S.log.unshift('[' + new Date(now() * 1000).toISOString().slice(0, 10) + '] ' + kind.padEnd(22) + ' ' + txt); }
+function normPhone(raw) {
+  const d = raw.replace(/\D/g, ''); let e;
+  if (raw.trim().startsWith('+')) e = '+' + d; else if (d.length === 10) e = '+1' + d; else if (d.length === 11 && d[0] === '1') e = '+' + d;
+  else throw { code: 'phone_invalid', msg: 'Please enter a valid mobile number.' };
+  const m = /^\+1([2-9]\d{2})([2-9]\d{2})(\d{4})$/.exec(e);
+  if (!m || ['800', '833', '844', '855', '866', '877', '888'].includes(m[1])) throw { code: 'phone_not_us', msg: 'Founders verification is available for US mobile numbers only.' };
+  return e;
+}
+function hashPhone(e164) { let h = 2166136261; for (const c of 'pepper:' + e164) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
+const freeCount = () => S.seats.filter(s => s.state === 'free').length;
+const claimed = () => S.seats.filter(s => s.state === 'assigned').length;
+function counter() { S.counter = { claimed: claimed(), remaining: freeCount(), open: freeCount() > 0 }; }
+/* order state: kept even if cancel/refund arrives before payment */
+function orderRow(oid) { return S.orders[oid] || (S.orders[oid] = { cid: null, total: null, current: null, refunded: 0, cancelled: false, fin: null, paid: false }); }
+function orderProblem(oid) {
+  const o = orderRow(oid);
+  if (o.cancelled) return 'cancelled';
+  if (o.fin && BAD_FIN.includes(o.fin)) return 'financial_' + o.fin;
+  if (o.total === null) return 'not_paid_yet';
+  let net = o.total - o.refunded; if (o.current !== null) net = Math.min(net, o.current);
+  return net < Math.max(MIN_SUBTOTAL, 0.01) ? 'refunded_below_minimum' : null;
+}
+/* phone verification with limits (the real code check happens at the SMS provider) */
+function locked(cid, h) {
+  const t = S.attempts.filter(a => a.kind === 'fail' && (a.cid === cid || a.h === h) && a.at >= now() - LIM.lock - LIM.failWindow).map(a => a.at).sort((a, b) => a - b);
+  for (let i = 0; i + LIM.failMax - 1 < t.length; i++) if (t[i + LIM.failMax - 1] - t[i] <= LIM.failWindow && t[i + LIM.failMax - 1] >= now() - LIM.lock) return true;
+  return false;
+}
+function phoneOwnedElsewhere(cid, h) { return (S.phoneOwner[h] && S.phoneOwner[h] !== cid) || (S.holderPhones[h] && S.holderPhones[h] !== cid); }
+function phoneStart(cid, raw) {
+  const e = normPhone(raw), h = hashPhone(e);
+  if (phoneOwnedElsewhere(cid, h)) throw { code: 'phone_in_use', msg: 'This number is already linked to another account.' };
+  if (locked(cid, h)) throw { code: 'too_many_attempts', msg: 'Too many attempts. Please try again later.' };
+  const sends = S.attempts.filter(a => a.kind === 'send');
+  const last = Math.max(-Infinity, ...sends.filter(a => a.cid === cid).map(a => a.at));
+  if (now() - last < LIM.cooldown) throw { code: 'cooldown', msg: 'Please wait a minute before requesting a new code.' };
+  if (sends.filter(a => a.h === h && a.at >= now() - 3600).length >= LIM.perPhoneHour) throw { code: 'rate_limited', msg: 'Too many codes for this number. Please try again later.' };
+  if (sends.filter(a => a.cid === cid && a.at >= now() - 86400).length >= LIM.perCustomerDay) throw { code: 'rate_limited', msg: 'Too many codes today. Please try again tomorrow.' };
+  S.attempts.push({ at: now(), kind: 'send', cid, h }); log('sms_start (sim)', cid + ' **' + e.slice(-2));
+  return e.slice(-2);
+}
+function phoneCheck(cid, raw, approved) {
+  const e = normPhone(raw), h = hashPhone(e);
+  if (locked(cid, h)) throw { code: 'too_many_attempts', msg: 'Too many attempts. Please try again later.' };
+  const sent = Math.max(-Infinity, ...S.attempts.filter(a => a.kind === 'send' && a.cid === cid && a.h === h).map(a => a.at));
+  if (now() - sent > LIM.ttl) throw { code: 'code_expired', msg: 'This code has expired. Please request a new one.' };
+  if (!approved) { S.attempts.push({ at: now(), kind: 'fail', cid, h }); log('wrong_code', cid); throw { code: 'wrong_code', msg: 'That code is not correct.' }; }
+  S.attempts.push({ at: now(), kind: 'ok', cid, h });
+  return phoneVerified(cid, raw);
+}
+function phoneVerified(cid, raw) {
+  const e = normPhone(raw), h = hashPhone(e);
+  if (phoneOwnedElsewhere(cid, h)) throw { code: 'phone_in_use', msg: 'This number is already linked to another account.' };
+  if ((S.members[cid] || S.holders[cid]) && S.phones[cid] && S.phones[cid].h !== h) throw { code: 'member_phone_locked', msg: 'Your Founders membership is already linked to a verified number.' };
+  if (S.phones[cid]) delete S.phoneOwner[S.phones[cid].h];
+  S.phones[cid] = { h, last2: e.slice(-2) }; S.phoneOwner[h] = cid; log('phone_verified', cid);
+  for (const c of Object.values(S.cands).filter(c => c.cid === cid && c.exp >= now())) {
+    const p = orderProblem(c.oid);
+    if (p) { delete S.cands[c.oid]; log('not_eligible', cid + ' ' + c.oid + ' ' + p); continue; }
+    return allocate(cid, c.oid);
+  }
+  return null;
+}
+function orderPaid(o, evt) {
+  if (evt) { if (S.events.has('paid:' + evt)) { log('duplicate_event', evt); return null; } S.events.add('paid:' + evt); }
+  const cid = o.cid || null, r = orderRow(o.id), cur = o.current !== undefined ? +o.current : null;
+  const wasPaid = r.paid;
+  r.cid = cid; r.total = +o.total; if (cur !== null) r.current = r.current === null ? cur : Math.min(r.current, cur);
+  r.cancelled = r.cancelled || !!o.cancelled; if (o.fin) r.fin = o.fin; r.paid = true;
+  if (wasPaid) { log('duplicate_order', o.id + ' (new event id, ignored)'); return { refused: 'duplicate_order' }; }
+  (o.codes || []).forEach(code => { const m = Object.values(S.members).find(m => m.code === code); if (m) { S.uses.push({ order: o.id, code, no: m.seat, amount: o.discount || 0 }); log('discount_used', code + ' on ' + o.id); } });
+  let why = null;
+  if (o.test) why = 'test_order'; else if (!cid) why = 'guest_checkout'; else why = orderProblem(o.id);
+  if (!why) { if (S.members[cid]) why = 'already_member'; else if (!freeCount()) why = 'programme_full'; else if (!S.phones[cid]) why = 'phone_not_verified'; }
+  if (why === 'phone_not_verified') { S.cands[o.id] = { oid: o.id, cid, exp: now() + 72 * 3600 }; log('waiting_for_phone', cid + ' ' + o.id); return null; }
+  if (why) { log('not_eligible', (cid || 'guest') + ' ' + o.id + ' ' + why); return { refused: why }; }
+  return allocate(cid, o.id);
+}
+function allocate(cid, oid) {
+  if (S.members[cid] || !S.phones[cid]) return null;
+  const p = orderProblem(oid); if (p) { delete S.cands[oid]; log('not_eligible', cid + ' ' + oid + ' ' + p); return { refused: p }; }
+  const h = S.phones[cid].h; if (Object.values(S.members).some(m => m.h === h)) { log('not_eligible', cid + ' phone_already_member'); return null; }
+  const seat = S.seats.find(s => s.state === 'free');
+  if (!seat) { log('not_eligible', cid + ' programme_full'); delete S.cands[oid]; return { refused: 'programme_full' }; }
+  const m = { id: S.seq++, cid, h, seat: seat.no, oid, status: 'provisional', joined: now(), final: now() + PROVISIONAL_DAYS * 86400, qr: rnd(12), code: 'FOUNDER-' + pad(seat.no) + '-' + rnd(3), name: (S.names && S.names[cid]) || 'Member' };
+  seat.state = 'assigned'; seat.member = m.id; S.members[cid] = m; S.byOrder[oid] = cid;
+  Object.keys(S.cands).forEach(k => { if (S.cands[k].cid === cid) delete S.cands[k]; });
+  log('joined', 'No. ' + pad(seat.no) + ' ' + cid + ' ' + oid); counter();
+  if (!freeCount()) log('programme_closed', 'all ' + CAP + ' numbers assigned');
+  return m;
+}
+function reduce(oid, evt, { cancelled = false, refunded = 0, fin = null, topic = 'reduce' } = {}) {
+  if (evt) { if (S.events.has(topic + ':' + evt)) return 'duplicate'; S.events.add(topic + ':' + evt); }
+  const o = orderRow(oid); o.cancelled = o.cancelled || cancelled; o.refunded += refunded; if (fin) o.fin = fin;
+  const p = orderProblem(oid);
+  if (p && p !== 'not_paid_yet' && S.cands[oid]) { delete S.cands[oid]; log('candidate_dropped', oid + ' ' + p); }
+  const cid = S.byOrder[oid], m = cid && S.members[cid];
+  if (!m || m.oid !== oid) { log('order_reduced', oid + ' (no membership) ' + (p || '')); return 'no_membership'; }
+  if (!p) { log('partial_refund_kept', 'No. ' + pad(m.seat)); return 'kept_partial_refund'; }
+  if (m.status === 'active' || now() >= m.final) { log('refund_after_final', 'No. ' + pad(m.seat)); return 'kept_final'; }
+  const card = Object.values(S.cards).find(c => c.seat === m.seat && c.status !== 'void');
+  const shipped = card && ['shipped', 'delivered'].includes(card.status), seat = S.seats[m.seat - 1];
+  delete S.members[cid]; delete S.byOrder[oid];
+  if (card) { card.status = 'void'; card.why = 'membership_removed'; cardEvent(card.serial, 'void', 'system', 'membership removed'); }
+  if (shipped) { seat.state = 'retired'; seat.member = null; log('number_retired', 'No. ' + pad(m.seat) + ' (card already shipped)'); counter(); return 'removed_number_retired'; }
+  if (card && S.holders[cid] && S.holders[cid].first === card.serial && !S.holders[cid].repl) { delete S.holderPhones[S.holders[cid].h]; delete S.holders[cid]; }
+  seat.state = 'free'; seat.member = null;
+  log('number_released', 'No. ' + pad(m.seat) + ' ' + p); counter(); return 'removed_number_released';
+}
+function daily() { let n = 0; Object.values(S.members).forEach(m => { if (m.status === 'provisional' && m.final <= now() && !orderProblem(m.oid)) { m.status = 'active'; n++; log('finalised', 'No. ' + pad(m.seat)); } }); Object.keys(S.cands).forEach(k => { if (S.cands[k].exp < now()) delete S.cands[k]; }); return n; }
+/* physical cards: final members only, one per customer and per phone for life, full history */
+const FLOW = ['preparing', 'packed', 'shipped', 'delivered'];
+let ACTOR = 'staff:owner (sim)';
+function cardEvent(serial, status, actor, note, tracking) { S.cardEvents.push({ serial, at: now(), status, actor, note: note || '', tracking: tracking || '' }); }
+function newCard(m, replaces) {
+  const c = { serial: 'AWF-' + pad(m.seat) + '-' + rnd(3), seat: m.seat, cid: m.cid, status: 'preparing', qr: rnd(12), replaces: replaces || '', tracking: '', carrier: '' };
+  S.cards[c.serial] = c; cardEvent(c.serial, 'preparing', ACTOR, replaces ? 'replaces ' + replaces : ''); log('card_preparing', c.serial); return c;
+}
+function cardCreate(seatNo) {
+  const m = Object.values(S.members).find(m => m.seat === seatNo); if (!m) throw { code: 'no_member', msg: 'Bu numaranın üyesi yok.' };
+  if (m.status !== 'active') throw { code: 'not_final', msg: 'Kart yalnızca kesinleşmiş üyeye üretilir (geçici dönem bitmeli).' };
+  if (Object.values(S.cards).some(c => c.seat === seatNo && c.status !== 'void')) throw { code: 'card_exists', msg: 'Bu numaranın kartı zaten süreçte.' };
+  if (S.holders[m.cid] || S.holderPhones[m.h]) throw { code: 'card_already_issued', msg: 'Bu müşteri veya telefon daha önce kart aldı. Yalnızca gerekçeli yenileme yapılabilir.' };
+  const c = newCard(m); S.holders[m.cid] = { h: m.h, first: c.serial, repl: 0 }; S.holderPhones[m.h] = m.cid; return c;
+}
+function cardAdvance(serial, status, carrier, tracking) {
+  const c = S.cards[serial]; if (!c || c.status === 'void') throw { code: 'no_card', msg: 'Kart bulunamadı.' };
+  if (FLOW.indexOf(status) !== FLOW.indexOf(c.status) + 1) throw { code: 'bad_step', msg: 'Kart adım adım ilerler: preparing > packed > shipped > delivered.' };
+  if (status === 'shipped' && !(carrier && tracking)) throw { code: 'tracking_required', msg: 'Kargolandı için kargo firması ve takip numarası gerekir.' };
+  if (status === 'shipped') { c.carrier = carrier; c.tracking = tracking; }
+  c.status = status; cardEvent(serial, status, ACTOR, '', status === 'shipped' ? carrier + ' ' + tracking : ''); log('card_' + status, serial);
+}
+function cardReplace(serial, reason) {
+  const c = S.cards[serial]; if (!c || c.status === 'void') throw { code: 'no_card', msg: 'Kart bulunamadı.' };
+  if (!['lost_in_transit', 'damaged_in_transit', 'printing_error'].includes(reason)) throw { code: 'bad_reason', msg: 'Geçersiz gerekçe.' };
+  const hd = S.holders[c.cid]; if (hd && hd.repl >= LIM.replacements) throw { code: 'replacement_limit', msg: 'Bu kişiye zaten bir yenileme kartı verildi.' };
+  if (reason === 'printing_error' ? !['preparing', 'packed'].includes(c.status) : !['shipped', 'delivered'].includes(c.status)) throw { code: 'bad_reason', msg: 'Gerekçe kart durumuyla uyuşmuyor.' };
+  c.status = 'void'; c.why = reason; cardEvent(serial, 'void', ACTOR, reason); if (hd) hd.repl++;
+  const m = Object.values(S.members).find(m => m.seat === c.seat); return newCard(m, serial);
+}
+function cardSet(seatNo, status) {
+  try {
+    const live = Object.values(S.cards).find(c => c.seat === seatNo && c.status !== 'void');
+    if (!live) { if (status === 'preparing') cardCreate(seatNo); }
+    else cardAdvance(live.serial, status, status === 'shipped' ? 'USPS' : null, status === 'shipped' ? 'SIM-' + rnd(5) : null);
+    S.audit.unshift({ at: now(), actor: ACTOR, action: 'card ' + status + ' No. ' + pad(seatNo), ok: true });
+  } catch (e) { S.audit.unshift({ at: now(), actor: ACTOR, action: 'card ' + status + ' No. ' + pad(seatNo) + ' → ' + e.code, ok: false }); log('card_refused', 'No. ' + pad(seatNo) + ' ' + e.code); return e; }
+}
+function verify(tok) {
+  let m = Object.values(S.members).find(m => m.qr === tok);
+  if (!m) { const c = Object.values(S.cards).find(c => c.qr === tok && c.status !== 'void'); if (c) m = Object.values(S.members).find(x => x.seat === c.seat); }
+  return m ? { valid: true, number: pad(m.seat) + '/' + CAP, status: m.status, since: new Date(m.joined * 1000).getUTCFullYear() } : { valid: false };
+}
+function csv() {
+  const rows = [['number', 'shopify_customer_id', 'order_id', 'status', 'phone_verified', 'card_serial', 'card_status', 'carrier', 'tracking_number', 'discount_code', 'discount_uses']];
+  Object.values(S.members).sort((a, b) => a.seat - b.seat).forEach(m => { const c = Object.values(S.cards).find(c => c.seat === m.seat && c.status !== 'void'); rows.push([pad(m.seat), m.cid, m.oid, m.status, '**' + S.phones[m.cid].last2, c ? c.serial : '', c ? c.status : 'not created', c ? c.carrier : '', c ? c.tracking : '', m.code, S.uses.filter(u => u.code === m.code).length]); });
+  S.audit.unshift({ at: now(), actor: ACTOR, action: 'export_csv', ok: true });
+  return rows.map(r => r.map(v => { let s = String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n');
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let me = null, myCid = null, view = 'akis';
+function show(v) { view = v; document.querySelectorAll('.pv-view').forEach(s => s.classList.toggle('is-on', s.id === v)); document.querySelectorAll('.pv-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); render(); if (v === 'kart') replay(); scrollTo(0, 0); }
+document.querySelectorAll('.pv-tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
+document.addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) { e.preventDefault(); show(g.dataset.goto); } });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if ($(v) && v !== view) show(v); });
+
+function mine() { return myCid && S.members[myCid]; }
+function render() {
+  const m = mine();
+  $('k-no').textContent = 'No. ' + (m ? pad(m.seat) : '—') + ' / ' + CAP; $('k-no2').textContent = $('k-no').textContent;
+  $('k-name').textContent = m ? m.name : 'Member name'; $('k-code').textContent = m ? m.code : '—';
+  $('k-state').textContent = m ? (m.status === 'provisional' ? 'Your membership is confirmed once your first order’s return window has closed.' : 'Membership confirmed.') : 'Önce “Müşteri akışı” sekmesinde üyelik kazanın veya “Senaryo testleri”nden örnek üye ekleyin.';
+  const card = $('mcard'); card.dataset.qr = m ? QR_BASE + m.qr : ''; const slot = card.querySelector('[data-qr-slot]'); if (slot.dataset.for !== card.dataset.qr) { slot.innerHTML = ''; slot.dataset.for = card.dataset.qr; }
+  $('t-no').textContent = 'Your number: ' + (m ? pad(m.seat) : '—') + ' / ' + CAP; $('t-code').textContent = m ? m.code : '—'; $('t-h').textContent = m ? 'Welcome, Founder.' : 'Welcome, Founder.';
+  document.querySelectorAll('.e-no').forEach(e => e.textContent = m ? pad(m.seat) : '027'); document.querySelectorAll('.e-code').forEach(e => e.textContent = m ? m.code : 'FOUNDER-027-XXXXXX'); document.querySelectorAll('.e-name').forEach(e => e.textContent = m ? m.name.split(' ')[0] : 'Elena');
+  const mem = Object.values(S.members);
+  const due = mem.filter(m => m.status === 'active' && !S.holders[m.cid] && !S.holderPhones[m.h]).length;
+  const k = [['Toplam üye', mem.length], ['Kalan numara', freeCount()], ['Geçici', mem.filter(m => m.status === 'provisional').length], ['Kesinleşmiş', mem.filter(m => m.status === 'active').length], ['Kart bekleyen (kesin)', due], ['Kart sahibi (ömür boyu)', Object.keys(S.holders).length], ['Doğrulanmış telefon', Object.keys(S.phones).length], ['Telefon bekleyen sipariş', Object.keys(S.cands).length], ['Emekli numara', S.seats.filter(s => s.state === 'retired').length], ['Kayıt', freeCount() ? 'Açık' : 'Kapalı']];
+  $('kpis').innerHTML = k.map(([l, v]) => '<div class="pv-kpi"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>').join('');
+  $('meter').style.width = (claimed() / CAP * 100) + '%';
+  const canCards = ROLE !== 'viewer', canReplace = ROLE === 'owner';
+  const sb = (attrs, label) => ' <button class="pv-btn pv-btn--ghost" style="padding:6px 10px;min-height:32px" ' + attrs + '>' + label + '</button>';
+  $('rows').innerHTML = mem.sort((a, b) => a.seat - b.seat).map(m => { const c = Object.values(S.cards).find(c => c.seat === m.seat && c.status !== 'void'); const next = c ? FLOW[FLOW.indexOf(c.status) + 1] : 'preparing';
+    const holderOnly = !c && (S.holders[m.cid] || S.holderPhones[m.h]);
+    let cell = c ? esc(c.status) + (c.tracking ? '<br><small>' + esc(c.carrier + ' ' + c.tracking) + '</small>' : '') : (holderOnly ? 'daha önce kart aldı' : (m.status === 'active' ? 'üretilmedi' : 'kesinleşme bekleniyor'));
+    if (canCards && next && !holderOnly) cell += sb('data-card="' + m.seat + '" data-to="' + next + '"', '→ ' + next);
+    if (canReplace && c && ['shipped', 'delivered'].includes(c.status)) cell += sb('data-replace="' + esc(c.serial) + '"', 'Yenile: kayboldu');
+    return '<tr><td>' + pad(m.seat) + '</td><td>' + esc(m.cid) + '</td><td>' + esc(m.oid) + '</td><td>' + (m.status === 'provisional' ? 'geçici' : 'kesin') + '</td><td>**' + esc(S.phones[m.cid].last2) + ' ✓</td><td>' + (c ? esc(c.serial) : '—') + '</td><td>' + cell + '</td><td>' + esc(m.code) + '</td><td>' + S.uses.filter(u => u.code === m.code).length + '</td></tr>'; }).join('') || '<tr><td colspan="9">Henüz üye yok.</td></tr>';
+  const ts = t => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  $('cardlog').innerHTML = S.cardEvents.slice().reverse().slice(0, 60).map(e => '<tr><td>' + ts(e.at) + '</td><td>' + esc(e.serial) + '</td><td>' + esc(e.status) + '</td><td>' + esc(e.tracking) + '</td><td>' + esc(e.actor) + '</td><td>' + esc(e.note) + '</td></tr>').join('') || '<tr><td colspan="6">Henüz kart yok. Kartlar üyelik kesinleşince üretilir (Senaryo testleri → “31 gün ileri sar”).</td></tr>';
+  $('audit').innerHTML = S.audit.slice(0, 40).map(e => '<tr><td>' + ts(e.at) + '</td><td>' + esc(e.actor) + '</td><td>' + esc(e.action) + '</td><td>' + (e.ok ? 'izin verildi' : 'reddedildi') + '</td></tr>').join('') || '<tr><td colspan="4">Henüz işlem yok.</td></tr>';
+  const ctr = S.counter || { claimed: claimed(), remaining: freeCount(), open: freeCount() > 0 };
+  $('ctr-text').textContent = ctr.open ? ctr.remaining + ' of 100 numbers remaining' : 'All 100 Founders numbers have been claimed.';
+  $('ctr-raw').textContent = 'ardora.founders_claimed=' + ctr.claimed + ' · ardora.founders_remaining=' + ctr.remaining + ' · ardora.founders_open=' + ctr.open;
+  $('uses').innerHTML = S.uses.map(u => '<tr><td>' + esc(u.order) + '</td><td>' + esc(u.code) + '</td><td>' + pad(u.no) + '</td><td>$' + (+u.amount).toFixed(2) + '</td></tr>').join('') || '<tr><td colspan="4">Henüz kullanım yok.</td></tr>';
+  $('log').textContent = S.log.slice(0, 200).join('\n');
+  $('v-pick').innerHTML = mem.map(m => '<option value="' + m.qr + '">No. ' + pad(m.seat) + '</option>').join('');
+  save();
+}
+let ROLE = 'owner';
+const ROLE_ACTOR = { owner: 'staff:owner (sim)', fulfilment: 'staff:gonderim (sim)', viewer: 'staff:izleyici (sim)' };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-card]');
+  if (b) { const err = cardSet(+b.dataset.card, b.dataset.to); $('m-card').textContent = err ? 'Reddedildi: ' + err.msg : ''; $('m-card').classList.toggle('is-bad', !!err); render(); }
+  const r = e.target.closest('[data-replace]');
+  if (r) { try { const n = cardReplace(r.dataset.replace, 'lost_in_transit'); S.audit.unshift({ at: now(), actor: ACTOR, action: 'card_replace ' + r.dataset.replace + ' → ' + n.serial, ok: true }); $('m-card').textContent = 'Eski kartın QR kodu iptal edildi, yeni kart: ' + n.serial; $('m-card').classList.remove('is-bad'); } catch (err) { S.audit.unshift({ at: now(), actor: ACTOR, action: 'card_replace ' + r.dataset.replace + ' → ' + err.code, ok: false }); $('m-card').textContent = 'Reddedildi: ' + err.msg; $('m-card').classList.add('is-bad'); } render(); }
+});
+$('role').onchange = () => { ROLE = $('role').value; ACTOR = ROLE_ACTOR[ROLE]; S.audit.unshift({ at: now(), actor: ACTOR, action: 'oturum açıldı (jeton doğrulandı)', ok: true }); render(); };
+
+/* customer flow */
+let sentCode = null;
+$('b-login').onclick = () => { myCid = 'cust-' + rnd(3); S.names = S.names || {}; S.names[myCid] = $('cname').value.trim() || 'Member'; $('m1').textContent = 'Signed in as ' + S.names[myCid] + '.'; $('st1').classList.add('is-done'); $('b-send').disabled = false; $('b-order').disabled = false; render(); };
+$('b-send').onclick = () => { try { phoneStart(myCid, $('cphone').value); } catch (err) { $('m2').textContent = err.msg; $('m2').classList.add('is-bad'); render(); return; } sentCode = '' + (100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000); $('ccode').disabled = false; $('b-verify').disabled = false; $('m2').classList.remove('is-bad'); $('m2').textContent = 'Simülasyon: SMS gönderilmedi. Kod: ' + sentCode + ' · Yeni kod 60 sn sonra istenebilir (simülasyon saati).'; render(); };
+$('b-verify').onclick = () => { try { const r = phoneCheck(myCid, $('cphone').value, $('ccode').value.trim() === sentCode); $('m2').classList.remove('is-bad'); $('m2').textContent = 'Number verified.'; $('st2').classList.add('is-done'); if (r && r.seat) earn(r); } catch (err) { $('m2').textContent = err.msg + (err.code === 'wrong_code' ? ' (5 wrong codes lock verification for 1 hour.)' : ''); $('m2').classList.add('is-bad'); } render(); };
+$('b-order').onclick = () => { const oid = '#' + (1000 + S.seq + Object.keys(S.orders).length); const r = orderPaid({ id: oid, cid: myCid, total: $('ctotal').value }, 'evt-' + rnd(4)); $('st3').classList.add('is-done');
+  if (r && r.seat) earn(r); else if (r && r.refused) $('m3').textContent = { already_member: 'Order placed. You already hold a Founders card.', programme_full: 'Order placed. All 100 Founders cards have been claimed.', below_minimum: 'Order placed. This order does not qualify.' }[r.refused] || 'Order placed.'; else $('m3').textContent = 'Order placed. Verify your mobile within 72 hours to claim your Founders number.'; render(); };
+
+/* earn + opening animation */
+function earn(m) {
+  const box = $('earn'), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('earn-no').textContent = pad(m.seat); $('earn-msg').textContent = 'Confirming your place…'; $('b-earn').disabled = true; $('b-earn').style.opacity = 0;
+  box.classList.remove('is-num'); box.classList.add('is-on');
+  setTimeout(() => { box.classList.add('is-num'); $('earn-msg').textContent = 'You are Founder No. ' + pad(m.seat) + ' of ' + CAP + '.'; $('b-earn').disabled = false; $('b-earn').style.opacity = 1; $('b-earn').focus(); }, reduced ? 0 : 1600);
+}
+$('b-earn').onclick = () => { $('earn').classList.remove('is-on'); show('tesekkur'); };
+function replay() { const c = $('mcard'); c.classList.remove('is-flipped'); c.classList.remove('is-revealing'); void c.offsetWidth; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { c.classList.add('is-revealing'); setTimeout(() => c.classList.remove('is-revealing'), 1700); } }
+$('b-replay').onclick = replay;
+
+/* verify */
+function showVerify(tok) { const v = verify(tok); $('v-box').innerHTML = v.valid ? '<p class="a-eyebrow" style="color:#D7B98A">Ardora Wellness</p><p class="ok">Founder ' + esc(v.number) + '</p><p>Status: ' + (v.status === 'provisional' ? 'being confirmed' : 'confirmed') + ' · Member since ' + esc(v.since) + '</p><p style="font-size:1.2rem;color:rgba(250,248,244,.6)">No name, phone or e-mail is shown.</p>' : '<p class="ok" style="color:#f0a48f">Not recognised</p><p>This code does not belong to a current Founders card.</p>'; }
+$('b-scan').onclick = () => { if ($('v-pick').value) showVerify($('v-pick').value); };
+$('b-forged').onclick = () => showVerify('forged-' + rnd(4));
+
+/* csv */
+function canExport() { if (ROLE === 'owner') return true; S.audit.unshift({ at: now(), actor: ACTOR, action: 'export_csv', ok: false }); $('m-csv').textContent = 'Reddedildi: CSV dışa aktarma yalnızca sahip rolünde.'; render(); return false; }
+$('b-csv').onclick = () => { if (!canExport()) return; try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv()], { type: 'text/csv' })); a.download = 'founders-export.csv'; a.click(); $('m-csv').textContent = 'İndirme başlatıldı (bazı görüntüleyiciler indirmeye izin vermez; o zaman kopyalayın).'; } catch (e) { $('m-csv').textContent = 'İndirme engellendi; kopyalayın.'; } };
+$('b-copy').onclick = async () => { if (!canExport()) return; try { await navigator.clipboard.writeText(csv()); $('m-csv').textContent = 'CSV panoya kopyalandı.'; } catch (e) { $('m-csv').textContent = 'Kopyalama engellendi.'; } };
+
+/* lab */
+let n = 0;
+function seed(cid, total) { S.names = S.names || {}; S.names[cid] = S.names[cid] || ['Ava', 'Noah', 'Mia', 'Leo', 'Zoe', 'Kai', 'Ivy', 'Eli'][n % 8] + ' ' + ['Reed', 'Lane', 'Cole', 'Hart', 'Wells', 'Shaw'][n % 6]; const fp = String(5000000 + n).slice(-7); try { phoneVerified(cid, '+1415' + fp); } catch (e) {} n++; const res = orderPaid({ id: '#S' + (2000 + n), cid, total: total || 60 }, 'evt-s' + n); if (res && res.seat) res.fakePhone = fp; return res; }
+function anyMember() { return Object.values(S.members).find(m => m.cid !== myCid) || Object.values(S.members)[0]; }
+function uniquePhone() { return '+1650' + String(3000000 + (n++)).slice(-7); }
+function finalMember() { let m = Object.values(S.members).find(m => m.status === 'active' && m.cid !== myCid && !S.holders[m.cid] && m.fakePhone); if (m) return m; const r = seed('fin-' + rnd(3)); if (!r || !r.seat) return null; m = S.members[r.cid]; m.fakePhone = r.fakePhone; S.clock += 31 * 86400; daily(); return m; }
+const L = (t) => { $('lablog').textContent = t + '\n' + $('lablog').textContent; };
+const SC = {
+  fill() { let k = 0; while (claimed() < 99 && k < 200) { seed('sim-' + rnd(3)); k++; } L('99 üyeye dolduruldu. Kalan: ' + freeCount()); },
+  burst() { const before = claimed(); const res = []; for (let i = 0; i < 30; i++) res.push(seed('burst-' + rnd(3))); const got = res.filter(r => r && r.seat).map(r => r.seat); const uniq = new Set(got).size; L('30 sipariş: ' + got.length + ' numara verildi, tekrar eden numara: ' + (got.length - uniq) + ', reddedilen: ' + res.filter(r => r && r.refused).length + '. Toplam üye ' + claimed() + '/' + CAP + (freeCount() ? '' : ' · kayıt kapandı')); },
+  dupcust() { const m = anyMember() || seed('dup-' + rnd(3)); const r = orderPaid({ id: '#D' + rnd(2), cid: m.cid, total: 80 }, 'evt-' + rnd(3)); L('Aynı müşteri ikinci sipariş: ' + (r && r.refused ? 'reddedildi (' + r.refused + ')' : 'kart verilmedi') + '. Üye sayısı değişmedi: ' + claimed()); },
+  dupphone() { const m = anyMember(); if (!m) { L('Önce üye ekleyin.'); return; } const phoneRaw = '+1415' + String(5000000 + 0).slice(-7); try { const c = 'other-' + rnd(3); phoneVerified(c, '+1415' + String(5000000).slice(-7)); phoneVerified('x-' + rnd(3), '+1415' + String(5000000).slice(-7)); L('Beklenmeyen: kabul edildi'); } catch (e) { L('Aynı telefon başka hesapta: reddedildi (' + e.code + ').'); } },
+  dupevent() { const c = 'ev-' + rnd(3); try { phoneVerified(c, '+1650' + String(1000000 + n++).slice(-7)); } catch (e) {} const a = orderPaid({ id: '#E' + rnd(2), cid: c, total: 50 }, 'same-evt-' + c); const b = orderPaid({ id: '#E2', cid: c, total: 50 }, 'same-evt-' + c); L('Aynı webhook iki kez: ilk ' + (a && a.seat ? 'No. ' + pad(a.seat) : (a && a.refused) || 'işlendi') + ', ikinci ' + (b ? 'işlendi (HATA)' : 'yok sayıldı') + '.'); },
+  cancel() { const m = anyMember(); if (!m) { L('Önce üye ekleyin.'); return; } const r = reduce(m.oid, null, { cancelled: true }); const nx = seed('next-' + rnd(3)); L('No. ' + pad(m.seat) + ' sipariş iptali: ' + r + '. Sıradaki müşteri: ' + (nx && nx.seat ? 'No. ' + pad(nx.seat) : (nx && nx.refused) || '—')); },
+  refund() { const m = anyMember(); if (!m) { L('Önce üye ekleyin.'); return; } const r = reduce(m.oid, null, { refunded: S.orders[m.oid].total }); L('No. ' + pad(m.seat) + ' tam iade: ' + r + '. İndirim kodu ' + m.code + ' kapatılır.'); },
+  partial() { const m = anyMember(); if (!m) { L('Önce üye ekleyin.'); return; } const r = reduce(m.oid, null, { refunded: Math.min(10, S.orders[m.oid].total / 3) }); L('No. ' + pad(m.seat) + ' kısmi iade: ' + r + '.'); },
+  final() { S.clock += 31 * 86400; const f = daily(); const m = anyMember(); const r = m ? reduce(m.oid, null, { refunded: S.orders[m.oid].total }) : '—'; L('31 gün ileri: ' + f + ' üyelik kesinleşti. Sonra tam iade: ' + r + '.'); },
+  early() { const m = seed('early-' + rnd(3)); const e = m && m.seat ? cardSet(m.seat, 'preparing') : { code: 'no_member' }; L('Geçici üye ' + (m && m.seat ? 'No. ' + pad(m.seat) : '') + ' için kart: ' + (e ? 'reddedildi (' + e.code + ')' : 'BEKLENMEYEN: üretildi')); },
+  cancelfirst() { const c = 'cf-' + rnd(3); phoneVerified(c, uniquePhone()); const oid = '#CF' + rnd(2); reduce(oid, 'c-' + oid, { cancelled: true, topic: 'orders/cancelled' }); const r = orderPaid({ id: oid, cid: c, total: 70 }, 'p-' + oid); L('İptal önce, ödeme sonra: ' + (r && r.seat ? 'BEKLENMEYEN üyelik' : 'numara verilmedi (' + ((r && r.refused) || '—') + ')')); },
+  refundfirst() { const c = 'rf-' + rnd(3); phoneVerified(c, uniquePhone()); const oid = '#RF' + rnd(2); reduce(oid, 'r-' + oid, { refunded: 70, topic: 'refunds/create' }); const r = orderPaid({ id: oid, cid: c, total: 70, current: 0 }, 'p-' + oid); L('Tam iade önce, ödeme sonra: ' + (r && r.seat ? 'BEKLENMEYEN üyelik' : 'numara verilmedi (' + ((r && r.refused) || '—') + ')')); },
+  badfin() { const out = ['refunded', 'voided', 'pending'].map(fs => { const c = 'bf-' + rnd(3); phoneVerified(c, uniquePhone()); const r = orderPaid({ id: '#BF' + rnd(2), cid: c, total: 70, fin: fs }, 'p-' + rnd(3)); return fs + ': ' + (r && r.seat ? 'BEKLENMEYEN üyelik' : (r && r.refused)); }); L('Ödeme bildirimindeki durum → ' + out.join(' · ')); },
+  waitcancel() { const c = 'wc-' + rnd(3), oid = '#WC' + rnd(2); orderPaid({ id: oid, cid: c, total: 70 }, 'p-' + oid); reduce(oid, 'c-' + oid, { cancelled: true, topic: 'orders/cancelled' }); const r = phoneVerified(c, uniquePhone()); L('Telefon beklerken iptal, sonra doğrulama: ' + (r && r.seat ? 'BEKLENMEYEN üyelik' : 'numara verilmedi')); },
+  neworderevt() { const c = 'ne-' + rnd(3), oid = '#NE' + rnd(2); phoneVerified(c, uniquePhone()); const a = orderPaid({ id: oid, cid: c, total: 60 }, 'evt-A-' + rnd(2)); const b = orderPaid({ id: oid, cid: c, total: 60 }, 'evt-B-' + rnd(2)); L('Aynı sipariş iki farklı bildirim kimliğiyle: ilk ' + (a && a.seat ? 'No. ' + pad(a.seat) : (a && a.refused) || '—') + ', ikinci ' + ((b && b.refused) || 'yok sayıldı') + '.'); },
+  race() { const before = Object.keys(S.members).length; const jobs = []; for (let i = 0; i < 40; i++) { const c = 'rc-' + rnd(3), oid = '#RC' + rnd(3); phoneVerified(c, uniquePhone()); jobs.push(() => orderPaid({ id: oid, cid: c, total: 60 }, 'p-' + oid), () => reduce(oid, 'c-' + oid, { cancelled: true, topic: 'orders/cancelled' })); } for (let i = jobs.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [jobs[i], jobs[j]] = [jobs[j], jobs[i]]; } jobs.forEach(f => f()); L('40 ödeme + 40 iptal karışık sırada: kalıcı yeni üye ' + (Object.keys(S.members).length - before) + ' (beklenen 0). Gerçek çok süreçli test sunucu prototipinde.'); },
+  shipped() { const m = finalMember(); if (!m) { L('Boş numara yok.'); return; } const e = [cardSet(m.seat, 'preparing'), cardSet(m.seat, 'packed'), cardSet(m.seat, 'shipped')].find(Boolean); const c = Object.values(S.cards).find(c => c.seat === m.seat && c.status !== 'void'); const r = reduce(m.oid, null, { refunded: S.orders[m.oid].total }); L('No. ' + pad(m.seat) + ' kart: ' + (c ? c.status + ' · ' + c.carrier + ' ' + c.tracking : (e && e.code)) + '. Sonra tam iade: ' + r + ' (kesinleşmiş üyelik ve kart kalır).'); },
+  secondcard() { const m = finalMember(); if (!m) { L('Boş numara yok.'); return; } cardSet(m.seat, 'preparing'); const live = Object.values(S.cards).find(c => c.seat === m.seat && c.status !== 'void'); let msg; try { cardCreate(m.seat); msg = 'BEKLENMEYEN: ikinci kart'; } catch (e) { msg = 'reddedildi (' + e.code + ')'; } L('No. ' + pad(m.seat) + ' (' + (live ? live.serial : '—') + ') için ikinci kart: ' + msg); },
+  lostcard() { const m = finalMember(); if (!m) { L('Boş numara yok.'); return; } cardSet(m.seat, 'preparing'); const c = Object.values(S.cards).find(x => x.seat === m.seat && x.status !== 'void'); if (!c) { L('Bu üyeye kart üretilemedi.'); return; } cardSet(m.seat, 'packed'); cardSet(m.seat, 'shipped'); let n1, msg2; try { n1 = cardReplace(c.serial, 'lost_in_transit'); } catch (e) { L('Yenileme reddedildi: ' + e.code); return; } cardSet(m.seat, 'packed'); cardSet(m.seat, 'shipped'); try { cardReplace(n1.serial, 'lost_in_transit'); msg2 = 'BEKLENMEYEN: kabul'; } catch (e) { msg2 = 'reddedildi (' + e.code + ')'; } L('Kayıp kart: eski ' + c.serial + ' QR ' + (verify(c.qr).valid ? 'hâlâ geçerli!' : 'iptal') + ', yeni ' + n1.serial + ' QR ' + (verify(n1.qr).valid ? 'geçerli' : 'geçersiz') + '. İkinci yenileme: ' + msg2); },
+  holderphone() { const m = finalMember(); if (!m) { L('Boş numara yok.'); return; } cardSet(m.seat, 'preparing'); const h = m.h; const prev = S.phoneOwner[h]; delete S.phoneOwner[h]; let msg; try { phoneVerified('new-' + rnd(3), '+1415' + m.fakePhone); msg = 'BEKLENMEYEN: kabul'; } catch (e) { msg = 'reddedildi (' + e.code + ')'; } S.phoneOwner[h] = prev; L('Kart sahibinin numarası yeni bir müşteri hesabında (ör. silinip yeniden açılan hesap): ' + msg); },
+  wrongcode() { const c = 'wr-' + rnd(3), ph = uniquePhone(); phoneStart(c, ph); for (let i = 0; i < 5; i++) { try { phoneCheck(c, ph, false); } catch (e) {} } let msg; try { phoneCheck(c, ph, true); msg = 'BEKLENMEYEN: kabul'; } catch (e) { msg = e.code; } S.clock += 3601; phoneStart(c, ph); let ok; try { phoneCheck(c, ph, true); ok = 'doğrulandı'; } catch (e) { ok = e.code; } L('5 yanlış kod sonrası doğru kod: ' + msg + '. 1 saat sonra: ' + ok + '.'); },
+  ratelimit() { const c = 'rl-' + rnd(3), ph = uniquePhone(); const out = []; for (let i = 0; i < 5; i++) { try { phoneStart(c, ph); out.push('gönderildi'); } catch (e) { out.push(e.code); } S.clock += i === 0 ? 10 : 61; } L('Kod istekleri (2. istek 10 sn sonra, sonra 61 sn arayla): ' + out.join(' · ')); },
+  nonus() { const out = ['+44 20 7946 0958', '+1 800 555 0100'].map(p => { try { phoneStart('nu-' + rnd(2), p); return p + ': BEKLENMEYEN kabul'; } catch (e) { return p + ': ' + e.code; } }); L(out.join(' · ')); },
+  guest() { const a = orderPaid({ id: '#G' + rnd(2), cid: null, total: 90 }); const c = 't-' + rnd(3); try { phoneVerified(c, '+1650' + String(2000000 + n++).slice(-7)); } catch (e) {} const b = orderPaid({ id: '#T' + rnd(2), cid: c, total: 90, test: true }); L('Misafir sipariş: ' + (a && a.refused) + ' · Test siparişi: ' + (b && b.refused) + '.'); },
+  reset() { S = fresh(); me = null; myCid = null; n = 0; document.querySelectorAll('.pv-step').forEach(s => s.classList.remove('is-done')); ['m1', 'm2', 'm3'].forEach(i => $(i).textContent = ''); $('b-send').disabled = $('b-verify').disabled = $('b-order').disabled = $('ccode').disabled = true; L('Simülasyon sıfırlandı.'); }
+};
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { SC[b.dataset.s](); render(); });
+
+/* keep the simulation across reloads (this browser only) */
+function save() { try { localStorage.setItem('ardora-founders-sim-v7', JSON.stringify({ ...S, events: [...S.events], myCid })); } catch (e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem('ardora-founders-sim-v7')); if (d && d.seats) { S = { ...d, events: new Set(d.events) }; myCid = d.myCid || null; if (myCid) { $('st1').classList.add('is-done'); $('b-send').disabled = false; $('b-order').disabled = false; } return; } } catch (e) {} S = fresh(); }
+load();
+const start = location.hash.slice(1); show($(start) ? start : 'akis');
+}
+</script>
+</body></html>
