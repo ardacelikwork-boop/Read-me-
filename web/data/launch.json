@@ -1,0 +1,1579 @@
+{
+ "source": "ARDORA master list rev 1.6 (in the V8.6 plan); IDs and owner status unchanged",
+ "counts": {
+  "done": 13,
+  "decision_external": 9,
+  "waiting": 24,
+  "dev_test": 27
+ },
+ "items": [
+  {
+   "id": "A01",
+   "section": "Marka, şirket ve hukuki hazırlık",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "Ardora Wellness adıyla proje yönü, orijinal logo seti ve lüks marka dili belirlendi.",
+   "owner_evidence": "Arda; marka dosyaları",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "A02",
+   "section": "Marka, şirket ve hukuki hazırlık",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "ardorawellness.net domain yenilemesi ve Shopify hesabına dönüş.",
+   "owner_evidence": "Arda; önceki işlem teyidi",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "A03",
+   "section": "Marka, şirket ve hukuki hazırlık",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P0",
+   "task": "Ardora Wellness ve ürün isimlerinin marka benzerliği araştırması; UCI IPAT Clinic'e gönderilen e-posta sonrası intake formunu doldur.",
+   "owner_evidence": "Arda + uzman; [form](https://ipat.law.uci.edu/intake/), başvuru teyidi ve değerlendirme",
+   "responsible": [
+    "Arda",
+    "uzman"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": "UCI IPAT intake form closed; emails sent 18 Dec to San Diego, San Francisco and Akron clinics; awaiting replies.",
+   "next_step": "Track replies; legal review not complete.",
+   "date": "2026-12-18",
+   "decision": "pending"
+  },
+  {
+   "id": "A04",
+   "section": "Marka, şirket ve hukuki hazırlık",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "İşletme kaydı, vergi, satış izinleri, muhasebe ve gerekli sigorta kontrolü.",
+   "owner_evidence": "Arda + yetkili uzman; gereklilikler ve kayıtlar",
+   "responsible": [
+    "Arda",
+    "uzman"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "A05",
+   "section": "Marka, şirket ve hukuki hazırlık",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Gizlilik, şartlar, iade, kargo ve Founders/ödül şartları taslaklarını ürün ve işlem kurallarıyla uyumlu hale getir.",
+   "owner_evidence": "Claude + Arda/uzman; onaylı metinler",
+   "responsible": [
+    "Arda",
+    "Claude",
+    "uzman"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "A06",
+   "section": "Marka, şirket ve hukuki hazırlık",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P1",
+   "task": "Logo sürümleri, renkler (Obsidian Black / Champagne Gold / Soft Ivory), fontlar, ambalaj ve dijital kullanım için tek marka rehberi.",
+   "owner_evidence": "Claude + Arda; son dosya ve onay",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "B01",
+   "section": "Ürünler ve Selfnamed",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "Selfnamed ana tedarikçi seçildi, numune siparişi verildi.",
+   "owner_evidence": "Arda; sipariş teyidi",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "B02",
+   "section": "Ürünler ve Selfnamed",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "7 tekil ürün + 2 set geliştirme kataloğuna işlendi (V5 raporu).",
+   "owner_evidence": "Claude; onaylı gerçek sipariş listesiyle SKU eşleşmesi",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 Catalog & Pricing: 9 reference SKUs (7 singles + 2 sets) with immutable source SKU.",
+   "blocker": null,
+   "next_step": "Match against the real order list (B07).",
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "B03",
+   "section": "Ürünler ve Selfnamed",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Numuneleri teslim al; görsel kalite, koku, kıvam, paket, kullanım ve olası reaksiyon geri bildirimini kaydet; sorunlu ürünü ayır.",
+   "owner_evidence": "Arda; ürün başına değerlendirme, satış onayı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "B04",
+   "section": "Ürünler ve Selfnamed",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Her ürünün resmi içerik/INCI, boyut, kullanım, uyarı, set içeriği, SKU ve barkod bilgilerini ürün etiketi ve tedarikçi kaynağıyla doğrula.",
+   "owner_evidence": "Claude + Arda; son katalog CSV ve kaynaklar",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "B05",
+   "section": "Ürünler ve Selfnamed",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P0",
+   "task": "Kendimize ait nihai ürün/seri isimlerini seç; hukuki kontrolün sonucuyla karşılaştır.",
+   "owner_evidence": "Arda; isim ve etikete onay",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": "pending"
+  },
+  {
+   "id": "B06",
+   "section": "Ürünler ve Selfnamed",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Şişe ve premium kutu tasarımları; gerekli zorunlu bilgiler, baskı şablonu ve renk/yazı kontrolleri.",
+   "owner_evidence": "Arda + Selfnamed; baskı örneği ve onay",
+   "responsible": [
+    "Arda",
+    "Selfnamed"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "B07",
+   "section": "Ürünler ve Selfnamed",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Gerçek marka etiketli ürünleri Selfnamed uygulaması üzerinden Shopify ürünleriyle eşleştirme; SKU/fulfillment bağlantısına dokunmadan kontrollü test.",
+   "owner_evidence": "Claude + Arda; doğru varyant ve sipariş yönlendirmesi",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": "V8.7 integration package: mapping + dry-run diff plan (local only).",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "B08",
+   "section": "Ürünler ve Selfnamed",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P0",
+   "task": "Pro/üretim maliyeti, paket, sevkiyat, toplu alım, numune farkları ve şartları tedarikçiden kesinleştir.",
+   "owner_evidence": "Arda; Selfnamed Pro $34/ay, temel dropshipping %15, bulk 25 adet/SKU, ABD kargo tarifesi doğrulandı; hesaba özel fatura ve maliyet bekliyor",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": "Profit Lab: Pro plan on/off and +10/+20 % cost scenarios are editable examples.",
+   "blocker": null,
+   "next_step": "Enter real invoices on Sunday 20 Dec (cost form).",
+   "date": "2026-12-20",
+   "decision": "pending"
+  },
+  {
+   "id": "B09",
+   "section": "Ürünler ve Selfnamed",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P2",
+   "task": "Saç bakımı ve ek koleksiyonlar için alternatif tedarikçi değerlendirmesi (Pravada vb.).",
+   "owner_evidence": "Arda; mevcut lansmana dahil değil",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C01",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "Tasarım yönü: modern lüks, 4 saniye intro, medium animasyon, transparan menü, fade geçiş, altın butonlar; kendi marka kimliği.",
+   "owner_evidence": "Arda; seçilmiş tasarım ayarları",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C02",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "V4 tema geliştirmesi: 16 düzenlenebilir ana sayfa bölümü, ürün, koleksiyon, arama, menü, sepet, Founders, Build Your Ritual.",
+   "owner_evidence": "Claude; V4 ZIP ve rapor, yerel test",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C03",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P1",
+   "task": "Orijinal logo entegrasyonu, kayan görseller, 3D kart, ürün video alanı, altın buton/sepet/kutu açılışı.",
+   "owner_evidence": "Claude; prototip + gerçek cihaz kontrolü",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C04",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Her ürün için hedef 8 kullanılabilir medya: ön/arka, kutu, detay, doku, kullanım, yaşam tarzı ve uygun ölçüde set/ek kare. Gerçeğe uygun markalı çekim; mevcut olmayan görseli uydurma.",
+   "owner_evidence": "Arda; medya klasörü ve ürün eşlemesi",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 media plan: 72 target shots, all status 'waiting' (no real photos yet).",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C05",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P1",
+   "task": "Hero, koleksiyon görselleri, kısa ürün videoları, açılış ve Founders kart/kutu çekimi.",
+   "owner_evidence": "Arda + Claude; optimize edilmiş dosyalar ve mobil kontrol",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 media plan: hero (2), 5 short video ideas, logo and Founders card shots.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C06",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Ürün sayfası açıklamaları, bileşen, kullanım, rutin ve uyarı alanları; doğrulanmış, özgün İngilizce metinler.",
+   "owner_evidence": "Claude + Arda; gerçek katalog ile kontrol",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C07",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P1",
+   "task": "SSS, iletişim, hakkımızda, kargo/iadeler, stok bildirimi, favoriler, 404 ve müşteri rehberleri.",
+   "owner_evidence": "Claude; V8 yerel taslaklar, onaysız 12 SSS gizli",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C08",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Menü, arama/filtre, varyant, sepet, checkout geçişi, hız, mobil/touch ve erişilebilirlik testleri.",
+   "owner_evidence": "Claude + Optik; gerçek Shopify önizlemesinde test raporu",
+   "responsible": [
+    "Claude",
+    "Optik"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "C09",
+   "section": "Görsel içerik ve web tasarımı",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P1",
+   "task": "Lansman öncesi Coming Soon / karşılama sayfasını ayrı tasarla: orijinal logo, premium sinematik animasyon, mobil/erişilebilirlik, isteğe bağlı bekleme listesi formu (testte pasif), gerçek yayın öncesi kapı. 4 saniyelik normal site introsundan ayrı. Coming Soon ve açılışta Monthly Ritual Drops, Member Club ve Founders 100 ayrıcalıklarının kısa sinematik tanıtımı; heyecan verici özgün veya ticari web kullanımına izin veren lisanslı enstrümantal müzik (varsayılan sessiz, kullanıcı etkinleştirir; ses kapatma, atlama ve azaltılmış hareket seçeneği). Yönetimden ayarlanan gerçek lansman tarih/saatine (California saat dilimi) bağlı canlı gün/saat/dakika/saniye geri sayımı; tarih onaylanmadan Coming Soon göster, test sayacı yalnız demoda; sıfırda otomatik yayın yapma.",
+   "owner_evidence": "Claude + Arda; V8.5 yerel önizleme mevcut, V8.6 geri sayım/müzik/üyelik-Drop tanıtımı ve premium metin düzeltmeleri bekliyor; canlı yayın yok",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.6 Coming Soon delivered (local); visual approval pending.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "D01",
+   "section": "Founders 100",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "İlk 100 uygun müşteri; $100 eşik (ayrı ücret değil); kişi başına 1 Founders kartı; 001/100–100/100 benzersiz seri.",
+   "owner_evidence": "Arda; iş kuralı onayı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "D02",
+   "section": "Founders 100",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "QR yok; 16 haneli rastgele, tek kullanımlık aktivasyon numarası; fiziksel kart önceden isimsiz, dijital kartta müşteri adı.",
+   "owner_evidence": "Arda; tasarım ve kayıt kararı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "D03",
+   "section": "Founders 100",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Shopify müşteri kimliği + doğrulanmış telefon, eşzamanlı 100 sınırı, farklı hesap/tekrar kayıt, güvenli aktivasyon sunucu prototipi.",
+   "owner_evidence": "Claude; V8 yerel testler, gerçek kimlik doğrulama bekliyor",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": "V8.7 card pool requires verified phone flag (mock) and one card per customer.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "D04",
+   "section": "Founders 100",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P0",
+   "task": "İade/iptal, indirimin eşik hesabına etkisi, kart hakkının kesinleşmesi, kayıp kart, telefon değişimi ve reaktivasyon şartları.",
+   "owner_evidence": "Arda + Claude; imzalı iş kuralları",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": "Lost/replacement/reactivation rules not signed: V8.7 leaves them as sample flows only.",
+   "next_step": null,
+   "date": null,
+   "decision": "pending"
+  },
+  {
+   "id": "D05",
+   "section": "Founders 100",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P1",
+   "task": "Alibaba tedarikçilerinden 100 mat siyah metal, şampanya altın logo/yazı, seri ve aktivasyon baskısı; numune ve toplam teslim fiyatı.",
+   "owner_evidence": "Arda; teklifler alındı, numune ve üretici seçimi açık",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": "pending"
+  },
+  {
+   "id": "D06",
+   "section": "Founders 100",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Fiziksel kart numunesi, kalite/kalınlık/kenar/kaplama, baskı ve gizli aktivasyon kodu sürecini doğrula.",
+   "owner_evidence": "Arda + tedarikçi; onaylı numune ve güvenli parti teslimi",
+   "responsible": [
+    "Arda",
+    "tedarikçi"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "D07",
+   "section": "Founders 100",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Önceden numaralı kart havuzu, siparişe eşleme, stok rezervi, kayıp/iptal işlemleri ve yönetim ekranı.",
+   "owner_evidence": "Claude; yerel düzeltme raporu + yeniden test",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 Founders 100 synthetic pool: 7 states, release/flag, audit, parallel reservation test.",
+   "blocker": null,
+   "next_step": "Real code generation, supplier hand-off and storage need separate approval (D06).",
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "D08",
+   "section": "Founders 100",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "100 kart toplu üretim ve paketleme, yalnız tasarım/marka durumu ve fiyat onayı sonrası.",
+   "owner_evidence": "Arda; imzalı teklif, gerçek stok sayımı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E01",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "Native Shopify hesabını koru; ayrı Ardora Member Club alanı, Founders statüsü mevcut normal seviyelerden bağımsız.",
+   "owner_evidence": "Arda; mimari yön onayı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E02",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "Her $1 net ürün harcaması = 1 Ritual Point; 30 gün bekleme. Vergi/kargo dahil değil, indirim ve iade düzeltmesi yapılır.",
+   "owner_evidence": "Arda; puan kuralı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E03",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P1",
+   "task": "Geçerli tamamlanmış alışverişe rozet; 3/5/10/20/50 sipariş kilometre taşı, 2/3/6/12 aylık seri, özel günler ve koleksiyon/passport. Atlanan ay daha önce kazanılanları silmez.",
+   "owner_evidence": "Arda; özellik yönü",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E04",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "V8.3 Member Club + Ritual Drops interaktif demo hazır; örnek veri; gerçek hesap/puan/sipariş yok.",
+   "owner_evidence": "Claude; V8.3 ve V8.4 HTML paketleri alındı, gerçek bağlantı yok",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E05",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "V8.4 tasarım: C (lüks + sinematik), 3D kart, metal rozet, isteğe bağlı ses/atlama, reduced motion, 12 aylık takvim. Mavi/pembe/kırmızı/altın ödül renk sınıfları kaldırılacak; marka siyah/altın/fildişi kalır.",
+   "owner_evidence": "Claude; V8.4 kaynak ve ekran görüntüleri denetlendi; JS motoru 19/19 bağımsız geçti, canlı tarayıcı ve Arda görsel onayı bekliyor",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E06",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P0",
+   "task": "Nihai Member/Gold/Elite seviyeleri, harcama dönemi, eşikler, ödül değeri ve puanın harcama karşılığı (100 puan = $2 yalnız öneriydi).",
+   "owner_evidence": "Arda; marj modeline göre yazılı karar",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": "Point value and tier thresholds wait for the owner (Profit Lab shows the cost of each option).",
+   "next_step": null,
+   "date": null,
+   "decision": "pending"
+  },
+  {
+   "id": "E07",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Aylık üyelik hediyesi: kişiye önceden ayrılmış garanti ödülün animasyonlu gösterimi; ücretli açılış, tekrar satın alma veya yanıltıcı şans animasyonu yok. Aktif harcayan üyeye daha değerli ödül.",
+   "owner_evidence": "Claude; V8/V8.3 taslaklar + onaylı şartlar",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E08",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P0",
+   "task": "Fiziksel ödül minimum sepeti, net alışveriş seviye eşikleri, sabit indirim/ücretsiz ürün seçenekleri, kampanya üst limiti ve aylık bütçe.",
+   "owner_evidence": "Arda; maliyet ve stokla onay",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": "Minimum basket, thresholds and monthly gift budget wait for the owner; V8.7 rule editor blocks demo approval until filled.",
+   "next_step": null,
+   "date": null,
+   "decision": "pending"
+  },
+  {
+   "id": "E09",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Ay başına tek ödül, ay sonu bitişi, kod iptali, stok/bütçe kontrolü, kart/üyelik erişim şartları, iade ve çift kullanım önlemleri.",
+   "owner_evidence": "Claude; V8.5 yerel regresyonlar başarılı; tek gerçek ödül akışı, onaylı kurallar ve gerçek entegrasyon bekliyor",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 rule editor: budget/stock reservation is one conditional update (25 parallel calls -> exactly 10).",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E10",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Puan defteri: bekleyen/kullanılabilir/ömür boyu kazanılan, 30. gün açılması, iade ve işlemlerin mükerrer olmaması. Kullanım ömür boyu kazanılanı düşürmez; iade düzeltir.",
+   "owner_evidence": "Claude; V8.5 puan defteri yerel testleri mevcut, gecikmiş ödeme/iadeler ve gerçek sipariş akışı için V8.6 düzeltmesi gerekli",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 member ops view: pending/available/reversed/lifetime on synthetic members via club.py.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E11",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Doğrulanmış Shopify müşteri hesabıyla Member Club'a giriş, kullanıcıya ait sipariş verisi, ödül ve puan işlem yetkisi.",
+   "owner_evidence": "Claude; staging entegrasyon, farklı kullanıcı veri izolasyonu testi",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E12",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P1",
+   "task": "Yönetim ekranı: ödül şablonu, onay, 12 aylık takvim, maliyet, stok, limit, kapatma ve destek; hiçbir örnek kampanya aktif edilmez.",
+   "owner_evidence": "Claude; V8.5 yerel yönetim prototipi mevcut, konfigürasyon doğrulama ve güvenli admin bağlantısı eksik",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 owner panel: versioned drafts, approval queue, rollback, audit; activation button disabled.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "E13",
+   "section": "Member Club, Ritual Points, Ritual Drops",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P2",
+   "task": "Ek kulüpler, ileri VIP avantajları, doğum günü hediyesi vb. yalnız talep/onay sonrası.",
+   "owner_evidence": "Arda; şu an lansman kapsamı değil",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "F01",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Geçici USD katalog fiyatları ve yaklaşık %30 marj hedefi var; bunlar gerçek nihai satış fiyatı değil.",
+   "owner_evidence": "Claude + Arda; maliyet tablosu ve son onay",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "Profit Lab with editable costs and suggested prices (unapproved).",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "F02",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Ürün başına net kazanç: ürün, paket, sevkiyat, ödeme, indirim, iade, hediyeler, platform masrafı. 2/3 ürün set ve $100 sepet senaryoları.",
+   "owner_evidence": "Arda + Optik; v1 maliyet tablosu ve $100/$102 sepet senaryosu hazır; gerçek fatura, lojistik, reklam/iade maliyeti bekliyor",
+   "responsible": [
+    "Arda",
+    "Optik"
+   ],
+   "integration": "local",
+   "v87_evidence": "Profit Lab: 22 normal + 27 edge hand-calculated cases; $100/$102 and threshold scenarios.",
+   "blocker": null,
+   "next_step": "Real invoices, logistics, ad and return costs on 20 Dec.",
+   "date": "2026-12-20",
+   "decision": null
+  },
+  {
+   "id": "F03",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P0",
+   "task": "Selfnamed kendi kart/3D hediyemizi aynı pakete ekleyebiliyor mu? İlk 100 sipariş için yerel tek kargo modeli kesinleştirilecek.",
+   "owner_evidence": "Arda + Selfnamed; standart insert siparişe özel değil; dış hediye hizmeti doğrulanmadı, insan temsilcisi cevabı ve tek paket pilotu bekleniyor",
+   "responsible": [
+    "Arda",
+    "Selfnamed"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": "Selfnamed insert / single parcel not confirmed; Profit Lab models 1 vs 2 shipments.",
+   "next_step": null,
+   "date": null,
+   "decision": "pending"
+  },
+  {
+   "id": "F04",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Yerel stok/tedarikçi stoku, rezervasyon, stok bitmesi, yeniden alım ve sipariş yönlendirme prototipini kontrol et.",
+   "owner_evidence": "Claude; V8 ops prototipi; tek kargo Model D testi",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 Inventory view (stock field per SKU, unknown stays unknown); no automatic fulfilment decision.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "F05",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "decision_external",
+   "status_tr": "Karar/harici yanıt",
+   "priority": "P0",
+   "task": "İlk stok miktarı, yeniden sipariş seviyesi, nakit bütçesi, paket malzemesi, kargo eşiği ve iade işlemi.",
+   "owner_evidence": "Arda; gerçek maliyet ve nakit limiti",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": "First stock, reorder level and cash budget are owner decisions.",
+   "next_step": null,
+   "date": null,
+   "decision": "pending"
+  },
+  {
+   "id": "F06",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P1",
+   "task": "Fiziksel ödüller kendi envanterinden; daha fazla alışveriş yapanlara daha değerli hediye. Müşteriye dönük tanıtımlarda “3D baskı”, “el yazılı teşekkür notu” veya üretim yöntemi öne çıkarılmaz; Ritual Collection / exclusive member gifts gibi özgün premium dil kullanılır. Gerekli ürün ve malzeme açıklamaları doğru kalır.",
+   "owner_evidence": "Arda; yön kararı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "F07",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P2",
+   "task": "3D Ritual Collection konsepti: modüler organizer/stand, küçük ayna, aksesuar/anahtarlık, uygun ise LED; hazır ayna ve LED + 3D gövde.",
+   "owner_evidence": "Arda + Claude; tasarım fikirleri",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "F08",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P1",
+   "task": "Bir düşük maliyetli 3D prototip seç; CAD, filament/insert, gerçek baskı süresi, dayanıklılık, yüzey kalitesi, paket ve parça maliyeti testi.",
+   "owner_evidence": "Arda; elle tutulur numune; elektronik/ayna opsiyonu ayrı test",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "F09",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P1",
+   "task": "Fiziksel hediye SKU, miktar, maliyet ve sevk kuralı; stok yoksa alternatif veya erteleme kararı; ikinci kargoyu otomatik açma.",
+   "owner_evidence": "Arda + Claude; tek paket pilotu",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "F10",
+   "section": "Kârlılık, 3D ürünleri, stok ve lojistik",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Gift Atelier eşikleri, ücretsiz kargo, hediye stok rezervi, kombinasyonlar ve marj limiti; onay yoksa kapalı.",
+   "owner_evidence": "Arda + Claude; onaylı kampanya tablosu",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G01",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "Mevcut Sense tema yedeği ve V4 geliştirme ZIP'i hazır. V7/V8/V8.1 yedeklerinin korunduğu Claude tarafından bildirildi.",
+   "owner_evidence": "Claude; sürüm arşivleri",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G02",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "V8 bağımsız denetimi: ZIP bütünlüğü, 158/158 yerel Python testi, 8 JS sözdizimi kontrolü; ek bulgular raporlandı.",
+   "owner_evidence": "Optik; 17 Aralık denetim raporu (üretim sertifikası değil)",
+   "responsible": [
+    "Optik"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G03",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "done",
+   "status_tr": "Tamam",
+   "priority": "P0",
+   "task": "V8 denetiminin P0-1–P0-6 ve P1-1 hataları: ödül vadesi/tek hak/kod iptali/bütçe, kart erişimi/önceden stok, hibrit kargo.",
+   "owner_evidence": "Optik; V8.5 paketinde 6 kritik eski senaryo bağımsız yeniden üretildi ve düzeldi; Model D için 6 yerel test geçti, fiziksel gönderim doğrulanmadı. Yeni bulgular G05/G06/E10 altında açık.",
+   "responsible": [
+    "Optik"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G04",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "V8.4 tasarım onayından sonra yeni, yayınlanmamış Shopify teması ve ayrı Member Club test alanı kur. Canlı mağaza değişmesin.",
+   "owner_evidence": "Claude + Arda; özel önizleme bağlantısı",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G05",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Üretim sunucusu, DB/migrasyon, yedek/geri yükleme, webhook doğrulama, tekrar işlem engeli, kuyruk/uzlaştırma ve izleme planı.",
+   "owner_evidence": "Claude; V8.5 webhook kuyruğu/migrasyon prototipi var, worker lease ve işleyicisiz webhook açıkları; kalıcı DB, geri yükleme, gerçek staging bekliyor",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.6 regressions still pass in V8.7 (see test results).",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G06",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Kimlik/oturum, doğrulanmış telefon, kart kodu, erişim kontrolü, hız sınırı, gizli anahtarlar ve kişisel veriler. SMS sağlayıcısı seçimi ve maliyet onayı.",
+   "owner_evidence": "Claude; V8.5 yerel güvenlik geçidi mevcut, mağaza bağlama ve gizlilik olayları açık; gerçek müşteri/telefon/roller testi yok",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 panel: server-side roles, store isolation, hashed tokens, local-only bind, redacted audit.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G07",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Gerçek Shopify ürün/menü/koleksiyon/metafield/uygulama bağlantıları ve kontrollü Selfnamed fulfillment testi.",
+   "owner_evidence": "Claude + Arda; izinli test siparişi, gerçek gönderim kapalı",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": "V8.7 integration package (plan only).",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G08",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Checkout/ödeme test modu, vergi/kargo/indirim, sipariş onayı, iptal ve iade; canlı ödeme ve otomatik sevkiyat yok.",
+   "owner_evidence": "Arda + Claude; senaryo sonuçları",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G09",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Mobil/desktop (iPhone dahil), erişilebilirlik, gerçek Liquid, Lighthouse, yük, JS hataları ve tarayıcı uyumluluğu.",
+   "owner_evidence": "Optik + Claude; gerçek önizleme QA",
+   "responsible": [
+    "Claude",
+    "Optik"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "G10",
+   "section": "Teknik altyapı, güvenlik ve Shopify entegrasyonu",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P0",
+   "task": "Sürüm kilidi, geri dönüş planı, hata izleme, güvenlik son kontrolü, test ve yayın kapısı.",
+   "owner_evidence": "Claude + Optik; V8.5 kaynak/ZIP yedekleri ve yerel rapor var, gerçek kabul/geri dönüş/test ve ayrı yayın onayı yok",
+   "responsible": [
+    "Claude",
+    "Optik"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.6 tag kept; V8.7 on its own branch; rollback notes in package.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "H01",
+   "section": "Google, pazarlama, lansman",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P1",
+   "task": "SEO planı, ürün meta başlık/açıklamaları, 9 ürün SEO CSV, Merchant Center feed taslağı.",
+   "owner_evidence": "Claude; V8 yerel belgeleri",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": "V8.7 SEO drafts for 9 products + 2 collections (not final).",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "H02",
+   "section": "Google, pazarlama, lansman",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P1",
+   "task": "Google Search Console, GA4, Merchant Center, sitemap; yayın öncesi taslak noindex, sonrasında işletme sahibi onayıyla doğrulama/indeksleme.",
+   "owner_evidence": "Claude + Arda; erişim ve olay testleri",
+   "responsible": [
+    "Arda",
+    "Claude"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": "V8.7 Google checklist from official docs; mock analytics debugger.",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "H03",
+   "section": "Google, pazarlama, lansman",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P1",
+   "task": "Instagram/Facebook/TikTok marka profilleri, özgün içerik, uygun ölçüm ve izin mekanizması.",
+   "owner_evidence": "Arda; doğrulanmış hesaplar",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": "V8.7 14-day pre-launch social plan (drafts).",
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "H04",
+   "section": "Google, pazarlama, lansman",
+   "status": "dev_test",
+   "status_tr": "Geliştirme/test",
+   "priority": "P1",
+   "task": "E-posta şablonları ve SSS taslakları hazır; hoş geldin, sepet, sipariş, puan/ödül bildirimi, geri kazanım.",
+   "owner_evidence": "Claude; gönderim izinleri ve test, otomatik pazarlama kapalı",
+   "responsible": [
+    "Claude"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "H05",
+   "section": "Google, pazarlama, lansman",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Lansman öncesi tüm fiyat, medya, politika, fulfillment, kart/ödül, test ve marka inceleme kapılarını kapat.",
+   "owner_evidence": "Arda + Optik; Go/No-Go kontrolü",
+   "responsible": [
+    "Arda",
+    "Optik"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "H06",
+   "section": "Google, pazarlama, lansman",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P0",
+   "task": "Yayınlama — yalnız Arda'nın ayrıca açık onayıyla; ilk siparişi gözlemle ve geri dönüş planı hazır tut.",
+   "owner_evidence": "Arda; yayın kontrol kaydı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "real_needed",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "H07",
+   "section": "Google, pazarlama, lansman",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P2",
+   "task": "İlk 100 uygun müşteri, müşteri memnuniyeti, sepet ortalaması, gerçek katkı marjı, tekrar alışveriş, iade ve ödül kullanımını haftalık takip.",
+   "owner_evidence": "Arda + Optik; ölçüm tablosu",
+   "responsible": [
+    "Arda",
+    "Optik"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  },
+  {
+   "id": "H08",
+   "section": "Google, pazarlama, lansman",
+   "status": "waiting",
+   "status_tr": "Bekliyor",
+   "priority": "P2",
+   "task": "Gerçek veriye göre reklam, yeniden pazarlama, yeni ürünler ve ödüller; bütçe onaylı.",
+   "owner_evidence": "Arda; ayrı büyüme planı",
+   "responsible": [
+    "Arda"
+   ],
+   "integration": "local",
+   "v87_evidence": null,
+   "blocker": null,
+   "next_step": null,
+   "date": null,
+   "decision": null
+  }
+ ],
+ "sunday": {
+  "title": "Sunday 20 Dec decision meeting: real cost data form",
+  "note": "Unknown stays empty and marked 'decision pending'. The Sunday decision is recorded separately.",
+  "skus": [
+   {
+    "sku": "S0102",
+    "supplier_name": "Radiant Glow Facial Wash",
+    "kind": "single",
+    "old_scenario_cost": "15.70",
+    "suggested_price": "32",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   },
+   {
+    "sku": "A5848",
+    "supplier_name": "Peptide Anti-Aging Serum",
+    "kind": "single",
+    "old_scenario_cost": "15.80",
+    "suggested_price": "34",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   },
+   {
+    "sku": "A5857",
+    "supplier_name": "Vitamin C Serum",
+    "kind": "single",
+    "old_scenario_cost": "16.60",
+    "suggested_price": "36",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   },
+   {
+    "sku": "A5861",
+    "supplier_name": "Double Hydration Boost Gel + HA",
+    "kind": "single",
+    "old_scenario_cost": "14.10",
+    "suggested_price": "32",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   },
+   {
+    "sku": "S0024",
+    "supplier_name": "Peptide Ageless AM/PM Cream",
+    "kind": "single",
+    "old_scenario_cost": "14.60",
+    "suggested_price": "34",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   },
+   {
+    "sku": "A5817",
+    "supplier_name": "Brightening Eye Cream",
+    "kind": "single",
+    "old_scenario_cost": "13.50",
+    "suggested_price": "29",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   },
+   {
+    "sku": "A5876",
+    "supplier_name": "Pigment Perfecting Serum",
+    "kind": "single",
+    "old_scenario_cost": "17.40",
+    "suggested_price": "39",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   },
+   {
+    "sku": "S0143",
+    "supplier_name": "Anti-Age Peptide Gift Box",
+    "kind": "set",
+    "old_scenario_cost": "48.30",
+    "suggested_price": "89",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   },
+   {
+    "sku": "S0012",
+    "supplier_name": "Dark Spot Routine Duo",
+    "kind": "set",
+    "old_scenario_cost": "27.20",
+    "suggested_price": "55",
+    "invoice_cost": null,
+    "packaging": null,
+    "shipping_to_us": null,
+    "invoice_ref": null,
+    "status": "decision_pending"
+   }
+  ],
+  "questions": [
+   {
+    "id": "founders_threshold",
+    "q": "Founders $100: net product after discounts, excluding tax and shipping?",
+    "ref": "D01/D04"
+   },
+   {
+    "id": "point_value",
+    "q": "Point value options to compare: none yet / 100 pts = $1 / 100 pts = $2 (old proposal)",
+    "ref": "E06"
+   },
+   {
+    "id": "gift_levels",
+    "q": "Gift levels: number of levels, minimum basket, monthly budget, stock per level, shipping",
+    "ref": "E08/F09/F10"
+   },
+   {
+    "id": "card_quotes",
+    "q": "Card supplier quotes: total landed cost per card for 100 (with print, freight, duties)",
+    "ref": "D05"
+   },
+   {
+    "id": "samples_brand",
+    "q": "Product samples received and brand/name approval",
+    "ref": "B03/B05"
+   },
+   {
+    "id": "pro_plan",
+    "q": "Selfnamed Pro plan yes/no; payment fee contract (example 2.9% + $0.30)",
+    "ref": "B08"
+   }
+  ]
+ },
+ "monday": {
+  "title": "Monday 21 Dec technical readiness",
+  "gates": [
+   {
+    "gate": "V8.6 audit fixes and old regressions",
+    "state": "local tests pass",
+    "needs": "independent re-test"
+   },
+   {
+    "gate": "V8.7 owner panel + Profit Lab",
+    "state": "local demo + tests",
+    "needs": "owner review"
+   },
+   {
+    "gate": "Independent audit of V8.7 package",
+    "state": "package ready",
+    "needs": "auditor"
+   },
+   {
+    "gate": "Unpublished Shopify staging theme",
+    "state": "not started",
+    "needs": "Arda's separate approval + access"
+   },
+   {
+    "gate": "Selfnamed mapping test",
+    "state": "not started",
+    "needs": "Arda's approval; no live product change"
+   },
+   {
+    "gate": "Publish",
+    "state": "closed",
+    "needs": "Arda's explicit publish approval (H06). Test publish is not real publish."
+   }
+  ],
+  "p0_open": [
+   "A03",
+   "A04",
+   "A05",
+   "B02",
+   "B03",
+   "B04",
+   "B05",
+   "B06",
+   "B07",
+   "B08",
+   "C02",
+   "C04",
+   "C06",
+   "C08",
+   "D03",
+   "D04",
+   "D06",
+   "D07",
+   "D08",
+   "E04",
+   "E05",
+   "E06",
+   "E07",
+   "E08",
+   "E09",
+   "E10",
+   "E11",
+   "F01",
+   "F02",
+   "F03",
+   "F04",
+   "F05",
+   "F10",
+   "G04",
+   "G05",
+   "G06",
+   "G07",
+   "G08",
+   "G09",
+   "G10",
+   "H05",
+   "H06"
+  ]
+ },
+ "warning": "Counts are work items, not a production-readiness percentage."
+}
