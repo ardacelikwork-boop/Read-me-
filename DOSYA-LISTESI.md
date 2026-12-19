@@ -2,6 +2,35 @@
 
 Ham metin bağlantıları (raw) giriş gerektirmez. İkili dosyalar (PNG, ZIP) ayrıca işaretlidir.
 
+## V8.9 Local Inventory (yeni, 19.12.2026)
+
+- [`kaynak/founders-server/admin_server.py`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/admin_server.py)
+- [`kaynak/founders-server/build_panel.py`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/build_panel.py)
+- [`kaynak/founders-server/fixtures/local_vectors.json`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/fixtures/local_vectors.json)
+- [`kaynak/founders-server/localinv.py`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/localinv.py)
+- [`kaynak/founders-server/opsadmin.py`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/opsadmin.py)
+- [`kaynak/founders-server/test_v89.py`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/test_v89.py)
+- [`kaynak/founders-server/tests_js/localinv.test.js`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/tests_js/localinv.test.js)
+- [`kaynak/founders-server/tests_js/panel.test.js`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/tests_js/panel.test.js)
+- [`kaynak/founders-server/tools/local_parity.py`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/tools/local_parity.py)
+- [`kaynak/founders-server/web/localinv.js`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/web/localinv.js)
+- [`kaynak/founders-server/web/panel_src.html`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/web/panel_src.html)
+- [`onizleme/v8.9/ardora-v8.9-owner-panel.html`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/onizleme/v8.9/ardora-v8.9-owner-panel.html)
+- [`onizleme/v8.9/local-desktop.png`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/onizleme/v8.9/local-desktop.png) (PNG, ikili)
+- [`onizleme/v8.9/local-mobile.png`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/onizleme/v8.9/local-mobile.png) (PNG, ikili)
+- [`raporlar/v8.9/00-OKU-BENI.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/raporlar/v8.9/00-OKU-BENI.md)
+- [`raporlar/v8.9/LOCAL_INVENTORY_KULLANIM_REHBERI.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/raporlar/v8.9/LOCAL_INVENTORY_KULLANIM_REHBERI.md)
+- [`test-sonuclari/v8.9/OZET.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/OZET.md)
+- [`test-sonuclari/v8.9/bandit-tum-klasor.txt`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/bandit-tum-klasor.txt)
+- [`test-sonuclari/v8.9/bandit-v89-moduller.txt`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/bandit-v89-moduller.txt)
+- [`test-sonuclari/v8.9/local-fixture-sonuclari.json`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/local-fixture-sonuclari.json)
+- [`test-sonuclari/v8.9/localinv-python-js-esitlik.txt`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/localinv-python-js-esitlik.txt)
+- [`test-sonuclari/v8.9/node-profit-analytics.txt`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/node-profit-analytics.txt)
+- [`test-sonuclari/v8.9/ozet.json`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/ozet.json)
+- [`test-sonuclari/v8.9/panel-playwright-axe.txt`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/panel-playwright-axe.txt)
+- [`test-sonuclari/v8.9/unittest-tumu.txt`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/unittest-tumu.txt)
+- [`test-sonuclari/v8.9/unittest-v89-yeni.txt`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/test-sonuclari/v8.9/unittest-v89-yeni.txt)
+
 ## Orange County local satış (yeni, 19.12.2026)
 
 - [`raporlar/local-sales/LOCAL_SALES_STRATEGY.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/raporlar/local-sales/LOCAL_SALES_STRATEGY.md)

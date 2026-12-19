@@ -218,3 +218,6 @@ Kaynak: [acilis-stogu.csv](../../veri/local-sales/acilis-stogu.csv). İniş mali
 - Shopify: [Multi-managed inventory](https://help.shopify.com/en/manual/inventory-and-locations/setup/multi-managed-inventory) · [Order routing](https://help.shopify.com/en/manual/fulfillment/setup/order-routing/understanding-order-routing) · [Local delivery](https://help.shopify.com/en/manual/fulfillment/setup/delivery-methods/local-delivery) · [Pickup in store](https://help.shopify.com/en/manual/fulfillment/setup/delivery-methods/pickup-in-store)
 - FDA: [Shelf life](https://www.fda.gov/cosmetics/cosmetics-labeling/shelf-life-and-expiration-dating-cosmetics?) · [MoCRA](https://www.fda.gov/cosmetics/cosmetics-laws-regulations/modernization-cosmetics-regulation-act-2022-mocra) · [Labeling summary](https://www.fda.gov/cosmetics/labeling-regulations/summary-labeling-requirements) · [21 U.S.C. 364h](https://uscode.house.gov/us/usc/119-124/t21/s364h/)
 - California: [DCA Legal Guide S-6](https://www.dca.ca.gov/publications/legal_guides/s_6.shtml) · [Civil Code 1723](https://law.justia.com/codes/california/code-civ/division-3/part-3/section-1723)
+
+---
+**Ek (V8.9, 19.12.2026):** Bu plandaki Faz 1 stok takibi Owner Panel'e "Local Inventory" bölümü olarak eklendi (yerel prototip). Bkz. [LOCAL_INVENTORY_KULLANIM_REHBERI.md](../v8.9/LOCAL_INVENTORY_KULLANIM_REHBERI.md).

@@ -1,0 +1,39 @@
+{
+  "about": "V8.9 Local Inventory hand-checked scenarios. Run through localinv.py (tools/local_parity.py) and web/localinv.js (tests_js/localinv.test.js); results must be equal. Expected numbers are asserted in test_v89.py. Synthetic data only.",
+  "scenarios": [
+    {
+      "name": "daily-flow",
+      "ops": [
+        {"at": 1797696000, "op": "create_item", "args": {"body": {"sku": "L-A5857", "ref_sku": "A5857", "name": "Vitamin C Serum (local stock)", "unit_cost": "18.10", "price": "36.00", "low_stock": 3, "initial_qty": 9, "batch": "B1"}}},
+        {"at": 1797696000, "op": "create_item", "args": {"body": {"sku": "L-A5861", "ref_sku": "A5861", "name": "Hydration Gel (local stock)", "unit_cost": "15.60", "price": "32.00", "low_stock": 3, "initial_qty": 8}}},
+        {"at": 1797696060, "op": "create_item", "args": {"body": {"sku": "A5857", "name": "Selfnamed SKU must be refused", "unit_cost": "1", "price": "2"}}},
+        {"at": 1797696120, "as": "operator", "op": "adjust", "args": {"sku": "L-A5857", "body": {"kind": "receive", "qty": 3, "unit_cost": "14.50", "batch": "B2", "expected_version": 1}}},
+        {"at": 1797696180, "as": "operator", "op": "create_sale", "args": {"body": {"ref": "IG-0001", "lines": [{"sku": "L-A5857", "qty": 2}, {"sku": "L-A5861", "qty": 1}], "delivery": {"method": "hand", "miles": "8"}, "payment": "card", "complete": true}}},
+        {"at": 1797699600, "as": "operator", "op": "create_sale", "args": {"body": {"lines": [{"sku": "L-A5861", "qty": 1}], "delivery": {"method": "uber", "cost": "13.00", "fee": "5.00"}, "payment": "link", "tax": "2.48", "complete": true}}},
+        {"at": 1797703200, "as": "operator", "op": "create_sale", "args": {"body": {"lines": [{"sku": "L-A5857", "qty": 1}], "delivery": {"method": "pickup"}, "payment": "cash", "discount": "3.60"}}},
+        {"at": 1797703260, "as": "operator", "op": "create_sale", "args": {"body": {"lines": [{"sku": "A5857", "qty": 1}], "delivery": {"method": "pickup"}, "payment": "cash"}}},
+        {"at": 1797703320, "as": "operator", "op": "create_sale", "args": {"body": {"lines": [{"sku": "L-A5861", "qty": 50}], "delivery": {"method": "pickup"}, "payment": "cash", "complete": true}}},
+        {"at": 1797706800, "as": "operator", "op": "sale_action", "args": {"id": "LS-000003", "act": "complete", "body": {"expected_version": 1}}},
+        {"at": 1797706860, "as": "operator", "op": "adjust", "args": {"sku": "L-A5861", "body": {"kind": "decrease", "qty": 1, "reason": "tester", "expected_version": 3}}},
+        {"at": 1797706900, "as": "operator", "op": "adjust", "args": {"sku": "L-A5861", "body": {"kind": "correct", "counted": 4, "reason": "count", "expected_version": 4}}},
+        {"at": 1797706960, "op": "adjust", "args": {"sku": "L-A5861", "body": {"kind": "correct", "counted": 4, "reason": "monthly count", "expected_version": 4}}},
+        {"at": 1797710400, "op": "report", "args": {"period": "day", "date": "2026-12-19"}},
+        {"at": 1797782400, "op": "sale_action", "args": {"id": "LS-000001", "act": "refund", "body": {"expected_version": 1, "restock": true, "reason": "unopened"}}},
+        {"at": 1797782400, "op": "report", "args": {"period": "day", "date": "2026-12-20"}},
+        {"at": 1797782400, "op": "report", "args": {"period": "month", "date": "2026-12"}},
+        {"at": 1797782400, "op": "summary", "args": {}},
+        {"at": 1797782400, "op": "check", "args": {}},
+        {"at": 1797782400, "op": "movements", "args": {"sku": "L-A5857", "limit": 50}}
+      ]
+    },
+    {
+      "name": "timezone-boundary",
+      "ops": [
+        {"at": 1797696000, "op": "create_item", "args": {"body": {"sku": "L-S0024", "name": "Cream (local stock)", "unit_cost": "16.10", "price": "34.00", "initial_qty": 4}}},
+        {"at": 1797751800, "op": "create_sale", "args": {"body": {"lines": [{"sku": "L-S0024", "qty": 1}], "delivery": {"method": "pickup"}, "payment": "card", "complete": true}}},
+        {"at": 1797751800, "op": "report", "args": {"period": "day", "date": "2026-12-19"}},
+        {"at": 1797751800, "op": "report", "args": {"period": "day", "date": "2026-12-20"}}
+      ]
+    }
+  ]
+}

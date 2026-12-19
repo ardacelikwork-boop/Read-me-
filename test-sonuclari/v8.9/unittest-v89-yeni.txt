@@ -1,0 +1,32 @@
+test_demo_store_seeds_local_stock (test_v89.Http.test_demo_store_seeds_local_stock) ... ok
+test_local_routes (test_v89.Http.test_local_routes) ... ok
+test_fixture_numbers (test_v89.Reports.test_fixture_numbers) ... ok
+test_report_validation (test_v89.Reports.test_report_validation) ... ok
+test_cancel_and_refund_rules (test_v89.Sales.test_cancel_and_refund_rules) ... ok
+test_completion_deducts_stock_and_records_movement (test_v89.Sales.test_completion_deducts_stock_and_records_movement) ... ok
+test_duplicate_ref_refused (test_v89.Sales.test_duplicate_ref_refused) ... ok
+test_hand_delivery_profit_hand_checked (test_v89.Sales.test_hand_delivery_profit_hand_checked) ... ok
+test_inactive_item_cannot_be_sold (test_v89.Sales.test_inactive_item_cannot_be_sold) ... ok
+test_insufficient_stock_is_all_or_nothing (test_v89.Sales.test_insufficient_stock_is_all_or_nothing) ... ok
+test_open_sale_does_not_touch_stock_until_completed (test_v89.Sales.test_open_sale_does_not_touch_stock_until_completed) ... ok
+test_quote_writes_nothing (test_v89.Sales.test_quote_writes_nothing) ... ok
+test_refusals_are_audited (test_v89.Sales.test_refusals_are_audited) ... ok
+test_uber_needs_cost_and_pickup_has_none (test_v89.Sales.test_uber_needs_cost_and_pickup_has_none) ... ok
+test_database_refuses_non_local_rows (test_v89.Separation.test_database_refuses_non_local_rows) ... ok
+test_non_prefixed_skus_refused (test_v89.Separation.test_non_prefixed_skus_refused) ... ok
+test_selfnamed_catalog_untouched_by_local_flows (test_v89.Separation.test_selfnamed_catalog_untouched_by_local_flows) ... ok
+test_selfnamed_skus_refused_everywhere (test_v89.Separation.test_selfnamed_skus_refused_everywhere) ... ok
+test_correct_is_owner_only_with_reason (test_v89.Stock.test_correct_is_owner_only_with_reason) ... ok
+test_decrease_needs_known_reason_and_enough_stock (test_v89.Stock.test_decrease_needs_known_reason_and_enough_stock) ... ok
+test_low_stock_alert (test_v89.Stock.test_low_stock_alert) ... ok
+test_movements_append_only (test_v89.Stock.test_movements_append_only) ... ok
+test_notes_and_reasons_redacted (test_v89.Stock.test_notes_and_reasons_redacted) ... ok
+test_receive_updates_weighted_average_cost (test_v89.Stock.test_receive_updates_weighted_average_cost) ... ok
+test_stale_version_refused (test_v89.Stock.test_stale_version_refused) ... ok
+test_unit_cost_change_owner_only (test_v89.Stock.test_unit_cost_change_owner_only) ... ok
+test_viewer_reads_but_cannot_write (test_v89.Stock.test_viewer_reads_but_cannot_write) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.669s
+
+OK

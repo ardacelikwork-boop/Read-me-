@@ -23,6 +23,8 @@ Standard-library Python 3.11+ reference backend. SQLite, no network calls; every
 | owner_console.py | V8.5: owner console simulation (roles, two-step approval, audit, hashed export) |
 | catalog.py | V8.5: 7 + 2 catalog record, Selfnamed test adapter (no real calls) |
 | checkout_sim.py | V8.5: local checkout simulation through the queue |
+| opsadmin.py, admin_server.py | V8.7: owner/operations store and local owner panel server (127.0.0.1 only); build the panel with build_panel.py |
+| localinv.py (+ web/localinv.js) | V8.9: Local Inventory: own physical stock (L- SKUs, Selfnamed SKUs refused), receive/decrease/correct, local sales (pickup/hand/Uber), reports, movement history |
 
 Secrets only from the environment: SHOPIFY_API_KEY, SHOPIFY_API_SECRET, SHOP_DOMAIN, PHONE_PEPPER, PRINT_KEY (32+ bytes in production).
 
@@ -30,4 +32,6 @@ Run the tests:
 
     python3 -m unittest test_founders test_founders_owner test_founders_v7 test_founders_v8 test_loyalty test_ops test_rewards test_v81   # 216
     python3 -m unittest -v test_v82                                                                                                  # 47
-    python3 -m unittest discover -p "test_*.py"                                                                                      # 422 (V8.5)
+    python3 -m unittest discover -p "test_*.py"                                                                                      # 563 (V8.9)
+    node tests_js/localinv.test.js     # V8.9: Python = JS parity of Local Inventory (RANDOM=300 scenarios by default)
+    node tests_js/panel.test.js        # owner panel, Playwright + axe (needs build_panel.py first)

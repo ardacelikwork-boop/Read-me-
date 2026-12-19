@@ -2,11 +2,16 @@
 
 Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herkese açık kopyası. Tüm veriler sahte/demo verisidir; gerçek API anahtarı, token, şifre veya müşteri verisi yoktur. Canlı mağazaya bağlı değildir.
 
-**Güncel sürüm: V8.8** (araştırma, denetim ve finans hazırlığı; sunucu kodu V8.7 ile aynı) · Başlangıç: [raporlar/v8.8/00-OKU-BENI.md](raporlar/v8.8/00-OKU-BENI.md) · Tüm sürümler: [SURUMLER.md](SURUMLER.md) · Her dosyanın doğrudan bağlantısı: [DOSYA-LISTESI.md](DOSYA-LISTESI.md)
+**Güncel sürüm: V8.9 Local Inventory** (Owner Panel'e kendi elimizdeki stok için yeni bölüm; yerel prototip, sahte veri) · Başlangıç: [raporlar/v8.9/00-OKU-BENI.md](raporlar/v8.9/00-OKU-BENI.md) · Kullanım: [LOCAL_INVENTORY_KULLANIM_REHBERI.md](raporlar/v8.9/LOCAL_INVENTORY_KULLANIM_REHBERI.md) · Tüm sürümler: [SURUMLER.md](SURUMLER.md) · Her dosyanın doğrudan bağlantısı: [DOSYA-LISTESI.md](DOSYA-LISTESI.md)
+
+Önceki: V8.8 (araştırma, denetim ve finans hazırlığı) · [raporlar/v8.8/00-OKU-BENI.md](raporlar/v8.8/00-OKU-BENI.md)
 
 | Klasör | İçerik |
 |---|---|
 | [kaynak/founders-server/](kaynak/founders-server/) | Sunucu ve panel kaynak kodu (her sürümde aynı yolda güncellenir, böylece commit farkları görünür) |
+| [raporlar/v8.9/](raporlar/v8.9/) | **V8.9 Local Inventory:** [00-OKU-BENI.md](raporlar/v8.9/00-OKU-BENI.md), [kullanım rehberi](raporlar/v8.9/LOCAL_INVENTORY_KULLANIM_REHBERI.md) |
+| [test-sonuclari/v8.9/](test-sonuclari/v8.9/) | V8.9 ham test çıktıları, [OZET.md](test-sonuclari/v8.9/OZET.md) |
+| [onizleme/v8.9/](onizleme/v8.9/) | V8.9 owner panel (tek HTML dosyası) ve Local Inventory ekran görüntüleri |
 | [raporlar/local-sales/](raporlar/local-sales/) | **Orange County local satış (19.12.2026, araştırma/plan):** [LOCAL_SALES_STRATEGY.md](raporlar/local-sales/LOCAL_SALES_STRATEGY.md), [LOCAL_DELIVERY_COMPARISON.md](raporlar/local-sales/LOCAL_DELIVERY_COMPARISON.md), [LOCAL_STOCK_PLAN.md](raporlar/local-sales/LOCAL_STOCK_PLAN.md); hesaplar [veri/local-sales/](veri/local-sales/) |
 | [raporlar/v8.8/](raporlar/v8.8/) | V8.8: denetim/test raporu, rakip analizi, fiyat karşılaştırması, 30/60/90 hedefler, araç listesi, Pazar finans dosyası, Pazartesi staging listesi, ana görev listesi |
 | [test-sonuclari/v8.8/](test-sonuclari/v8.8/) | V8.8 yeniden koşulan testlerin ham çıktıları, [OZET.md](test-sonuclari/v8.8/OZET.md) |

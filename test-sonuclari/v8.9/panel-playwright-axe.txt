@@ -1,0 +1,118 @@
+ok   11 menu items (Local Inventory added)
+ok   demo mode tag
+ok   overview KPIs
+ok   axe demo overview: 
+ok   axe demo catalog: 
+ok   axe demo profit: 
+ok   axe demo founders: 
+ok   axe demo club: 
+ok   axe demo rewards: 
+ok   axe demo inventory: 
+ok   axe demo local: 
+ok   axe demo media: 
+ok   axe demo launch: 
+ok   axe demo audit: 
+ok   source SKU not editable
+ok   save shows diff: S0102 saved as version 2: unit_cost 15.70→15.95
+ok   empty cost -> unknown: A5817 saved as version 2: cost_status draft→unknown, unit_cost 13.50→∅
+ok   verified needs source/date: S0102: verified cost needs a source and a date
+ok   rollback: S0102 rolled back (new version 3).
+ok   rollback restored cost
+ok   csv dry run: Dry run: 2 valid · 1 invalid · 1 would changeLineSKUChange2S0102cost_date:  → 2026-12-17cost_source: Previous price plan
+ok   dry run changed nothing
+ok   csv apply (A5848 unchanged, ZZZ9 invalid): Applied 1 product(s); 1 invalid row(s) skipped.
+ok   trio uses imported S0102 cost 15.95: 40.24 / 39.45%
+ok   99.99 below founders threshold
+ok   100.00 meets threshold
+ok   missing cost refuses contribution
+ok   invalid fee refused
+ok   scenario book rows
+ok   monthly table
+ok   scenario CSV export
+ok   reserve needs phone
+ok   card 001 reserved
+ok   one card per customer
+ok   release needs reason
+ok   rule draft saved
+ok   demo approval blocked by pending decisions
+ok   activate disabled
+ok   73 master list IDs
+ok   filter works
+ok   analytics blocked without consent
+ok   purchase idempotent
+ok   audit shows allowed and refused
+ok   viewer cannot save (demo)
+ok   demo local: separation pill
+ok   demo local: 25 demo units
+ok   demo local: receive L-A5857: 12 on hand.
+ok   demo local: quote shows stock ok
+ok   demo local: sale LS-000001 saved and taken from stock. Profit $28.33
+ok   demo local: stock fell to 10
+ok   demo local: decrease L-A5861: 3 on hand.
+ok   demo local: low-stock alert
+ok   demo local: Selfnamed SKU refused A5857 is a Selfnamed SKU; local stock uses its own L- SKUs
+ok   demo local: day report profit
+ok   demo local: movement history
+ok   axe demo local after flows: 
+ok   demo operator cannot correct counts
+ok   demo operator cannot refund
+ok   demo operator can receive
+ok   demo viewer is read-only in Local Inventory
+ok   no horizontal page overflow on mobile (local): 0
+ok   axe demo mobile local: 
+ok   mobile menu button
+ok   mobile menu opens
+ok   no horizontal page overflow on mobile: 0
+ok   axe demo mobile profit: 
+ok   no console errors (demo): 
+ok   no token -> 401
+ok   noindex header
+ok   CSP header
+ok   viewer write -> 403
+ok   form-style post refused
+ok   cross-origin post refused
+ok   activation 423 for owner
+ok   source sku immutable via API
+ok   bad json 400
+ok   safe 404
+ok   PUT 405
+ok   server mode tag
+ok   admin A saved
+ok   admin B gets conflict: A5848: product is at version 2, you edited 1 (reload to see the other change)
+ok   operator sees no rollback button
+ok   operator cannot apply import
+ok   axe server overview: 
+ok   axe server catalog: 
+ok   axe server profit: 
+ok   axe server founders: 
+ok   axe server club: 
+ok   axe server rewards: 
+ok   axe server inventory: 
+ok   axe server local: 
+ok   axe server media: 
+ok   axe server launch: 
+ok   axe server audit: 
+ok   server reserve
+ok   bad code refused
+ok   server local: separation pill
+ok   server local: 25 demo units
+ok   server local: receive L-A5857: 12 on hand.
+ok   server local: quote shows stock ok
+ok   server local: sale LS-000001 saved and taken from stock. Profit $28.33
+ok   server local: stock fell to 10
+ok   server local: decrease L-A5861: 3 on hand.
+ok   server local: low-stock alert
+ok   server local: Selfnamed SKU refused A5857 is a Selfnamed SKU; local stock uses its own L- SKUs
+ok   server local: day report profit
+ok   server local: movement history
+ok   axe server local after flows: 
+ok   server operator cannot correct counts
+ok   server operator refund -> 403
+ok   server viewer receive -> 403
+ok   server Selfnamed SKU -> 422
+ok   server separation check
+ok   Selfnamed catalog has no local SKUs
+ok   snapshot without personal refs
+ok   server audit has refusals
+ok   no unexpected console errors (server): Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 409 (Conflict) | Failed to load resource: the server responded with a status of 422 (Unprocessable Content)
+panel tests: 117 passed, 0 failed

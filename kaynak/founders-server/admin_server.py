@@ -1,4 +1,4 @@
-"""V8.7 local owner panel server (development only, stdlib).
+"""V8.7 local owner panel server (development only, stdlib). V8.9 adds the Local Inventory API (/api/local/*).
 
 Serves the owner/operations panel and a JSON API over opsadmin.OpsStore. It refuses to listen on anything but
 127.0.0.1/::1 (owner_console.assert_local_bind). Every API call needs a staff bearer token; write calls also need
@@ -20,6 +20,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import localinv as LI
 import memberops as MO
 import opsadmin as O
 import profit as PF
@@ -42,7 +43,8 @@ def load_json(name, default=None):
 class App:
     def __init__(self, store, panel_path=None):
         self.s = store
-        self.panel_path = panel_path or os.path.join(HERE, "dist", "ardora-v8.7-owner-panel.html")
+        self.li = LI.LocalInventory(store)   # V8.9: own physical stock, separate tables, never Selfnamed
+        self.panel_path = panel_path or os.path.join(HERE, "dist", "ardora-v8.9-owner-panel.html")
         self._members = None
 
     def members(self):
@@ -81,10 +83,14 @@ class App:
             if path in ("/api/launch", "/api/media", "/api/seo"):
                 s.whoami(token)
                 return 200, load_json(path.rsplit("/", 1)[1] + ".json", {})
+            if path.startswith("/api/local/"):
+                return self.route_local_get(path, query, token)
             raise O.NotFound("not_found", "unknown endpoint")
         if method != "POST":
             raise O.OpsError("method_not_allowed")
         b = body
+        if path.startswith("/api/local/"):
+            return self.route_local_post(path, token, b)
         if path == "/api/profit/calculate":
             s.whoami(token)
             try:
@@ -129,6 +135,43 @@ class App:
             if act == "flag":
                 return 200, s.card_flag(token, n, b.get("expected_version"), b.get("to"), b.get("reason"))
             return 200, s.card_activate(token, n, b.get("customer_ref"), b.get("code"))
+        raise O.NotFound("not_found", "unknown endpoint")
+
+
+    # ------------------------------------------------------------------ V8.9 Local Inventory
+    def route_local_get(self, path, query, token):
+        li, q = self.li, (lambda k, d=None: query.get(k, [d])[0])
+        if path == "/api/local/summary":
+            return 200, li.summary(token)
+        if path == "/api/local/items":
+            return 200, li.items(token)
+        if path == "/api/local/movements":
+            return 200, li.movements(token, q("sku"), q("limit", "200"))
+        if path == "/api/local/sales":
+            return 200, li.sales(token, q("status"), q("limit", "100"))
+        if path == "/api/local/report":
+            return 200, li.report(token, q("period"), q("date"))
+        if path == "/api/local/check":
+            return 200, li.check(token)
+        raise O.NotFound("not_found", "unknown endpoint")
+
+    def route_local_post(self, path, token, b):
+        li, m = self.li, re.fullmatch
+        if path == "/api/local/items":
+            return 200, li.create_item(token, b)
+        if path == "/api/local/quote":
+            return 200, li.quote(token, b)
+        if path == "/api/local/sales":
+            return 200, li.create_sale(token, b)
+        x = m(r"/api/local/items/([A-Z0-9-]{3,22})/adjust", path)
+        if x:
+            return 200, li.adjust(token, x.group(1), b)
+        x = m(r"/api/local/items/([A-Z0-9-]{3,22})", path)
+        if x:
+            return 200, li.update_item(token, x.group(1), b.get("changes"), b.get("expected_version"))
+        x = m(r"/api/local/sales/(LS-\d{6})/(complete|cancel|refund)", path)
+        if x:
+            return 200, li.sale_action(token, x.group(1), x.group(2), b)
         raise O.NotFound("not_found", "unknown endpoint")
 
 
@@ -229,6 +272,7 @@ def demo_store(workdir=None, shop="ardora-dev.myshopify.com"):
               "viewer": s.add_staff(owner, "viewer-demo", "viewer")}
     s.seed_catalog(owner)
     s.card_pool_create(owner)
+    LI.LocalInventory(s).seed_demo(owner)   # synthetic local stock (3 SKUs, 25 units), no real purchase
     return s, tokens
 
 

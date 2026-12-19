@@ -50,6 +50,8 @@ CAN = {
     "cards": {"owner", "operator"},
     "cards_owner": {"owner"},
     "staff": {"owner"},
+    "local": {"owner", "operator"},        # V8.9 Local Inventory (own stock): items, receive/decrease, sales
+    "local_owner": {"owner"},              # V8.9: stock correction, cost/active edits, refunds
 }
 COST_STATUSES = PF.COST_STATUSES
 IMAGE_STATUSES = ("missing", "demo_mockup", "shot_pending", "approved")

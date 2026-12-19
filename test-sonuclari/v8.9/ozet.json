@@ -1,0 +1,14 @@
+{
+  "version": "v8.9-local-inventory",
+  "date": "2026-12-19",
+  "results": [
+    {"suite": "python-unittest-full", "passed": 563, "failed": 0, "file": "unittest-tumu.txt"},
+    {"suite": "python-unittest-new-v8.9", "passed": 27, "failed": 0, "file": "unittest-v89-yeni.txt"},
+    {"suite": "localinv Python=JS parity", "scenarios": 302, "operations": 18924, "checks_passed": 18926, "failed": 0, "file": "localinv-python-js-esitlik.txt"},
+    {"suite": "local fixture results", "file": "local-fixture-sonuclari.json"},
+    {"suite": "panel.test.js (Playwright + axe)", "passed": 117, "failed": 0, "file": "panel-playwright-axe.txt"},
+    {"suite": "profit.js vectors + analytics mock", "passed": 2171, "failed": 0, "file": "node-profit-analytics.txt"},
+    {"suite": "bandit v8.9 modules", "issues": {"low": 0, "medium": 0, "high": 0}, "lines_of_code": 1860, "file": "bandit-v89-moduller.txt"},
+    {"suite": "bandit whole folder incl. tests/tools", "issues": {"low": 12, "medium": 2, "high": 0}, "lines_of_code": 16151, "note": "all findings in test/tool files", "file": "bandit-tum-klasor.txt"}
+  ]
+}

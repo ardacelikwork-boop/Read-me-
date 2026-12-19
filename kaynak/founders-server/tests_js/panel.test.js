@@ -4,10 +4,11 @@ const path = require("path"), fs = require("fs"), os = require("os"), { spawn } 
 const { chromium } = require(process.env.PW_PATH || "/opt/node22/lib/node_modules/playwright");
 const AXE = fs.readFileSync(path.join(process.env.AXE_PATH || "/tmp/axe/node_modules/axe-core", "axe.min.js"), "utf8");
 const ROOT = path.join(__dirname, "..");
-const PANEL = path.join(ROOT, "dist", "ardora-v8.7-owner-panel.html");
+const PANEL = path.join(ROOT, "dist", "ardora-v8.9-owner-panel.html");
 let pass = 0, fail = 0;
-const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL", m); } };
-const SECTIONS = ["overview", "catalog", "profit", "founders", "club", "rewards", "inventory", "media", "launch", "audit"];
+const ok = (c, m) => { if (c) { pass++; if (process.env.VERBOSE) console.log("ok  ", m); } else { fail++; console.log("FAIL", m); } };
+const OUT = path.join(ROOT, "results89"); fs.mkdirSync(OUT, { recursive: true });
+const SECTIONS = ["overview", "catalog", "profit", "founders", "club", "rewards", "inventory", "local", "media", "launch", "audit"];
 
 async function axe(page, label) {
   await page.addScriptTag({ content: AXE });
@@ -20,6 +21,58 @@ async function nav(page, id) {
   if (!(await page.isVisible(`#nav button[data-go="${id}"]`)) && await page.isVisible("#menuBtn")) await page.click("#menuBtn");
   await page.click(`#nav button[data-go="${id}"]`); await page.waitForFunction(() => !document.querySelector("#view").textContent.startsWith("Loading")); }
 
+
+// V8.9 Local Inventory: same flow in demo mode (browser engine) and server mode (localinv.py)
+async function localFlow(page, label) {
+  await nav(page, "local");
+  await page.waitForSelector("#liItems");
+  ok((await page.textContent("#view")).includes("Separation check passed"), label + " local: separation pill");
+  ok(/Units on hand\s*25/.test(await page.textContent(".cards")), label + " local: 25 demo units");
+  // receive 3 @ 14.50 -> average cost 17.20
+  await page.click('#liItems tr[data-sku="L-A5857"] [data-act="receive"]');
+  await page.fill("#aQty", "3"); await page.fill("#aCost", "14.50");
+  await page.click('#aForm button[type="submit"]');
+  let t = await toastText(page);
+  ok(t.includes("L-A5857: 12 on hand"), label + " local: receive " + t);
+  await page.waitForSelector('#liItems tr[data-sku="L-A5857"]:has-text("$17.20")');
+  // hand-delivery card sale of 2 x L-A5857, 8 miles
+  await page.selectOption("#liLines .liLs", "L-A5857");
+  await page.fill("#liLines .liLq", "2");
+  await page.selectOption("#liMethod", "hand");
+  await page.fill("#liMiles", "8");
+  await page.selectOption("#liPay", "card");
+  await page.waitForFunction(() => /\$28\.33/.test(document.querySelector("#liQuote").textContent));
+  ok((await page.textContent("#liQuote")).includes("in stock"), label + " local: quote shows stock ok");
+  await page.click('#liSale button[type="submit"]');
+  t = await toastText(page);
+  ok(/LS-000001 saved and taken from stock\. Profit \$28\.33/.test(t), label + " local: sale " + t);
+  await page.waitForSelector("#liSales tr[data-id=\"LS-000001\"]");
+  ok(/\b10\b/.test(await page.textContent('#liItems tr[data-sku="L-A5857"] td:nth-child(5)')), label + " local: stock fell to 10");
+  // take 5 testers out of L-A5861 -> 3 left -> low-stock alert
+  await page.click('#liItems tr[data-sku="L-A5861"] [data-act="decrease"]');
+  await page.fill("#aQty", "5"); await page.selectOption("#aReason", "tester");
+  await page.click('#aForm button[type="submit"]');
+  t = await toastText(page);
+  ok(t.includes("L-A5861: 3 on hand"), label + " local: decrease " + t);
+  await page.waitForSelector("#liLow");
+  ok((await page.textContent("#liLow")).includes("L-A5861"), label + " local: low-stock alert");
+  // a Selfnamed SKU cannot become local stock
+  await page.fill("#liSku", "A5857"); await page.fill("#liName", "should fail"); await page.fill("#liUCost", "10"); await page.fill("#liPrice", "20");
+  await page.click('#liNew button[type="submit"]');
+  t = await toastText(page);
+  ok(/Selfnamed SKU/.test(t), label + " local: Selfnamed SKU refused " + t);
+  // report for today
+  await page.click("#liRun");
+  await page.waitForFunction(() => /Orders\s*1/.test((document.querySelector("#liRep") || {}).textContent || ""));
+  ok((await page.textContent("#liRep")).includes("$28.33"), label + " local: day report profit");
+  // history
+  await page.click('#liItems tr[data-sku="L-A5857"] [data-act="history"]');
+  await page.waitForSelector("#liAct table");
+  const hist = await page.textContent("#liAct");
+  ok(hist.includes("sale") && hist.includes("receive") && hist.includes("LS-000001"), label + " local: movement history");
+  await axe(page, label + " local after flows");
+}
+
 async function demo(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
@@ -29,7 +82,7 @@ async function demo(browser) {
   page.on("dialog", d => { errors.push("dialog: " + d.message()); d.dismiss(); });
   await page.goto("file://" + PANEL);
   await page.waitForSelector("#nav button");
-  ok((await page.$$("#nav button")).length === 10, "10 menu items");
+  ok((await page.$$("#nav button")).length === 11, "11 menu items (Local Inventory added)");
   ok((await page.textContent("#modeTag")).includes("Browser demo"), "demo mode tag");
   ok((await page.textContent("#view")).includes("Products (7 singles + 2 sets)"), "overview KPIs");
   for (const s of SECTIONS) { await nav(page, s); await axe(page, "demo " + s); }
@@ -141,6 +194,31 @@ async function demo(browser) {
   await nav(page, "catalog");
   ok(await page.isDisabled('tr[data-sku="S0102"] [data-save]'), "viewer cannot save (demo)");
   await page.selectOption("#roleSel", "owner");
+  await page.waitForSelector("#who:has-text('owner')");
+  await localFlow(page, "demo");
+  await page.screenshot({ path: path.join(OUT, "local-desktop.png"), fullPage: true });
+  await page.selectOption("#roleSel", "operator");
+  await page.waitForSelector("#who:has-text('operator')");
+  await nav(page, "local");
+  await page.waitForSelector("#liItems");
+  ok(await page.isDisabled('#liItems tr[data-sku="L-A5857"] [data-act="correct"]'), "demo operator cannot correct counts");
+  ok(!(await page.$('#liSales [data-sa="refund"]')) || await page.isDisabled('#liSales [data-sa="refund"]'), "demo operator cannot refund");
+  ok(!(await page.isDisabled('#liItems tr[data-sku="L-A5857"] [data-act="receive"]')), "demo operator can receive");
+  await page.selectOption("#roleSel", "viewer");
+  await page.waitForSelector("#who:has-text('viewer')");
+  await nav(page, "local");
+  await page.waitForSelector("#liItems");
+  ok(await page.isDisabled('#liItems tr[data-sku="L-A5857"] [data-act="receive"]') && await page.isDisabled('#liSale button[type="submit"]'), "demo viewer is read-only in Local Inventory");
+  await page.selectOption("#roleSel", "owner");
+  await page.waitForSelector("#who:has-text('owner')");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await nav(page, "local");
+  await page.waitForSelector("#liItems");
+  const overL = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(overL <= 1, "no horizontal page overflow on mobile (local): " + overL);
+  await axe(page, "demo mobile local");
+  await page.screenshot({ path: path.join(OUT, "local-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1366, height: 900 });
 
   // mobile
   await page.setViewportSize({ width: 390, height: 844 });
@@ -153,12 +231,12 @@ async function demo(browser) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(over <= 1, "no horizontal page overflow on mobile: " + over);
   await axe(page, "demo mobile profit");
-  await page.screenshot({ path: path.join(ROOT, "results87", "panel-mobile-profit.png") });
+  await page.screenshot({ path: path.join(OUT, "panel-mobile-profit.png") });
   await page.setViewportSize({ width: 1366, height: 900 });
   await nav(page, "profit");
-  await page.screenshot({ path: path.join(ROOT, "results87", "panel-desktop-profit.png"), fullPage: false });
+  await page.screenshot({ path: path.join(OUT, "panel-desktop-profit.png"), fullPage: false });
   await nav(page, "founders");
-  await page.screenshot({ path: path.join(ROOT, "results87", "panel-desktop-founders.png") });
+  await page.screenshot({ path: path.join(OUT, "panel-desktop-founders.png") });
   ok(errors.length === 0, "no console errors (demo): " + errors.join(" | "));
   await ctx.close();
 }
@@ -242,6 +320,19 @@ async function server(browser) {
     await A.fill("#cCode", "DEMO-0000-0000-0000");
     await A.click('#cardBox [data-a="activate"]');
     ok(/refused \(bad_code\)/.test(await toastText(A)), "bad code refused");
+    await localFlow(A, "server");
+    await nav(B, "local"); await B.waitForSelector("#liItems");
+    ok(await B.isDisabled('#liItems tr[data-sku="L-A5857"] [data-act="correct"]'), "server operator cannot correct counts");
+    r = await fetch(base + "/api/local/sales/LS-000001/refund", { method: "POST", headers: hdr(S.tokens.operator), body: JSON.stringify({ expected_version: 1, restock: true, reason: "unopened" }) });
+    ok(r.status === 403, "server operator refund -> 403");
+    r = await fetch(base + "/api/local/items/L-A5857/adjust", { method: "POST", headers: hdr(S.tokens.viewer), body: JSON.stringify({ kind: "receive", qty: 1, expected_version: 1 }) });
+    ok(r.status === 403, "server viewer receive -> 403");
+    r = await fetch(base + "/api/local/items", { method: "POST", headers: hdr(S.tokens.owner), body: JSON.stringify({ sku: "S0102", name: "x", unit_cost: "1", price: "2" }) });
+    ok(r.status === 422 && (await r.json()).error === "selfnamed_sku_refused", "server Selfnamed SKU -> 422");
+    r = await fetch(base + "/api/local/check", { headers: hdr(S.tokens.viewer) });
+    ok(r.status === 200 && (await r.json()).separate === true, "server separation check");
+    r = await fetch(base + "/api/products", { headers: hdr(S.tokens.owner) });
+    ok(!(await r.json()).some(p => /^L-/.test(p.sku)), "Selfnamed catalog has no local SKUs");
     // report + snapshot: no personal refs
     r = await fetch(base + "/api/snapshot", { headers: hdr(S.tokens.owner) });
     const snap = await r.text();
