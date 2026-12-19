@@ -1,7 +1,7 @@
 {
   "version": "v8.7",
   "date": "2026-12-19",
-  "source_tag": "v8.7-dev",
+  "source_branch": "founders-server",
   "source_commit": "dafe7bcb6c124c63b727f09c45e5573ee79c231a",
   "results": [
     {"suite": "python-unittest-full", "passed": 536, "failed": 0, "file": "unittest-v87-full.md"},

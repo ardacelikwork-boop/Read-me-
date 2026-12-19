@@ -14,11 +14,12 @@ Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herke
 | [paketler/](paketler/) | Sürüm ZIP dosyaları |
 
 ## Değişiklikleri inceleme
-- Sunucu kodu V8.6 → V8.7: [compare/v8.6-dev...v8.7-dev](https://github.com/ardacelikwork-boop/Read-me-/compare/v8.6-dev...v8.7-dev)
+- Sunucu kodu V8.6 → V8.7: [V8.6 → V8.7 (sunucu)](https://github.com/ardacelikwork-boop/Read-me-/compare/474da9e...dafe7bc)
 - Sunucu commit geçmişi: [founders-server dalı](https://github.com/ardacelikwork-boop/Read-me-/commits/founders-server)
-- Paketler arası fark (V8.8'den itibaren): `compare/paket-v8.7...paket-v8.8`
+- Paketler arası fark (V8.8'den itibaren): SURUMLER.md tablosunda her sürüm için compare bağlantısı
 
 ## İndirme
 - V8.7 ZIP: https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/paketler/ARDORA-WELLNESS-V8.7-OPERASYON-PAKETI.zip
-- Deponun tamamı ZIP olarak: https://github.com/ardacelikwork-boop/Read-me-/archive/refs/tags/paket-v8.7.zip
+- Deponun tamamı ZIP olarak: https://github.com/ardacelikwork-boop/Read-me-/archive/64d2fd3fd15f226d01c09507e1cafb3be66d63b0.zip
 - SHA-256 (V8.7 paketi): `90bbe9ae656faebe7994c67ac084b93798d7070ffe0cc6b535ee3c7bc84fa73f`
+- Eski bağlantı da çalışır: https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/ARDORA-WELLNESS-V8.7-OPERASYON-PAKETI.zip
