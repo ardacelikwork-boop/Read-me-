@@ -587,3 +587,113 @@ class DropsV85(TmpDir):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ===================================================================================== checkout simulation + catalog (F04 / F09 / F10)
+import catalog as CAT          # noqa: E402
+import checkout_sim as SIM     # noqa: E402
+
+
+class CheckoutSim(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r = SIM.Sim().run()
+
+    def test_queue_handles_every_event_once(self):
+        self.assertEqual(self.r["processed"], {"done": 9, "retry": 0, "dead": 0})
+        self.assertEqual(self.r["queue_after_receive"]["pending"], 9)   # the duplicate delivery was not stored twice
+
+    def test_points_per_outcome(self):
+        p = {k: v["lifetime"] for k, v in self.r["points"].items()}
+        self.assertEqual(p, {"501": 100, "502": 0, "503": 98, "505": 96, "506": 0, "508": 0})
+
+    def test_founders_only_for_the_100_dollar_order_that_stayed(self):
+        self.assertEqual((self.r["founders"]["members"], self.r["founders"]["remaining"]), (1, 99))
+        self.assertEqual(self.r["card_stock"], {"stock": 99, "bound": 1, "void": 0})
+
+    def test_selfnamed_never_called(self):
+        self.assertTrue(all(not x["sent"] for x in self.r["selfnamed_dry_runs"]))
+        self.assertEqual(self.r["selfnamed_refusals"], [{"create_order": "owner_approval_required"}, {"set_price": "owner_approval_required"}])
+
+    def test_points_mature_and_badge_after_30_days(self):
+        self.assertEqual(self.r["after_30_days"]["points_501"]["available"], 100)
+        self.assertIn("ARD-PB-001", self.r["after_30_days"]["new_badges"]["501"])
+        self.assertIsNone(self.r["liability"]["value_usd"])
+
+
+class Catalog(unittest.TestCase):
+    def test_seven_singles_two_sets_all_temporary(self):
+        rep = CAT.catalog_report()
+        self.assertEqual((rep["singles"], rep["sets"], rep["temporary_prices"], rep["placeholder_images"]), (7, 2, 9, 9))
+
+    def test_mapping_check_reports_without_changes(self):
+        sn = CAT.SelfnamedTestAdapter()
+        variants = [{"sku": s, "variant_id": i, "created_by": "selfnamed_app"} for i, s in enumerate(CAT.CATALOG)]
+        variants[0]["created_by"] = "csv_import"
+        variants.append(dict(variants[1]))
+        variants.append({"sku": "OLD-BAKUCHIOL", "variant_id": 99})
+        out = sn.check_mapping(variants)
+        self.assertEqual(out["not_from_selfnamed_app"], ["S0102"])
+        self.assertEqual(out["duplicate"], ["A5848"])
+        self.assertEqual(out["unknown"], ["OLD-BAKUCHIOL"])
+        self.assertEqual(out["changes_made"], 0)
+
+    def test_dry_run_splits_supplier_and_own_items(self):
+        out = CAT.SelfnamedTestAdapter().dry_run_order({"line_items": [{"sku": "A5857", "quantity": 1}, {"sku": "ARD-CARD", "quantity": 1}, {"sku": "X1"}]})
+        self.assertEqual((out["would_send_to_selfnamed"], out["ardora_own_items"], out["unknown_skus"], out["sent"]),
+                         ([{"sku": "A5857", "quantity": 1}], [{"sku": "ARD-CARD", "quantity": 1}], ["X1"], False))
+
+    def test_blocked_actions(self):
+        sn = CAT.SelfnamedTestAdapter()
+        for name in CAT.SelfnamedTestAdapter.BLOCKED:
+            with self.assertRaises(CAT.Refused):
+                getattr(sn, name)()
+        self.assertEqual(len(sn.refusals), len(CAT.SelfnamedTestAdapter.BLOCKED))
+
+
+# ===================================================================================== owner console (E12)
+import owner_console as OC     # noqa: E402
+
+
+class Console(unittest.TestCase):
+    def setUp(self):
+        self.sim = SIM.Sim()
+        self.sim.run()
+        roles = {"staff:owner": "owner", "staff:m": "manager", "staff:s": "support", "staff:x": "fulfilment"}
+        self.c = OC.OwnerConsole(os.path.join(self.sim.dir, "console.db"), self.sim.f, self.sim.club, self.sim.q, roles, clock=self.sim.clock)
+
+    def test_overview_roles(self):
+        ov = self.c.overview("staff:owner")
+        self.assertEqual(ov["points"]["members"], 3)
+        self.assertIn("points_value_not_approved", [a["what"] for a in ov["alerts"]])
+        self.assertEqual(set(self.c.overview("staff:s")), {"data", "founders", "alerts"})
+        with self.assertRaises(OC.Forbidden):
+            self.c.overview("staff:x")
+        with self.assertRaises(OC.Forbidden):
+            self.c.overview("staff:unknown")
+
+    def test_two_step_approval(self):
+        cid = self.c.propose("staff:m", "tier_thresholds", {"gold": 400, "elite": 1200})
+        self.assertIsNone(self.sim.club.tier(501))
+        with self.assertRaises(OC.Forbidden):
+            self.c.decide("staff:m", cid, True)
+        self.assertTrue(self.c.decide("staff:owner", cid, True))
+        self.assertFalse(self.c.decide("staff:owner", cid, True))       # decided once
+        self.assertEqual(self.sim.club.tier(501), "member")
+        with self.assertRaises(ValueError):
+            self.c.propose("staff:m", "anything_else", 1)
+
+    def test_export_has_no_personal_data(self):
+        out = self.c.export_points("staff:owner")
+        self.assertNotIn("501", out)
+        self.assertEqual(out.splitlines()[0], "member,pending,available,lifetime,owed")
+        with self.assertRaises(OC.Forbidden):
+            self.c.export_points("staff:m")
+
+    def test_audit_records_denials(self):
+        try:
+            self.c.export_points("staff:m")
+        except OC.Forbidden:
+            pass
+        last = self.c.audit()[-1]
+        self.assertEqual((last["actor"], last["action"], last["allowed"]), ("staff:m", "export", 0))
