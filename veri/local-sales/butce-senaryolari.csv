@@ -1,0 +1,25 @@
+senaryo,verim,kanal,harcama,yeni_musteri_VARSAYIM,CAC,siparis_90g(tekrar %15),ciro_90g,katki_pazarlama_oncesi(kanal payi dusulmus),katki_pazarlama_sonrasi
+A: $0-250,Temel,"Yakin cevre + yonlendirme (test urunu, $5 odul)",60.00,12,5.00,,,,
+A: $0-250,Temel,"Esthetician/salon ortak (2 tester kiti, %20 pay)",80.00,6,13.33,,,,
+A: $0-250,Temel,Ev/studyo deneme gunu (trunk show),40.00,6,6.66,,,,
+A: $0-250,Temel,Organik Instagram/TikTok (zaman),0.00,4,0.00,,,,
+A: $0-250,Temel,Yedek,20.00,0,-,,,,
+A: $0-250,Temel,TOPLAM,200.00,28,7.14,32,2538.56,1016.04,816.04
+A: $0-250,Temkinli (%50 verim),TOPLAM,200.00,14,14.28,16,1269.28,508.02,308.02
+B: $250-500,Temel,Yakin cevre + yonlendirme ($5 odul),80.00,15,5.33,,,,
+B: $250-500,Temel,"Esthetician/salon ortak (4 kit, %20 pay)",160.00,14,11.42,,,,
+B: $250-500,Temel,"Pop-up market (1 gun, ~$150 stant + masa/tente)",190.00,10,19.00,,,,
+B: $250-500,Temel,Mikro creator seeding (4 kisi),60.00,4,15.00,,,,
+B: $250-500,Temel,Organik Instagram/TikTok,0.00,6,0.00,,,,
+B: $250-500,Temel,Yedek,10.00,0,-,,,,
+B: $250-500,Temel,TOPLAM,500.00,49,10.20,56,4442.48,1752.56,1252.56
+B: $250-500,Temkinli (%50 verim),TOPLAM,500.00,24,20.83,28,2221.24,878.78,378.78
+"C: $500-1,000",Temel,Yakin cevre + yonlendirme ($5 odul),100.00,18,5.55,,,,
+"C: $500-1,000",Temel,"Esthetician/salon ortak (6 kit, %20 pay)",240.00,22,10.90,,,,
+"C: $500-1,000",Temel,Pop-up market (2 gun),380.00,22,17.27,,,,
+"C: $500-1,000",Temel,Mikro creator seeding (8 kisi),120.00,8,15.00,,,,
+"C: $500-1,000",Temel,Meta yerel yaricap reklam ($3/gun x 30),90.00,3,30.00,,,,
+"C: $500-1,000",Temel,Organik Instagram/TikTok,0.00,8,0.00,,,,
+"C: $500-1,000",Temel,Yedek,70.00,0,-,,,,
+"C: $500-1,000",Temel,TOPLAM,1000.00,81,12.34,93,7377.69,2964.88,1964.88
+"C: $500-1,000",Temkinli (%50 verim),TOPLAM,1000.00,40,25.00,46,3649.18,1464.14,464.14

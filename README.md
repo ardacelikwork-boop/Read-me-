@@ -7,6 +7,7 @@ Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herke
 | Klasör | İçerik |
 |---|---|
 | [kaynak/founders-server/](kaynak/founders-server/) | Sunucu ve panel kaynak kodu (her sürümde aynı yolda güncellenir, böylece commit farkları görünür) |
+| [raporlar/local-sales/](raporlar/local-sales/) | **Orange County local satış (19.12.2026, araştırma/plan):** [LOCAL_SALES_STRATEGY.md](raporlar/local-sales/LOCAL_SALES_STRATEGY.md), [LOCAL_DELIVERY_COMPARISON.md](raporlar/local-sales/LOCAL_DELIVERY_COMPARISON.md), [LOCAL_STOCK_PLAN.md](raporlar/local-sales/LOCAL_STOCK_PLAN.md); hesaplar [veri/local-sales/](veri/local-sales/) |
 | [raporlar/v8.8/](raporlar/v8.8/) | V8.8: denetim/test raporu, rakip analizi, fiyat karşılaştırması, 30/60/90 hedefler, araç listesi, Pazar finans dosyası, Pazartesi staging listesi, ana görev listesi |
 | [test-sonuclari/v8.8/](test-sonuclari/v8.8/) | V8.8 yeniden koşulan testlerin ham çıktıları, [OZET.md](test-sonuclari/v8.8/OZET.md) |
 | [veri/v8.8/](veri/v8.8/) | Finans hesapları (CSV/JSON + betik), rakip fiyatları, ana liste, araç metaverisi |

@@ -2,7 +2,19 @@
 
 Ham metin bağlantıları (raw) giriş gerektirmez. İkili dosyalar (PNG, ZIP) ayrıca işaretlidir.
 
-## V8.8 (yeni)
+## Orange County local satış (yeni, 19.12.2026)
+
+- [`raporlar/local-sales/LOCAL_SALES_STRATEGY.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/raporlar/local-sales/LOCAL_SALES_STRATEGY.md)
+- [`raporlar/local-sales/LOCAL_DELIVERY_COMPARISON.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/raporlar/local-sales/LOCAL_DELIVERY_COMPARISON.md)
+- [`raporlar/local-sales/LOCAL_STOCK_PLAN.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/raporlar/local-sales/LOCAL_STOCK_PLAN.md)
+- [`veri/local-sales/local_sales_calc.py`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/veri/local-sales/local_sales_calc.py)
+- [`veri/local-sales/acilis-stogu.csv`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/veri/local-sales/acilis-stogu.csv)
+- [`veri/local-sales/butce-senaryolari.csv`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/veri/local-sales/butce-senaryolari.csv)
+- [`veri/local-sales/min-karli-sepet.csv`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/veri/local-sales/min-karli-sepet.csv)
+- [`veri/local-sales/teslimat-maliyeti.csv`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/veri/local-sales/teslimat-maliyeti.csv)
+- [`veri/local-sales/yerel-siparis-katki.csv`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/veri/local-sales/yerel-siparis-katki.csv)
+
+## V8.8
 
 - [`ci-taslak/README.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/ci-taslak/README.md)
 - [`ci-taslak/ardora-tests.yml`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/ci-taslak/ardora-tests.yml)
