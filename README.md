@@ -24,6 +24,7 @@ Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herke
 | [paketler/](paketler/) | Sürüm ZIP dosyaları |
 
 ## Değişiklikleri inceleme
+- V8.9 Local Inventory, tüm değişiklikler (kod, testler, belgeler): [3374bea...2299c79](https://github.com/ardacelikwork-boop/Read-me-/compare/3374bea...2299c79)
 - Sunucu kodu V8.6 → V8.7: [V8.6 → V8.7 (sunucu)](https://github.com/ardacelikwork-boop/Read-me-/compare/474da9e...dafe7bc)
 - Sunucu commit geçmişi: [founders-server dalı](https://github.com/ardacelikwork-boop/Read-me-/commits/founders-server)
 - Paket farkı V8.7 → V8.8: [https://github.com/ardacelikwork-boop/Read-me-/compare/5d366e5...70caf72](https://github.com/ardacelikwork-boop/Read-me-/compare/5d366e5...70caf72)
