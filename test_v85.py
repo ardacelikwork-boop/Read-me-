@@ -166,8 +166,8 @@ class Points(TmpDir):
         self.assertIsNone(self.c.liability()["value_usd"])
 
     def test_redeem_keeps_lifetime_and_is_idempotent(self):
+        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
         self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
-        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
         self.c.order_paid(paid(1, 7, 300.0, at=self.clock.t - 31 * DAY))
         r = self.c.redeem(7, "r250", "k1")
         self.assertEqual(self.c.redeem(7, "r250", "k1"), {"id": r["id"], "duplicate": True})
@@ -179,8 +179,8 @@ class Points(TmpDir):
             self.c.redeem(8, "r250", "k1")       # someone else's idempotency key is not a way in
 
     def test_refund_after_spending_leaves_owed(self):
+        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
         self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
-        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
         self.c.order_paid(paid(1, 7, 300.0, at=self.clock.t - 31 * DAY))
         self.c.redeem(7, "r250", "k1")
         self.c.refund_created(refund("r1", 1, 200))
@@ -191,8 +191,8 @@ class Points(TmpDir):
         self.assertTrue(self.c.ledger_consistent(7))
 
     def test_redeem_void_returns_points_once(self):
+        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
         self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
-        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
         self.c.order_paid(paid(1, 7, 300.0, at=self.clock.t - 31 * DAY))
         r = self.c.redeem(7, "r250", "k1")
         self.assertTrue(self.c.redeem_void(r["id"], OWNER_ACTOR))
@@ -200,8 +200,8 @@ class Points(TmpDir):
         self.assertEqual(self.c.balances(7)["available"], 300)
 
     def test_concurrent_redeems_spend_once(self):
+        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
         self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
-        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
         self.c.order_paid(paid(1, 7, 300.0, at=self.clock.t - 31 * DAY))
         ok, errs = [], []
 
@@ -398,7 +398,8 @@ class Gateway(TmpDir):
         self.f = F.Founders(self.p("f.db"), clock=self.clock, config=V81)
         self.c = C.Club(self.p("club.db"), clock=self.clock)
         self.rl = S.RateLimiter(self.p("rl.db"), clock=self.clock)
-        self.g = S.MemberGateway(self.f, self.c, SECRET, self.rl, clock=self.clock)
+        # V8.6: the gateway is bound to one store (setup change only; no assertion changed)
+        self.g = S.MemberGateway(self.f, self.c, SECRET, self.rl, clock=self.clock, shop_domain="ardora-dev.myshopify.com")
         self.c.order_paid(paid(1, 7, 120.0))
         self.c.order_paid(paid(2, 8, 300.0))
 

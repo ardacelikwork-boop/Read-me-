@@ -1,4 +1,4 @@
-"""V8.5 Ardora Member Club ledger: Ritual Points, badges and the Ritual Passport (development only, standard library).
+"""V8.5/V8.6 Ardora Member Club ledger: Ritual Points, badges and the Ritual Passport (development only, standard library).
 
 Server-side version of the rules the V8.3/V8.4 demos show. The browser only ever receives the computed summary for
 the signed-in customer (see security.MemberAPI); nothing here trusts a customer id, amount or balance sent by a client.
@@ -14,12 +14,29 @@ DRAFT choices (mine, waiting for the owner): points = floor(net); badges and the
 passed, not fully refunded/cancelled); a refund on points already spent leaves an "owed" balance that is offset by future
 points; a badge already confirmed is kept after a later refund; months use the store time zone (America/Los_Angeles).
 Tier thresholds are not approved: tier() returns None until settings tier_thresholds is set.
+
+V8.6 (independent audit V85-01, V85-02, V85-03, V85-07):
+  * the 30-day hold starts at the PAYMENT time of the order, never at the time our worker happened to process the
+    webhook: payment_time() reads successful sale/capture transactions first, then the order's processed_at (only for
+    a plain paid order without payment terms). A late webhook, a backfill or a resend therefore matures on time.
+    An order without a usable payment time is quarantined in production (development falls back to the server clock
+    and marks the time source). Time zones are normalised to UTC epoch seconds.
+  * fully refunded / voided / test orders never earn points or badges; refunds contained in an order snapshot
+    (orders/paid, orders/updated) are registered by refund id, so a later refunds/create for the same refund is not
+    counted twice; the net amount is reconciled once.
+  * money is parsed with Decimal into integer cents. Negative, NaN, infinite, non-numeric, oversized amounts, a
+    wrong currency or an over-refund are refused and written to club_quarantine; a refund can only lower points.
+  * owner settings are validated before they are stored; points_redemption_live can't be switched on with an empty
+    or (in production) incomplete reward catalog.
 """
 import json
 import math
+import os
+import re
 import sqlite3
 import time
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
 from migrations import Migrator, connect
@@ -30,6 +47,8 @@ MILESTONES = (3, 5, 10, 20, 50)
 STREAKS = (2, 3, 6, 12)
 SEASONS = {"spring": ("03", "04", "05"), "summer": ("06", "07", "08"), "autumn": ("09", "10", "11"), "winter": ("12", "01", "02")}
 COUNTED_STATUS = {"paid", "partially_refunded", "refunded"}  # Shopify financial_status values that mean money was captured
+MAX_CENTS = 10_000_000 * 100          # V8.6: any single amount above $10M is treated as corrupt input
+PAYMENT_KINDS = {"sale", "capture"}   # transaction kinds that move money to the store
 
 V1 = """
 CREATE TABLE club_orders (
@@ -62,14 +81,28 @@ def _v2_members(db):
     db.execute("INSERT INTO club_members SELECT customer_id, MIN(paid_at), '' FROM club_orders WHERE paid_at IS NOT NULL GROUP BY customer_id")
 
 
+V3 = """
+CREATE TABLE club_quarantine (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, topic TEXT NOT NULL, ref TEXT, event_id TEXT,
+  reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved')));
+ALTER TABLE club_orders ADD COLUMN time_source TEXT
+"""
+
 MIGRATIONS = Migrator("club", [(1, "initial ledger", V1), (2, "member join month", _v2_members)])
+# V8.6 data-integrity steps live on their own track so the V8.5 "club" schema numbers stay unchanged for rollback:
+# a V8.5 build can still open the database (it ignores the extra table/column).
+INTEGRITY = Migrator("club_integrity", [(1, "V8.6 quarantine + payment time source", V3)])
 
 DEFAULTS = {
     "store_timezone": "America/Los_Angeles",   # owner to confirm (same default as rewards.py)
     "points_redemption_live": False,           # money value of points not approved -> OFF
     "redeem_catalog": {},                      # reward_id -> points; empty until the owner approves rewards
     "tier_thresholds": None,                   # e.g. {"gold": 400, "elite": 1200}; None = tiers off
+    "store_currency": "USD",                   # V8.6: amounts in any other currency are quarantined
 }
+REWARD_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,39}$")
+FULL_ENTRY = ("points", "cost_cents", "stock", "budget_cents", "campaign_id", "limit_per_member", "valid_from", "valid_to", "approved_by")
+MAX_POINTS = 100_000
 
 
 class Rejected(Exception):
@@ -78,8 +111,79 @@ class Rejected(Exception):
         self.code, self.message = code, message
 
 
+class Quarantined(Rejected):
+    """V8.6: the event is permanently invalid. It is written to club_quarantine and must not be retried blindly."""
+    permanent = True
+
+
 def cents(x):
-    return int(round(float(x) * 100))
+    """V8.6: money -> integer cents via Decimal. Refuses negatives, NaN, infinity, bools, junk and absurd sizes."""
+    if isinstance(x, bool) or x is None:
+        raise Quarantined("bad_amount", "Amount missing or not a number.")
+    try:
+        d = Decimal(str(x).strip())
+    except (InvalidOperation, ValueError):
+        raise Quarantined("bad_amount", "Amount is not a number.") from None
+    if not d.is_finite():
+        raise Quarantined("bad_amount", "Amount is not finite.")
+    if d < 0:
+        raise Quarantined("negative_amount", "Amount is negative.")
+    c = int((d * 100).to_integral_value(rounding="ROUND_HALF_UP"))
+    if c > MAX_CENTS:
+        raise Quarantined("amount_too_large", "Amount is out of range.")
+    return c
+
+
+def _qty(x):
+    if isinstance(x, bool):
+        raise Quarantined("bad_quantity", "Quantity is not a whole number.")
+    try:
+        q = int(str(x))
+    except ValueError:
+        raise Quarantined("bad_quantity", "Quantity is not a whole number.") from None
+    if q < 0 or q > 10_000:
+        raise Quarantined("bad_quantity", "Quantity is out of range.")
+    return q
+
+
+def parse_time(value):
+    """ISO-8601 with an explicit offset (Shopify always sends one) -> UTC epoch seconds. Without offset -> None."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return None
+    return int(dt.timestamp())
+
+
+def payment_time(order):
+    """V8.6 (V85-01): when the money was actually captured. Returns (epoch, source) or (None, reason).
+    1. "_paid_at": already normalised by our own backfill/adapter code (epoch seconds);
+    2. the latest successful sale/capture transaction in the payload (what Shopify records as the payment);
+    3. the order's processed_at, only for a fully paid order without payment terms (deferred/net terms orders are paid
+       later than they were processed). The exact Shopify field mapping is re-checked on the unpublished staging store.
+    """
+    if order.get("_paid_at") not in (None, ""):
+        try:
+            return int(order["_paid_at"]), "normalised"
+        except (TypeError, ValueError):
+            return None, "bad_payment_time"
+    tx = [t for t in order.get("transactions") or [] if isinstance(t, dict)
+          and t.get("kind") in PAYMENT_KINDS and t.get("status") == "success" and not t.get("test")]
+    times = [parse_time(t.get("processed_at") or t.get("created_at")) for t in tx]
+    if tx:
+        if any(t is None for t in times):
+            return None, "bad_payment_time"
+        return max(times), "transaction"
+    if order.get("payment_terms"):
+        return None, "payment_terms_without_transaction"
+    if "processed_at" in order:
+        t = parse_time(order.get("processed_at"))
+        return (t, "order_processed_at") if t is not None else (None, "bad_payment_time")
+    return None, "no_payment_time"
 
 
 def net_product_cents(order):
@@ -96,11 +200,38 @@ def net_product_cents(order):
     return total
 
 
+def _net_product_cents_checked(order):
+    total = 0
+    for li in order.get("line_items") or []:
+        if not isinstance(li, dict):
+            raise Quarantined("bad_line_item", "Line item is not an object.")
+        if li.get("gift_card"):
+            continue
+        gross = cents(li.get("price", 0)) * _qty(li.get("quantity", 0))
+        disc = sum(cents(d.get("amount", 0)) for d in li.get("discount_allocations", []) or [])
+        if disc > gross:
+            raise Quarantined("discount_above_price", "Discount larger than the line price.")
+        total += gross - disc
+    if total > MAX_CENTS:
+        raise Quarantined("amount_too_large", "Amount is out of range.")
+    return total
+
+
+def refund_product_cents(refund):
+    """Product part of a refund (refund_line_items subtotal, gift cards excluded), validated."""
+    items = refund.get("refund_line_items", []) or []
+    if not isinstance(items, list):
+        raise Quarantined("bad_refund", "refund_line_items is not a list.")
+    return sum(cents(x.get("subtotal", 0)) for x in items if isinstance(x, dict) and not (x.get("line_item") or {}).get("gift_card"))
+
+
 class Club:
-    def __init__(self, path, clock=time.time):
+    def __init__(self, path, clock=time.time, env=None):
         self.path, self.clock = path, clock
+        self.env = env or os.environ.get("ARDORA_ENV", "development")   # "production" = strict payment time + catalog
         db = connect(path)
         MIGRATIONS.apply(db, clock=clock)
+        INTEGRITY.apply(db, clock=clock)
         db.close()
 
     # ------------------------------------------------------------------ plumbing
@@ -133,12 +264,105 @@ class Club:
             return json.loads(row[0]) if row else DEFAULTS[key]
         return q(db) if db is not None else self._read(q)
 
-    def set_setting(self, key, value, actor):
+    def validate_setting(self, key, value, db=None):
+        """V8.6 (V85-07): every owner setting is checked BEFORE it is stored or proposed. Raises Rejected."""
         if key not in DEFAULTS:
             raise Rejected("unknown_setting", "Unknown setting.")
         if key == "store_timezone":
-            ZoneInfo(value)
-        self._run(lambda db: db.execute("INSERT OR REPLACE INTO club_settings VALUES (?,?,?,?)", (key, json.dumps(value), self._now(), actor)))
+            try:
+                ZoneInfo(str(value))
+            except Exception:
+                raise Rejected("bad_timezone", "Unknown time zone.") from None
+        elif key == "store_currency":
+            if not (isinstance(value, str) and re.fullmatch(r"[A-Z]{3}", value)):
+                raise Rejected("bad_currency", "Currency must be a 3-letter ISO code.")
+        elif key == "points_redemption_live":
+            if not isinstance(value, bool):
+                raise Rejected("bad_value", "points_redemption_live must be true or false.")
+        elif key == "tier_thresholds":
+            if value is not None:
+                if not isinstance(value, dict) or not value:
+                    raise Rejected("bad_tiers", "Tier thresholds must be a non-empty map or null.")
+                for name, need in value.items():
+                    if not REWARD_ID.match(str(name)) or isinstance(need, bool) or not isinstance(need, int) or not 0 < need <= 10_000_000:
+                        raise Rejected("bad_tiers", "Tier threshold %r is not valid." % (name,))
+        elif key == "redeem_catalog":
+            if not isinstance(value, dict):
+                raise Rejected("bad_catalog", "The reward catalog must be a map.")
+            for rid, entry in value.items():
+                self._validate_entry(rid, entry)
+        return value
+
+    def _validate_entry(self, rid, entry):
+        if not isinstance(rid, str) or not REWARD_ID.match(rid):
+            raise Rejected("bad_catalog", "Reward id %r is not valid." % (rid,))
+        if isinstance(entry, dict):
+            unknown = set(entry) - set(FULL_ENTRY)
+            if unknown:
+                raise Rejected("bad_catalog", "Unknown field(s) for %s: %s" % (rid, ", ".join(sorted(unknown))))
+            pts = entry.get("points")
+        else:
+            pts = entry
+        if isinstance(pts, bool) or not isinstance(pts, int) or not 0 < pts <= MAX_POINTS:
+            raise Rejected("bad_catalog", "Points for %s must be a whole number between 1 and %d." % (rid, MAX_POINTS))
+        if isinstance(entry, dict):
+            for f in ("cost_cents", "stock", "budget_cents", "limit_per_member"):
+                v = entry.get(f)
+                if v is not None and (isinstance(v, bool) or not isinstance(v, int) or v < 0 or v > MAX_CENTS):
+                    raise Rejected("bad_catalog", "%s for %s must be a whole number >= 0." % (f, rid))
+            for f in ("valid_from", "valid_to"):
+                v = entry.get(f)
+                if v is not None and parse_time(v) is None:
+                    raise Rejected("bad_catalog", "%s for %s must be an ISO date-time with offset." % (f, rid))
+            if entry.get("valid_from") and entry.get("valid_to") and parse_time(entry["valid_from"]) >= parse_time(entry["valid_to"]):
+                raise Rejected("bad_catalog", "valid_to must be after valid_from for %s." % rid)
+            if entry.get("campaign_id") is not None and not REWARD_ID.match(str(entry["campaign_id"])):
+                raise Rejected("bad_catalog", "campaign_id for %s is not valid." % rid)
+
+    def _activation_problems(self, catalog):
+        """What stops redemption from going live. Development accepts points-only demo entries; production needs the
+        full approved entry (cost, stock, budget, campaign, limit, validity window, approver)."""
+        if not catalog:
+            return ["catalog_empty"]
+        if self.env != "production":
+            return []
+        out = []
+        for rid, e in catalog.items():
+            if not isinstance(e, dict) or any(e.get(f) in (None, "") for f in FULL_ENTRY):
+                out.append("incomplete:%s" % rid)
+        return out
+
+    def set_setting(self, key, value, actor):
+        self.validate_setting(key, value)
+
+        def tx(db):
+            if key == "points_redemption_live" and value is True:
+                problems = self._activation_problems(self.setting("redeem_catalog", db))
+                if problems:   # V8.6: the catalog is set (and validated) first, then redemption can be switched on
+                    raise Rejected("activation_refused", "Redemption can't go live: " + ", ".join(problems))
+            if key == "redeem_catalog" and self.setting("points_redemption_live", db):
+                problems = self._activation_problems(value)
+                if problems:
+                    raise Rejected("activation_refused", "Catalog can't replace the live one: " + ", ".join(problems))
+            db.execute("INSERT OR REPLACE INTO club_settings VALUES (?,?,?,?)", (key, json.dumps(value), self._now(), actor))
+        self._run(tx)
+
+    def _quarantine(self, topic, ref, event_id, reason):
+        """Written in its own transaction so it survives the rollback of the refused event."""
+        self._run(lambda db: db.execute("INSERT INTO club_quarantine(at,topic,ref,event_id,reason) VALUES (?,?,?,?,?)",
+                                        (self._now(), topic, None if ref is None else str(ref)[:64], event_id, reason[:80])))
+
+    def quarantine(self, status="open"):
+        rows = self._read(lambda db: db.execute("SELECT id, at, topic, ref, event_id, reason FROM club_quarantine WHERE status=? ORDER BY id",
+                                                (status,)).fetchall())
+        return [dict(zip(("id", "at", "topic", "ref", "event_id", "reason"), r)) for r in rows]
+
+    def _guard(self, topic, ref, event_id, fn):
+        try:
+            return self._run(fn)
+        except Quarantined as q:
+            self._quarantine(topic, ref, event_id, q.code)
+            raise
 
     def month_of(self, ts, db=None):
         tz = self.setting("store_timezone", db)
@@ -164,8 +388,27 @@ class Club:
                    (cid, self._now(), kind, ref, order_id, points, available_at, note))
 
     # ------------------------------------------------------------------ webhook handlers (called by inbox.py)
+    def _check_currency(self, db, payload):
+        cur = payload.get("currency") or (payload.get("presentment_currency") if payload.get("currency") is None else None)
+        if cur is not None and cur != self.setting("store_currency", db):
+            raise Quarantined("wrong_currency", "Currency differs from the store currency.")
+
+    def _register_snapshot_refunds(self, db, oid, order):
+        """Refunds embedded in an order payload (orders/paid, orders/updated) are stored by refund id, so the same refund
+        arriving later as refunds/create is recognised and counted once."""
+        for rf in order.get("refunds") or []:
+            if not isinstance(rf, dict) or rf.get("id") in (None, ""):
+                continue
+            rid = str(rf["id"])
+            if db.execute("SELECT 1 FROM club_refunds WHERE refund_id=?", (rid,)).fetchone():
+                continue
+            db.execute("INSERT INTO club_refunds VALUES (?,?,?,?,0)", (rid, oid, refund_product_cents(rf), self._now()))
+
     def order_paid(self, order, event_id=None):
-        """orders/paid. Returns points earned (0 for duplicates, guests, test orders, unpaid or cancelled orders)."""
+        """orders/paid. Returns points earned (0 for duplicates, guests, test orders, unpaid, cancelled, fully refunded).
+        Raises Quarantined (and records it) for invalid amounts, a wrong currency or, in production, no payment time."""
+        oid_ref = order.get("id") if isinstance(order, dict) else None
+
         def tx(db):
             if self._seen(db, event_id, "orders/paid"):
                 return {"status": "duplicate_delivery", "points": 0}
@@ -176,44 +419,75 @@ class Club:
                 return {"status": "guest", "points": 0}
             if order.get("test"):
                 return {"status": "test_order", "points": 0}
-            if order.get("financial_status") not in COUNTED_STATUS:
+            fin = order.get("financial_status")
+            if fin not in COUNTED_STATUS:
                 return {"status": "not_paid", "points": 0}
             row = db.execute("SELECT state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
             if row:
                 return {"status": "duplicate_order" if row[0] == "paid" else "already_cancelled", "points": 0}
-            paid_at = int(order.get("_paid_at") or self._now())
+            self._check_currency(db, order)
+            net = _net_product_cents_checked(order)
+            paid_at, source = payment_time(order)
+            if paid_at is None:
+                if self.env == "production" or source != "no_payment_time":
+                    raise Quarantined("unknown_payment_time", "Payment time unknown (%s)." % source)
+                paid_at, source = self._now(), "server_clock_dev"
             if paid_at > self._now() + 300:
                 raise Rejected("future_order", "Order time is in the future.")
-            net = net_product_cents(order)
-            if order.get("cancelled_at"):
-                db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?)", (oid, cid, paid_at, self.month_of(paid_at, db), net, 0, "cancelled", self._now()))
+            month = self.month_of(paid_at, db)
+            if order.get("cancelled_at") or fin == "voided":
+                db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?,?)", (oid, cid, paid_at, month, net, 0, "cancelled", self._now(), source))
                 return {"status": "already_cancelled", "points": 0}
-            db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?)", (oid, cid, paid_at, self.month_of(paid_at, db), net, 0, "paid", self._now()))
-            db.execute("INSERT OR IGNORE INTO club_members VALUES (?,?,?)", (cid, paid_at, self.month_of(paid_at, db)))
+            db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?,?)", (oid, cid, paid_at, month, net, 0, "paid", self._now(), source))
             pts = self._points(net, 0, "paid")
             self._ledger(db, cid, "earn", oid, pts, oid, paid_at + HOLD_DAYS * DAY, "1 point per $1 net product spend")
-            # refunds that arrived before this order (out-of-order webhooks) are applied now
+            # refunds in the snapshot + refunds that arrived before this order (out-of-order webhooks)
+            self._register_snapshot_refunds(db, oid, order)
             for rid, amt in db.execute("SELECT refund_id, amount_cents FROM club_refunds WHERE order_id=? AND applied=0 ORDER BY at", (oid,)).fetchall():
                 self._apply_refund(db, oid, rid, amt)
-            return {"status": "earned", "points": pts}
-        return self._run(tx)
+            if fin == "refunded":   # fully refunded snapshot, refund details missing or smaller: settle to zero
+                self._settle_full_refund(db, oid, "snapshot:%s" % oid)
+            got = db.execute("SELECT net_cents, refunded_cents, state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
+            final = self._points(*got)
+            if final > 0:
+                db.execute("INSERT OR IGNORE INTO club_members VALUES (?,?,?)", (cid, paid_at, month))
+            full = got[0] > 0 and got[1] >= got[0]
+            return {"status": "fully_refunded" if full else "earned", "points": 0 if full else pts, "after_refunds": final, "paid_at": paid_at, "time_source": source}
+        return self._guard("orders/paid", oid_ref, event_id, tx)
+
+    def _settle_full_refund(self, db, oid, ref):
+        cid, net, refd, state = db.execute("SELECT customer_id, net_cents, refunded_cents, state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
+        if state != "paid" or refd >= net:
+            return 0
+        before = self._points(net, refd, state)
+        db.execute("UPDATE club_orders SET refunded_cents=?, updated_at=? WHERE order_id=?", (net, self._now(), oid))
+        if before:
+            self._ledger(db, cid, "adjust", ref, -before, oid, None, "Order fully refunded")
+        return -before
 
     def _apply_refund(self, db, oid, rid, amount_cents):
         cid, net, ref, state = db.execute("SELECT customer_id, net_cents, refunded_cents, state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
         if state != "paid":
             db.execute("UPDATE club_refunds SET applied=1 WHERE refund_id=?", (rid,))
             return 0
+        if amount_cents < 0:   # cannot happen after cents(); kept as a hard stop: a refund never adds points
+            raise Quarantined("negative_amount", "Refund amount is negative.")
         before = self._points(net, ref, state)
+        if ref + amount_cents > net:   # V8.6: over-refund is capped at the order's product amount and flagged for review
+            db.execute("INSERT INTO club_quarantine(at,topic,ref,event_id,reason,status) VALUES (?,?,?,?,?,?)",
+                       (self._now(), "refunds/create", rid, None, "over_refund_capped", "open"))
         new_ref = min(net, ref + amount_cents)
         db.execute("UPDATE club_orders SET refunded_cents=?, updated_at=? WHERE order_id=?", (new_ref, self._now(), oid))
         db.execute("UPDATE club_refunds SET applied=1 WHERE refund_id=?", (rid,))
         delta = self._points(net, new_ref, state) - before
+        assert delta <= 0, "a refund can never add points"  # nosec B101 - invariant, also covered by tests
         self._ledger(db, cid, "adjust", rid, delta, oid, None, "Refund of $%.2f" % (amount_cents / 100))
         return delta
 
     def refund_created(self, refund, event_id=None):
         """refunds/create. Only product amounts count: refund_line_items subtotal (after discounts). Shipping/tax refunds
-        never had points. A refund for an order we have not seen yet is parked and applied when orders/paid arrives."""
+        never had points. A refund for an order we have not seen yet is parked and applied when orders/paid arrives.
+        V8.6: amounts are validated (Decimal, no negatives/NaN/inf/overflow), the refund currency must be the store's."""
         def tx(db):
             if self._seen(db, event_id, "refunds/create"):
                 return {"status": "duplicate_delivery", "points": 0}
@@ -223,13 +497,44 @@ class Club:
             rid, oid = str(rid_raw), str(refund["order_id"])
             if db.execute("SELECT 1 FROM club_refunds WHERE refund_id=?", (rid,)).fetchone():
                 return {"status": "duplicate_refund", "points": 0}
-            amt = sum(cents(x.get("subtotal", 0)) for x in refund.get("refund_line_items", []) or []
-                      if not (x.get("line_item") or {}).get("gift_card"))
+            for t in refund.get("transactions") or []:
+                if isinstance(t, dict):
+                    self._check_currency(db, t)
+            amt = refund_product_cents(refund)
             db.execute("INSERT INTO club_refunds VALUES (?,?,?,?,0)", (rid, oid, amt, self._now()))
             if not db.execute("SELECT 1 FROM club_orders WHERE order_id=?", (oid,)).fetchone():
                 return {"status": "parked", "points": 0}
             return {"status": "applied", "points": self._apply_refund(db, oid, rid, amt)}
-        return self._run(tx)
+        return self._guard("refunds/create", refund.get("id") if isinstance(refund, dict) else None, event_id, tx)
+
+    def order_updated(self, order, event_id=None):
+        """V8.6 orders/updated: reconciles what a lost notification would have told us. Never adds points:
+        a cancel/void reverses, a fully refunded status settles to zero, embedded refunds are applied once by id."""
+        def tx(db):
+            if self._seen(db, event_id, "orders/updated"):
+                return {"status": "duplicate_delivery", "points": 0}
+            oid = str(order["id"])
+            row = db.execute("SELECT state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
+            if not row:
+                return {"status": "unknown_order", "points": 0}   # orders/paid creates the row; nothing to reconcile yet
+            if row[0] != "paid":
+                return {"status": "already_cancelled", "points": 0}
+            self._check_currency(db, order)
+            delta = 0
+            self._register_snapshot_refunds(db, oid, order)
+            for rid, amt in db.execute("SELECT refund_id, amount_cents FROM club_refunds WHERE order_id=? AND applied=0 ORDER BY at", (oid,)).fetchall():
+                delta += self._apply_refund(db, oid, rid, amt)
+            fin = order.get("financial_status")
+            if order.get("cancelled_at") or fin == "voided":
+                cid, net, ref, state = db.execute("SELECT customer_id, net_cents, refunded_cents, state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
+                before = self._points(net, ref, state)
+                db.execute("UPDATE club_orders SET state='cancelled', updated_at=? WHERE order_id=?", (self._now(), oid))
+                self._ledger(db, cid, "reverse", "upd:%s" % (event_id or oid), -before, oid, None, "Order cancelled (orders/updated)")
+                return {"status": "reversed", "points": delta - before}
+            if fin == "refunded":
+                delta += self._settle_full_refund(db, oid, "upd:%s" % (event_id or oid))
+            return {"status": "reconciled", "points": delta}
+        return self._guard("orders/updated", order.get("id") if isinstance(order, dict) else None, event_id, tx)
 
     def order_cancelled(self, order, event_id=None):
         def tx(db):
@@ -240,7 +545,7 @@ class Club:
             if row is None:  # cancel before paid (out of order): remember it so a late orders/paid never earns
                 cust = order.get("customer")
                 cid = str(cust["id"]) if isinstance(cust, dict) and cust.get("id") else "unknown"
-                db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?)", (oid, cid, None, None, 0, 0, "cancelled_before_paid", self._now()))
+                db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?,?)", (oid, cid, None, None, 0, 0, "cancelled_before_paid", self._now(), None))
                 return {"status": "cancelled_before_paid", "points": 0}
             cid, net, ref, state = row
             if state != "paid":
@@ -314,14 +619,32 @@ class Club:
                 if prev[1] != cid or prev[2] != reward_id:
                     raise Rejected("bad_request", "This request can't be completed.")
                 return {"id": prev[0], "duplicate": True}
-            cost = int(catalog[reward_id])
+            entry = catalog[reward_id]
+            self._validate_entry(reward_id, entry)          # V8.6: a stored catalog is re-checked before use
+            if self._activation_problems(catalog) and self.env == "production":
+                raise Rejected("redemption_off", "Points can't be redeemed yet.")
+            cost = int(entry["points"] if isinstance(entry, dict) else entry)
+            if isinstance(entry, dict):
+                now = self._now()
+                if entry.get("valid_from") and now < parse_time(entry["valid_from"]) or entry.get("valid_to") and now >= parse_time(entry["valid_to"]):
+                    raise Rejected("unknown_reward", "This reward isn't available.")
+                used = db.execute("SELECT COUNT(*) FROM club_redemptions WHERE reward_id=? AND status='active'", (reward_id,)).fetchone()[0]
+                if entry.get("stock") is not None and used >= entry["stock"]:
+                    raise Rejected("out_of_stock", "This reward has run out.")
+                if entry.get("budget_cents") is not None and entry.get("cost_cents") is not None and (used + 1) * entry["cost_cents"] > entry["budget_cents"]:
+                    raise Rejected("out_of_stock", "This reward has run out.")
+                mine = db.execute("SELECT COUNT(*) FROM club_redemptions WHERE reward_id=? AND customer_id=? AND status='active'", (reward_id, cid)).fetchone()[0]
+                if entry.get("limit_per_member") is not None and mine >= entry["limit_per_member"]:
+                    raise Rejected("limit_reached", "You've already redeemed this reward.")
             if self._balances(db, cid)["available"] < cost:
                 raise Rejected("not_enough_points", "Not enough available points.")
             n = db.execute("SELECT COUNT(*) FROM club_redemptions").fetchone()[0] + 1
             rid = "RDM-%06d" % n
             db.execute("INSERT INTO club_redemptions VALUES (?,?,?,?,?,?,?)", (rid, cid, reward_id, cost, self._now(), "active", idempotency_key))
             self._ledger(db, cid, "redeem", rid, -cost, None, None, "Redeemed " + reward_id)
-            return {"id": rid, "duplicate": False, "points": cost}
+            # V8.6: a redemption is a points hold only. No discount, stock or parcel exists until the fulfilment step
+            # reserves it (outbox + reconciliation); the member sees "being prepared", never "on its way".
+            return {"id": rid, "duplicate": False, "points": cost, "fulfilment": "not_reserved"}
         return self._run(tx)
 
     def redeem_void(self, redemption_id, actor):
@@ -445,6 +768,9 @@ class Club:
             ver = src.execute("SELECT MAX(version) FROM schema_migrations WHERE module='club'").fetchone()[0] or 0
             if ver > len(MIGRATIONS.steps):
                 raise RuntimeError("backup is from a newer schema; deploy the matching code first")
+            iv = src.execute("SELECT MAX(version) FROM schema_migrations WHERE module='club_integrity'").fetchone()[0] or 0
+            if iv > len(INTEGRITY.steps):
+                raise RuntimeError("backup is from a newer schema; deploy the matching code first")
             dst = sqlite3.connect(self.path)
             try:
                 src.backup(dst)
@@ -455,9 +781,55 @@ class Club:
         db = connect(self.path)
         try:
             MIGRATIONS.apply(db, clock=self.clock)   # an older backup is brought up to the current schema
+            INTEGRITY.apply(db, clock=self.clock)
         finally:
             db.close()
         return True
+
+    # ------------------------------------------------------------------ V8.6 privacy (called by privacy.PrivacyRouter)
+    CUSTOMER_TABLES = ("club_orders", "club_ledger", "club_redemptions", "club_badges", "club_members")
+
+    def export_customer(self, customer_id):
+        cid = str(customer_id)
+
+        def q(db):
+            out = {}
+            for t in self.CUSTOMER_TABLES:
+                cur = db.execute("SELECT * FROM %s WHERE customer_id=?" % t, (cid,))  # nosec B608 - fixed table names
+                names = [c[0] for c in cur.description]
+                out[t] = [dict(zip(names, r)) for r in cur.fetchall()]
+            oids = [o["order_id"] for o in out["club_orders"]]
+            out["club_refunds"] = [dict(zip(("refund_id", "order_id", "amount_cents", "at"), r)) for r in db.execute(
+                "SELECT refund_id, order_id, amount_cents, at FROM club_refunds WHERE order_id IN (%s)" % ",".join("?" * len(oids)), oids)] if oids else []  # nosec B608
+            return out
+        return self._read(q)
+
+    def redact_customer(self, customer_id):
+        """customers/redact. Badges, membership month and redemptions' link to the person are removed; order and ledger
+        rows needed to keep the points liability and audit totals right are kept under a random tombstone id that
+        cannot be traced back (DRAFT retention basis, lawyer to confirm). Idempotent."""
+        import secrets
+        cid = str(customer_id)
+        tomb = "redacted-" + secrets.token_hex(8)
+
+        def tx(db):
+            n = 0
+            for t in ("club_badges", "club_members"):
+                n += db.execute("DELETE FROM %s WHERE customer_id=?" % t, (cid,)).rowcount  # nosec B608
+            for t in ("club_orders", "club_ledger", "club_redemptions"):
+                n += db.execute("UPDATE %s SET customer_id=? WHERE customer_id=?" % t, (tomb, cid)).rowcount  # nosec B608
+            db.execute("UPDATE club_redemptions SET idempotency_key=NULL WHERE customer_id=?", (tomb,))
+            return n
+        return self._run(tx)
+
+    def shop_redact(self):
+        """shop/redact (48 h after uninstall): every member row goes; settings and schema stay for a reinstall."""
+        def tx(db):
+            n = 0
+            for t in self.CUSTOMER_TABLES + ("club_refunds", "club_events", "club_quarantine"):
+                n += db.execute("DELETE FROM %s" % t).rowcount  # nosec B608 - fixed table names
+            return n
+        return self._run(tx)
 
     # ------------------------------------------------------------------ owner view
     def liability(self):

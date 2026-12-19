@@ -1,0 +1,84 @@
+{
+  "late_paid_real_timestamp": {
+    "order_processed_at": "2026-11-01T12:00:00-08:00",
+    "actual": {
+      "available": 100,
+      "pending": 0,
+      "lifetime": 100,
+      "confirmed_lifetime": 100,
+      "redeemed": 0,
+      "owed": 0
+    },
+    "expected_available": 100
+  },
+  "fully_refunded_snapshot": {
+    "actual": {
+      "available": 0,
+      "pending": 0,
+      "lifetime": 0,
+      "confirmed_lifetime": 0,
+      "redeemed": 0,
+      "owed": 0
+    },
+    "expected_lifetime": 0
+  },
+  "negative_refund_mints_points": {
+    "refund_call": "Quarantined:negative_amount",
+    "actual": {
+      "available": 0,
+      "pending": 100,
+      "lifetime": 100,
+      "confirmed_lifetime": 0,
+      "redeemed": 0,
+      "owed": 0
+    },
+    "quarantine": [
+      "negative_amount"
+    ],
+    "expected_max_lifetime": 100
+  },
+  "unhandled_privacy_event": {
+    "process": {
+      "done": 0,
+      "retry": 0,
+      "dead": 1
+    },
+    "status": {
+      "dead": 1,
+      "rejected": 0
+    },
+    "dead_letters": [
+      {
+        "webhook_id": "missing-handler",
+        "topic": "customers/redact",
+        "attempts": 1,
+        "last_error": "no_handler"
+      }
+    ],
+    "expected": "pending/dead or handled, not done"
+  },
+  "lease_fence": {
+    "first": 2,
+    "second": 3,
+    "row": [
+      "done",
+      2,
+      1797624000,
+      null
+    ],
+    "finish_second": true,
+    "finish_first_stale": false,
+    "expected": "done unchanged/no stale error"
+  },
+  "signed_other_shop": {
+    "http": 401,
+    "expected": 401
+  },
+  "negative_approved_catalog": {
+    "set_catalog": "Rejected:bad_catalog",
+    "set_live": "Rejected:activation_refused",
+    "accepted_configuration": {},
+    "redeem_error": "Rejected:redemption_off",
+    "expected": "validation at configuration and no activation"
+  }
+}

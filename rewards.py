@@ -504,7 +504,9 @@ class Rewards:
                     left = [it for it in left if spent + float(it["unit_cost"]) <= budget + 1e-9]
                 if not left:
                     raise F.Rejected("out_of_stock", "This month's reward has run out.")
-                pick = secrets.choice(left) if kind == "mystery_gift" else left[0]
+                # V8.6: no random pick anywhere (owner rule: no chance). A "mystery" gift is a gift that is revealed later;
+                # what the member gets is decided here, deterministically (first approved item in stock), and stored.
+                pick = left[0]
                 item, cost = pick["sku"], float(pick["unit_cost"])
             if budget is not None and spent + cost > budget + 1e-9:
                 raise F.Rejected("out_of_stock", "This month's reward has run out.")

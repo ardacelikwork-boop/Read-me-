@@ -1,4 +1,4 @@
-"""V8.5 member-facing gateway and shared security helpers (development only, standard library).
+"""V8.5/V8.6 member-facing gateway and shared security helpers (development only, standard library).
 
 MemberGateway is the only door from the storefront / customer account to member data:
   * the request must carry a valid Shopify app proxy signature (HMAC over the query, app secret from the environment);
@@ -10,9 +10,22 @@ MemberGateway is the only door from the storefront / customer account to member 
   * unexpected exceptions return 500 without a stack trace or internal message.
 Routes under /apps/club/* serve the Member Club (points, badges, passport, orders, redeem, Ritual Drops). Everything
 else is passed to the existing adapters.LocalAppProxy (Founders activation, rewards, support, collection).
+
+V8.6 (independent audit V85-06): tenant binding. The gateway serves exactly one store:
+  * shop_domain (or SHOP_DOMAIN in the environment) must be configured; without it every request is refused;
+  * the signed "shop" must equal that store, so a request signed for another store (even with a shared/test secret)
+    gets 401 and is logged;
+  * path_prefix must be one of this app's proxy prefixes and the requested path must be an /apps/ path;
+  * any repeated or empty-name parameter (ambiguous query: shop, timestamp, logged_in_customer_id, signature, ...)
+    is refused before the customer id is read; logged_in_customer_id must be a plain numeric Shopify id;
+  * POST-only write paths: a write route called with method GET is refused (405).
+Customer ids, order ids and idempotency keys are therefore always scoped to the one configured store.
 """
 import json
+import os
+import re
 import time
+from urllib.parse import parse_qsl
 
 import founders as F
 from migrations import Migrator, connect
@@ -27,6 +40,8 @@ LIMITS = {   # (requests, seconds) per key kind; drafts, tune after real traffic
 }
 MAX_SKEW = 300
 WRITE_PATHS = {"/apps/club/redeem", "/apps/club/drop/reveal", "/apps/club/drop/shipping"}
+PROXY_PREFIXES = {"/apps/club", "/apps/ardora"}   # the app proxy prefixes configured for this app
+SINGLE = ("shop", "timestamp", "path_prefix", "logged_in_customer_id", "signature")
 
 
 class RateLimiter:
@@ -60,9 +75,11 @@ def safe_log_detail(detail):
 
 
 class MemberGateway:
-    def __init__(self, founders, club, app_secret, limiter, legacy=None, drops=None, clock=time.time, max_skew=MAX_SKEW):
+    def __init__(self, founders, club, app_secret, limiter, legacy=None, drops=None, clock=time.time, max_skew=MAX_SKEW,
+                 shop_domain=None):
         if not app_secret or len(app_secret) < 16:
             raise ValueError("app secret missing or too short (SHOPIFY_API_SECRET)")
+        self.shop = (shop_domain or os.environ.get("SHOP_DOMAIN") or "").strip().lower() or None
         self.f, self.club, self.secret, self.rl = founders, club, app_secret, limiter
         self.legacy, self.drops, self.clock, self.max_skew = legacy, drops, clock, max_skew
 
@@ -70,8 +87,10 @@ class MemberGateway:
         self.f.security_event(kind, "warning", detail=safe_log_detail(detail))
         return code, {"error": error}
 
-    def handle(self, path, query_string, body=None, ip=None):
+    def handle(self, path, query_string, body=None, ip=None, method=None):
         try:
+            if method is not None and method.upper() != "POST" and path in WRITE_PATHS:
+                return 405, {"error": "method_not_allowed"}
             return self._handle(path, query_string, body, ip)
         except Exception as exc:  # never leak internals to the browser
             try:
@@ -81,9 +100,20 @@ class MemberGateway:
             return 500, {"error": "temporarily_unavailable"}
 
     def _handle(self, path, query_string, body, ip):
+        if not self.shop:
+            return self._deny("gateway_shop_not_configured", {"path": path})
+        seen = {}
+        for k, _ in parse_qsl(query_string or "", keep_blank_values=True):
+            seen[k] = seen.get(k, 0) + 1
+        if "" in seen or any(n > 1 for n in seen.values()):
+            return self._deny("app_proxy_ambiguous_query", {"path": path})
         ok, params = F.verify_app_proxy(query_string or "", self.secret)
         if not ok:
             return self._deny("app_proxy_bad_signature", {"path": path})
+        if (params.get("shop") or [""])[0].lower() != self.shop:
+            return self._deny("app_proxy_wrong_shop", {"path": path})
+        if (params.get("path_prefix") or [""])[0] not in PROXY_PREFIXES or not str(path).startswith("/apps/"):
+            return self._deny("app_proxy_wrong_prefix", {"path": path})
         try:
             ts = int((params.get("timestamp") or ["0"])[0])
         except ValueError:
@@ -93,6 +123,8 @@ class MemberGateway:
         cid = (params.get("logged_in_customer_id") or [""])[0]
         if not cid:
             return 401, {"error": "login_required"}
+        if not re.fullmatch(r"[0-9]{1,20}", cid):
+            return self._deny("app_proxy_bad_customer_id", {"path": path})
         if ip and not self.rl.hit("ip", ip):
             return 429, {"error": "too_many_requests"}
         if not self.rl.hit("customer", cid) or (path in WRITE_PATHS and not self.rl.hit("customer_write", cid)):
@@ -124,6 +156,11 @@ class MemberGateway:
                 return 200, self.drops.panel(cid)
             if path == "/apps/club/drop/reveal" and self.drops:
                 return 200, self.drops.reveal(cid)
+            if path == "/apps/club/drop/shipping" and self.drops:
+                # V8.6: the browser can only ASK for a plan. Order ids or "single parcel ok" flags in the body are
+                # ignored; the server decides from its own records (fulfilment worker), so the plan here is always
+                # "wait for the next order / customer choice".
+                return 200, self.drops.shipping_plan(cid)
         except (F.Rejected,) as e:
             return 400, {"error": e.code}
         except Exception as e:
