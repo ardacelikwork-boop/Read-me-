@@ -25,7 +25,8 @@ def build(out):
                               f'<script id="data-{name}" type="application/json">{data(json.load(f))}</script>')
     src = src.replace('<script id="data-members" type="application/json">{}</script>',
                       '<script id="data-members" type="application/json">' + data(memberops.build()) + "</script>")
-    assert "inlined by build" not in src and '"application/json">{}<' not in src
+    if "inlined by build" in src or '"application/json">{}<' in src:
+        raise RuntimeError("panel build left a placeholder")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         f.write(src)

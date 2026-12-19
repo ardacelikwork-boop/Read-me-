@@ -173,6 +173,12 @@ def media():
             "status_rule": "Nothing is 'done' until a real, approved file exists."}
 
 
+def _trim(text, n):
+    if len(text) <= n:
+        return text
+    return text[:n].rsplit(" ", 1)[0].rstrip(",.;") + "…"
+
+
 def seo():
     items = []
     for sku, name, kind, _, _ in PF.SAMPLE_CATALOG:
@@ -180,8 +186,8 @@ def seo():
         items.append({
             "sku": sku, "supplier_name": name, "handle_draft": handle, "url_draft": f"/products/{handle}",
             "title_draft": f"{name} | Ardora Wellness"[:60],
-            "meta_description_draft": (f"{name} from Ardora Wellness, part of a simple daily skincare ritual. "
-                                       "Ingredients, size and directions are listed from the final product label.")[:155],
+            "meta_description_draft": _trim(f"{name} from Ardora Wellness for a simple daily skincare ritual. "
+                                            "Ingredients, size and directions follow the final product label.", 155),
             "status": "draft — final product name, label and price not approved",
             "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)",
         })

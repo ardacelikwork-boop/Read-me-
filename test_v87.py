@@ -493,3 +493,52 @@ class MemberOps(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ShopifyPlan(unittest.TestCase):
+    def setUp(self):
+        import profit as PF
+        import shopify_plan as SP
+        here = os.path.dirname(os.path.abspath(__file__))
+        self.SP = SP
+        seo = json.load(open(os.path.join(here, "web", "data", "seo.json"), encoding="utf-8"))
+        self.desired = SP.desired_catalog(PF.SAMPLE_CATALOG, seo)
+        with open(os.path.join(here, "fixtures", "store_export_fake.json"), encoding="utf-8") as f:
+            self.export = json.load(f)
+        self.p = SP.plan(self.desired, self.export)
+
+    def issues(self):
+        return {(x["sku"], x["issue"]) for x in self.p["problems"]}
+
+    def test_detects_every_risk(self):
+        i = self.issues()
+        self.assertIn(("S0012", "missing"), i)
+        self.assertIn(("S0024", "duplicate"), i)
+        self.assertIn(("A5817", "grouped_variants"), i)
+        self.assertIn(("A5876", "grouped_variants"), i)
+        self.assertIn(("A5861", "not_from_selfnamed_app"), i)
+        self.assertIn(("A5857", "live_product"), i)
+        self.assertIn(("L0001", "unmapped"), i)
+
+    def test_never_changes_sku_variant_or_fulfillment(self):
+        for a in self.p["actions"]:
+            self.assertIsNone(a["sku_change"])
+            self.assertIsNone(a["variant_change"])
+            self.assertIsNone(a["fulfillment_change"])
+            for c in a["product_changes"]:
+                self.assertIn(c["field"], self.SP.ALLOWED_PRODUCT_FIELDS)
+        self.assertTrue(self.p["applies_nothing"])
+
+    def test_title_diff_and_preview_has_no_productset(self):
+        a = next(x for x in self.p["actions"] if x["sku"] == "S0102")
+        self.assertEqual(a["product_changes"], [{"field": "title", "before": "Facial Wash", "after": "Radiant Glow Facial Wash"}])
+        text = " ".join(self.SP.mutation_preview(a))
+        self.assertIn("productUpdate", text)
+        self.assertNotIn("productSet", text)
+        self.assertNotIn("sku", text.lower())
+
+    def test_missing_product_is_never_created(self):
+        for a in self.p["actions"]:
+            self.assertNotEqual(a["sku"], "S0012")
+        do = next(x["do"] for x in self.p["problems"] if x["sku"] == "S0012")
+        self.assertIn("Selfnamed app", do)
