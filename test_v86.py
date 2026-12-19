@@ -557,7 +557,8 @@ class OneFlow(Tmp):
         self.assertEqual(self.c.balances(7)["lifetime"], 80)
 
     def test_no_random_pick_left_in_rewards(self):
-        src = open(os.path.join(os.path.dirname(__file__), "rewards.py")).read()
+        with open(os.path.join(os.path.dirname(__file__), "rewards.py")) as fh:
+            src = fh.read()
         calls = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                  and n.func.attr in ("choice", "shuffle", "sample", "randint", "random")]
         self.assertEqual(calls, [])
