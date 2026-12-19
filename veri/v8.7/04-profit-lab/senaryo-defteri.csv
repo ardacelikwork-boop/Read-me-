@@ -1,0 +1,22 @@
+group,scenario,status,revenue,contribution,margin_pct,max_gift_budget,founders_threshold_met
+1,Single product (Facial Wash),below_target,32.00,4.92,15.38,0.00,False
+1,Two products,meets_target,66.00,22.14,33.55,2.34,False
+1,Three products ($102 trio),meets_target,102.00,40.49,39.70,9.89,True
+1,Set: Gift Box,meets_target,89.00,27.67,31.09,0.97,False
+1,Set: Routine Duo,below_target,55.00,15.75,28.64,0.00,False
+2,"Founders threshold, net basket $99.99",below_target,99.99,20.94,20.94,0.00,False
+2,"Founders threshold, net basket $100.00",below_target,100.00,20.95,20.95,0.00,True
+2,"Founders threshold, net basket $100.01",below_target,100.01,20.96,20.96,0.00,True
+3,5% order discount on trio,meets_target,96.90,35.54,36.68,6.47,False
+3,10% order discount on trio,meets_target,91.80,30.59,33.32,3.05,False
+3,15% order discount on trio,below_target,86.70,25.64,29.57,0.00,False
+3,$5 off trio,meets_target,97.00,35.64,36.74,6.54,False
+3,$10 off trio,meets_target,92.00,30.78,33.46,3.18,False
+3,Free shipping on trio (charged $0),meets_target,102.00,40.49,39.70,9.89,True
+3,Own-inventory gift with trio (example $6 gift),meets_target,102.00,34.49,33.81,9.89,True
+4,Separate gift parcel (2 shipments),below_target,102.00,30.34,29.75,0.00,True
+4,"Local single parcel (1 shipment, inbound share $2)",meets_target,102.00,38.49,37.74,7.89,True
+5,"No Pro plan, base cost",meets_target,102.00,40.49,39.70,9.89,True
+5,"Pro plan example: 15% off product cost, $34/mo over 100 orders",meets_target,102.00,47.71,46.77,17.11,True
+5,Cost +10%,meets_target,102.00,35.68,34.98,5.08,True
+5,Cost +20%,meets_target,102.00,30.87,30.26,0.27,True

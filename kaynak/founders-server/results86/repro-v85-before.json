@@ -1,0 +1,70 @@
+{
+  "late_paid_real_timestamp": {
+    "order_processed_at": "2026-11-01T12:00:00-08:00",
+    "actual": {
+      "available": 0,
+      "pending": 100,
+      "lifetime": 100,
+      "confirmed_lifetime": 0,
+      "redeemed": 0,
+      "owed": 0
+    },
+    "expected_available": 100
+  },
+  "fully_refunded_snapshot": {
+    "actual": {
+      "available": 0,
+      "pending": 120,
+      "lifetime": 120,
+      "confirmed_lifetime": 0,
+      "redeemed": 0,
+      "owed": 0
+    },
+    "expected_lifetime": 0
+  },
+  "negative_refund_mints_points": {
+    "actual": {
+      "available": 0,
+      "pending": 120,
+      "lifetime": 120,
+      "confirmed_lifetime": 0,
+      "redeemed": 0,
+      "owed": 0
+    },
+    "expected_max_lifetime": 100
+  },
+  "unhandled_privacy_event": {
+    "process": {
+      "done": 1,
+      "retry": 0,
+      "dead": 0
+    },
+    "status": {
+      "done": 1,
+      "rejected": 0
+    },
+    "expected": "pending/dead or handled, not done"
+  },
+  "lease_fence": {
+    "first": 0,
+    "second": 1,
+    "row": [
+      "done",
+      2,
+      1797624091,
+      "stale_worker"
+    ],
+    "expected": "done unchanged/no stale error"
+  },
+  "signed_other_shop": {
+    "http": 200,
+    "expected": 401
+  },
+  "negative_approved_catalog": {
+    "accepted_configuration": {
+      "invalid": -5
+    },
+    "redeem_error": "IntegrityError",
+    "expected": "validation at configuration and no activation"
+  }
+}

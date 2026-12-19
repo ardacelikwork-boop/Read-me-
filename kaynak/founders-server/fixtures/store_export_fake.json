@@ -1,0 +1,12 @@
+{"note": "FAKE store export for the dry-run test. Not a real store.",
+ "products": [
+  {"id": "gid://shopify/Product/1001", "app": "selfnamed", "status": "DRAFT", "title": "Facial Wash", "descriptionHtml": "", "variants": [{"sku": "S0102"}], "metafields": {}},
+  {"id": "gid://shopify/Product/1002", "app": "selfnamed", "status": "DRAFT", "title": "Peptide Anti-Aging Serum", "variants": [{"sku": "A5848"}], "metafields": {}},
+  {"id": "gid://shopify/Product/1003", "app": "selfnamed", "status": "ACTIVE", "title": "Vitamin C Serum", "variants": [{"sku": "A5857"}], "metafields": {}},
+  {"id": "gid://shopify/Product/1004", "app": "manual", "status": "DRAFT", "title": "Hydration Gel", "variants": [{"sku": "A5861"}], "metafields": {}},
+  {"id": "gid://shopify/Product/1005", "app": "selfnamed", "status": "DRAFT", "title": "AM/PM Cream", "variants": [{"sku": "S0024"}], "metafields": {}},
+  {"id": "gid://shopify/Product/1099", "app": "selfnamed", "status": "DRAFT", "title": "AM/PM Cream copy", "variants": [{"sku": "S0024"}], "metafields": {}},
+  {"id": "gid://shopify/Product/1006", "app": "selfnamed", "status": "DRAFT", "title": "Serums", "variants": [{"sku": "A5817"}, {"sku": "A5876"}], "metafields": {}},
+  {"id": "gid://shopify/Product/1008", "app": "selfnamed", "status": "DRAFT", "title": "Anti-Age Peptide Gift Box", "variants": [{"sku": "S0143"}], "metafields": {}},
+  {"id": "gid://shopify/Product/1500", "app": "selfnamed", "status": "DRAFT", "title": "Old lipstick", "variants": [{"sku": "L0001"}], "metafields": {}}
+ ]}

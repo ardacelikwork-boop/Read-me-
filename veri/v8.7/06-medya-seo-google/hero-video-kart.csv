@@ -1,0 +1,10 @@
+asset,what,priority,status
+ardora-hero-landscape,"Hero, horizontal 16:9 (2880x1620)",P0,waiting
+ardora-hero-portrait,"Hero, vertical 4:5 alternative for mobile (1600x2000)",P0,waiting
+video-texture,6-8 s macro texture loop (no sound needed),P1,waiting
+video-ritual,15 s morning ritual with 3 products,P1,waiting
+video-set-unboxing,"10 s set / box opening, real contents only",P1,waiting
+video-founders-card,"8 s Founders metal card light sweep (after sample approval, D06)",P2,waiting
+video-brand,6 s logo reveal for social (original or licensed music only),P2,waiting
+logo-shots,"Logo on packaging, gold foil detail",P1,waiting
+founders-card-front-back,"Card front/back, code area masked, no real code visible",P1,waiting

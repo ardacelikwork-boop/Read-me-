@@ -1,0 +1,18 @@
+{
+  "version": "v8.7",
+  "date": "2026-12-19",
+  "source_tag": "v8.7-dev",
+  "source_commit": "dafe7bcb6c124c63b727f09c45e5573ee79c231a",
+  "results": [
+    {"suite": "python-unittest-full", "passed": 536, "failed": 0, "file": "unittest-v87-full.md"},
+    {"suite": "python-unittest-new-v8.7", "passed": 63, "failed": 0, "file": "unittest-v87-new.md"},
+    {"suite": "profit.js vectors (node)", "passed": 2159, "failed": 0, "file": "node-tests.md"},
+    {"suite": "analytics mock (node)", "passed": 12, "failed": 0, "file": "node-tests.md"},
+    {"suite": "panel.test.js (Playwright + axe)", "passed": 79, "failed": 0, "file": "../../raporlar/v8.7/V8_7_SONUC_RAPORU.md", "note": "raw output not in package; figure from the result report"},
+    {"suite": "bandit (static security)", "issues": {"low": 0, "medium": 0, "high": 0}, "lines_of_code": 9179, "file": "bandit-v87.md"},
+    {"suite": "lighthouse owner panel (mobile)", "scores": {"performance": 100, "accessibility": 100, "best_practices": 96, "seo": 50}, "note": "SEO 50 expected: page is noindex", "file": "lighthouse-panel-mobile.md"},
+    {"suite": "v8.6 repro on v8.7", "status": "identical to v8.6", "file": "repro-v86-on-v87.json"},
+    {"suite": "migration dry run", "file": "migration-dryrun.json"},
+    {"suite": "profit Python=JS parity sweep (2000 cases)", "file": "profit-sweep.json"}
+  ]
+}

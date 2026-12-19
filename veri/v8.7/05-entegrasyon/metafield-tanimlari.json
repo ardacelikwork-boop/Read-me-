@@ -1,0 +1,53 @@
+{
+ "namespace": "ardora",
+ "definitions": [
+  {
+   "key": "subtitle",
+   "type": "single_line_text_field",
+   "owner": "PRODUCT",
+   "note": "short line under the title"
+  },
+  {
+   "key": "category",
+   "type": "single_line_text_field",
+   "owner": "PRODUCT",
+   "note": "ritual step category (cleanse, treat, ...)"
+  },
+  {
+   "key": "complete_ritual",
+   "type": "list.product_reference",
+   "owner": "PRODUCT",
+   "note": "pairings for PDP and cart (V5)"
+  },
+  {
+   "key": "ritual_steps",
+   "type": "list.product_reference",
+   "owner": "PRODUCT",
+   "note": "routine order on PDP (V8.3)"
+  },
+  {
+   "key": "routine_time",
+   "type": "single_line_text_field",
+   "owner": "PRODUCT",
+   "note": "AM / PM / AM+PM"
+  },
+  {
+   "key": "founders_open",
+   "type": "boolean",
+   "owner": "SHOP",
+   "note": "server-written; cart Founders progress shows only when true"
+  },
+  {
+   "key": "founders_number",
+   "type": "single_line_text_field",
+   "owner": "CUSTOMER",
+   "note": "server-written after verified activation"
+  },
+  {
+   "key": "collection",
+   "type": "json",
+   "owner": "CUSTOMER",
+   "note": "server-written Ritual Collection state"
+  }
+ ]
+}

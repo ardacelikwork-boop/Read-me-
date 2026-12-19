@@ -1,0 +1,2155 @@
+diff --git a/club.py b/club.py
+index 3acb6dc..08b8b23 100644
+--- a/club.py
++++ b/club.py
+@@ -1,4 +1,4 @@
+-"""V8.5 Ardora Member Club ledger: Ritual Points, badges and the Ritual Passport (development only, standard library).
++"""V8.5/V8.6 Ardora Member Club ledger: Ritual Points, badges and the Ritual Passport (development only, standard library).
+ 
+ Server-side version of the rules the V8.3/V8.4 demos show. The browser only ever receives the computed summary for
+ the signed-in customer (see security.MemberAPI); nothing here trusts a customer id, amount or balance sent by a client.
+@@ -14,12 +14,29 @@ DRAFT choices (mine, waiting for the owner): points = floor(net); badges and the
+ passed, not fully refunded/cancelled); a refund on points already spent leaves an "owed" balance that is offset by future
+ points; a badge already confirmed is kept after a later refund; months use the store time zone (America/Los_Angeles).
+ Tier thresholds are not approved: tier() returns None until settings tier_thresholds is set.
++
++V8.6 (independent audit V85-01, V85-02, V85-03, V85-07):
++  * the 30-day hold starts at the PAYMENT time of the order, never at the time our worker happened to process the
++    webhook: payment_time() reads successful sale/capture transactions first, then the order's processed_at (only for
++    a plain paid order without payment terms). A late webhook, a backfill or a resend therefore matures on time.
++    An order without a usable payment time is quarantined in production (development falls back to the server clock
++    and marks the time source). Time zones are normalised to UTC epoch seconds.
++  * fully refunded / voided / test orders never earn points or badges; refunds contained in an order snapshot
++    (orders/paid, orders/updated) are registered by refund id, so a later refunds/create for the same refund is not
++    counted twice; the net amount is reconciled once.
++  * money is parsed with Decimal into integer cents. Negative, NaN, infinite, non-numeric, oversized amounts, a
++    wrong currency or an over-refund are refused and written to club_quarantine; a refund can only lower points.
++  * owner settings are validated before they are stored; points_redemption_live can't be switched on with an empty
++    or (in production) incomplete reward catalog.
+ """
+ import json
+ import math
++import os
++import re
+ import sqlite3
+ import time
+ from datetime import datetime
++from decimal import Decimal, InvalidOperation
+ from zoneinfo import ZoneInfo
+ 
+ from migrations import Migrator, connect
+@@ -30,6 +47,8 @@ MILESTONES = (3, 5, 10, 20, 50)
+ STREAKS = (2, 3, 6, 12)
+ SEASONS = {"spring": ("03", "04", "05"), "summer": ("06", "07", "08"), "autumn": ("09", "10", "11"), "winter": ("12", "01", "02")}
+ COUNTED_STATUS = {"paid", "partially_refunded", "refunded"}  # Shopify financial_status values that mean money was captured
++MAX_CENTS = 10_000_000 * 100          # V8.6: any single amount above $10M is treated as corrupt input
++PAYMENT_KINDS = {"sale", "capture"}   # transaction kinds that move money to the store
+ 
+ V1 = """
+ CREATE TABLE club_orders (
+@@ -62,14 +81,28 @@ def _v2_members(db):
+     db.execute("INSERT INTO club_members SELECT customer_id, MIN(paid_at), '' FROM club_orders WHERE paid_at IS NOT NULL GROUP BY customer_id")
+ 
+ 
++V3 = """
++CREATE TABLE club_quarantine (
++  id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, topic TEXT NOT NULL, ref TEXT, event_id TEXT,
++  reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved')));
++ALTER TABLE club_orders ADD COLUMN time_source TEXT
++"""
++
+ MIGRATIONS = Migrator("club", [(1, "initial ledger", V1), (2, "member join month", _v2_members)])
++# V8.6 data-integrity steps live on their own track so the V8.5 "club" schema numbers stay unchanged for rollback:
++# a V8.5 build can still open the database (it ignores the extra table/column).
++INTEGRITY = Migrator("club_integrity", [(1, "V8.6 quarantine + payment time source", V3)])
+ 
+ DEFAULTS = {
+     "store_timezone": "America/Los_Angeles",   # owner to confirm (same default as rewards.py)
+     "points_redemption_live": False,           # money value of points not approved -> OFF
+     "redeem_catalog": {},                      # reward_id -> points; empty until the owner approves rewards
+     "tier_thresholds": None,                   # e.g. {"gold": 400, "elite": 1200}; None = tiers off
++    "store_currency": "USD",                   # V8.6: amounts in any other currency are quarantined
+ }
++REWARD_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,39}$")
++FULL_ENTRY = ("points", "cost_cents", "stock", "budget_cents", "campaign_id", "limit_per_member", "valid_from", "valid_to", "approved_by")
++MAX_POINTS = 100_000
+ 
+ 
+ class Rejected(Exception):
+@@ -78,8 +111,79 @@ class Rejected(Exception):
+         self.code, self.message = code, message
+ 
+ 
++class Quarantined(Rejected):
++    """V8.6: the event is permanently invalid. It is written to club_quarantine and must not be retried blindly."""
++    permanent = True
++
++
+ def cents(x):
+-    return int(round(float(x) * 100))
++    """V8.6: money -> integer cents via Decimal. Refuses negatives, NaN, infinity, bools, junk and absurd sizes."""
++    if isinstance(x, bool) or x is None:
++        raise Quarantined("bad_amount", "Amount missing or not a number.")
++    try:
++        d = Decimal(str(x).strip())
++    except (InvalidOperation, ValueError):
++        raise Quarantined("bad_amount", "Amount is not a number.") from None
++    if not d.is_finite():
++        raise Quarantined("bad_amount", "Amount is not finite.")
++    if d < 0:
++        raise Quarantined("negative_amount", "Amount is negative.")
++    c = int((d * 100).to_integral_value(rounding="ROUND_HALF_UP"))
++    if c > MAX_CENTS:
++        raise Quarantined("amount_too_large", "Amount is out of range.")
++    return c
++
++
++def _qty(x):
++    if isinstance(x, bool):
++        raise Quarantined("bad_quantity", "Quantity is not a whole number.")
++    try:
++        q = int(str(x))
++    except ValueError:
++        raise Quarantined("bad_quantity", "Quantity is not a whole number.") from None
++    if q < 0 or q > 10_000:
++        raise Quarantined("bad_quantity", "Quantity is out of range.")
++    return q
++
++
++def parse_time(value):
++    """ISO-8601 with an explicit offset (Shopify always sends one) -> UTC epoch seconds. Without offset -> None."""
++    if not isinstance(value, str) or not value:
++        return None
++    try:
++        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
++    except ValueError:
++        return None
++    if dt.tzinfo is None:
++        return None
++    return int(dt.timestamp())
++
++
++def payment_time(order):
++    """V8.6 (V85-01): when the money was actually captured. Returns (epoch, source) or (None, reason).
++    1. "_paid_at": already normalised by our own backfill/adapter code (epoch seconds);
++    2. the latest successful sale/capture transaction in the payload (what Shopify records as the payment);
++    3. the order's processed_at, only for a fully paid order without payment terms (deferred/net terms orders are paid
++       later than they were processed). The exact Shopify field mapping is re-checked on the unpublished staging store.
++    """
++    if order.get("_paid_at") not in (None, ""):
++        try:
++            return int(order["_paid_at"]), "normalised"
++        except (TypeError, ValueError):
++            return None, "bad_payment_time"
++    tx = [t for t in order.get("transactions") or [] if isinstance(t, dict)
++          and t.get("kind") in PAYMENT_KINDS and t.get("status") == "success" and not t.get("test")]
++    times = [parse_time(t.get("processed_at") or t.get("created_at")) for t in tx]
++    if tx:
++        if any(t is None for t in times):
++            return None, "bad_payment_time"
++        return max(times), "transaction"
++    if order.get("payment_terms"):
++        return None, "payment_terms_without_transaction"
++    if "processed_at" in order:
++        t = parse_time(order.get("processed_at"))
++        return (t, "order_processed_at") if t is not None else (None, "bad_payment_time")
++    return None, "no_payment_time"
+ 
+ 
+ def net_product_cents(order):
+@@ -96,11 +200,38 @@ def net_product_cents(order):
+     return total
+ 
+ 
++def _net_product_cents_checked(order):
++    total = 0
++    for li in order.get("line_items") or []:
++        if not isinstance(li, dict):
++            raise Quarantined("bad_line_item", "Line item is not an object.")
++        if li.get("gift_card"):
++            continue
++        gross = cents(li.get("price", 0)) * _qty(li.get("quantity", 0))
++        disc = sum(cents(d.get("amount", 0)) for d in li.get("discount_allocations", []) or [])
++        if disc > gross:
++            raise Quarantined("discount_above_price", "Discount larger than the line price.")
++        total += gross - disc
++    if total > MAX_CENTS:
++        raise Quarantined("amount_too_large", "Amount is out of range.")
++    return total
++
++
++def refund_product_cents(refund):
++    """Product part of a refund (refund_line_items subtotal, gift cards excluded), validated."""
++    items = refund.get("refund_line_items", []) or []
++    if not isinstance(items, list):
++        raise Quarantined("bad_refund", "refund_line_items is not a list.")
++    return sum(cents(x.get("subtotal", 0)) for x in items if isinstance(x, dict) and not (x.get("line_item") or {}).get("gift_card"))
++
++
+ class Club:
+-    def __init__(self, path, clock=time.time):
++    def __init__(self, path, clock=time.time, env=None):
+         self.path, self.clock = path, clock
++        self.env = env or os.environ.get("ARDORA_ENV", "development")   # "production" = strict payment time + catalog
+         db = connect(path)
+         MIGRATIONS.apply(db, clock=clock)
++        INTEGRITY.apply(db, clock=clock)
+         db.close()
+ 
+     # ------------------------------------------------------------------ plumbing
+@@ -133,12 +264,105 @@ class Club:
+             return json.loads(row[0]) if row else DEFAULTS[key]
+         return q(db) if db is not None else self._read(q)
+ 
+-    def set_setting(self, key, value, actor):
++    def validate_setting(self, key, value, db=None):
++        """V8.6 (V85-07): every owner setting is checked BEFORE it is stored or proposed. Raises Rejected."""
+         if key not in DEFAULTS:
+             raise Rejected("unknown_setting", "Unknown setting.")
+         if key == "store_timezone":
+-            ZoneInfo(value)
+-        self._run(lambda db: db.execute("INSERT OR REPLACE INTO club_settings VALUES (?,?,?,?)", (key, json.dumps(value), self._now(), actor)))
++            try:
++                ZoneInfo(str(value))
++            except Exception:
++                raise Rejected("bad_timezone", "Unknown time zone.") from None
++        elif key == "store_currency":
++            if not (isinstance(value, str) and re.fullmatch(r"[A-Z]{3}", value)):
++                raise Rejected("bad_currency", "Currency must be a 3-letter ISO code.")
++        elif key == "points_redemption_live":
++            if not isinstance(value, bool):
++                raise Rejected("bad_value", "points_redemption_live must be true or false.")
++        elif key == "tier_thresholds":
++            if value is not None:
++                if not isinstance(value, dict) or not value:
++                    raise Rejected("bad_tiers", "Tier thresholds must be a non-empty map or null.")
++                for name, need in value.items():
++                    if not REWARD_ID.match(str(name)) or isinstance(need, bool) or not isinstance(need, int) or not 0 < need <= 10_000_000:
++                        raise Rejected("bad_tiers", "Tier threshold %r is not valid." % (name,))
++        elif key == "redeem_catalog":
++            if not isinstance(value, dict):
++                raise Rejected("bad_catalog", "The reward catalog must be a map.")
++            for rid, entry in value.items():
++                self._validate_entry(rid, entry)
++        return value
++
++    def _validate_entry(self, rid, entry):
++        if not isinstance(rid, str) or not REWARD_ID.match(rid):
++            raise Rejected("bad_catalog", "Reward id %r is not valid." % (rid,))
++        if isinstance(entry, dict):
++            unknown = set(entry) - set(FULL_ENTRY)
++            if unknown:
++                raise Rejected("bad_catalog", "Unknown field(s) for %s: %s" % (rid, ", ".join(sorted(unknown))))
++            pts = entry.get("points")
++        else:
++            pts = entry
++        if isinstance(pts, bool) or not isinstance(pts, int) or not 0 < pts <= MAX_POINTS:
++            raise Rejected("bad_catalog", "Points for %s must be a whole number between 1 and %d." % (rid, MAX_POINTS))
++        if isinstance(entry, dict):
++            for f in ("cost_cents", "stock", "budget_cents", "limit_per_member"):
++                v = entry.get(f)
++                if v is not None and (isinstance(v, bool) or not isinstance(v, int) or v < 0 or v > MAX_CENTS):
++                    raise Rejected("bad_catalog", "%s for %s must be a whole number >= 0." % (f, rid))
++            for f in ("valid_from", "valid_to"):
++                v = entry.get(f)
++                if v is not None and parse_time(v) is None:
++                    raise Rejected("bad_catalog", "%s for %s must be an ISO date-time with offset." % (f, rid))
++            if entry.get("valid_from") and entry.get("valid_to") and parse_time(entry["valid_from"]) >= parse_time(entry["valid_to"]):
++                raise Rejected("bad_catalog", "valid_to must be after valid_from for %s." % rid)
++            if entry.get("campaign_id") is not None and not REWARD_ID.match(str(entry["campaign_id"])):
++                raise Rejected("bad_catalog", "campaign_id for %s is not valid." % rid)
++
++    def _activation_problems(self, catalog):
++        """What stops redemption from going live. Development accepts points-only demo entries; production needs the
++        full approved entry (cost, stock, budget, campaign, limit, validity window, approver)."""
++        if not catalog:
++            return ["catalog_empty"]
++        if self.env != "production":
++            return []
++        out = []
++        for rid, e in catalog.items():
++            if not isinstance(e, dict) or any(e.get(f) in (None, "") for f in FULL_ENTRY):
++                out.append("incomplete:%s" % rid)
++        return out
++
++    def set_setting(self, key, value, actor):
++        self.validate_setting(key, value)
++
++        def tx(db):
++            if key == "points_redemption_live" and value is True:
++                problems = self._activation_problems(self.setting("redeem_catalog", db))
++                if problems:   # V8.6: the catalog is set (and validated) first, then redemption can be switched on
++                    raise Rejected("activation_refused", "Redemption can't go live: " + ", ".join(problems))
++            if key == "redeem_catalog" and self.setting("points_redemption_live", db):
++                problems = self._activation_problems(value)
++                if problems:
++                    raise Rejected("activation_refused", "Catalog can't replace the live one: " + ", ".join(problems))
++            db.execute("INSERT OR REPLACE INTO club_settings VALUES (?,?,?,?)", (key, json.dumps(value), self._now(), actor))
++        self._run(tx)
++
++    def _quarantine(self, topic, ref, event_id, reason):
++        """Written in its own transaction so it survives the rollback of the refused event."""
++        self._run(lambda db: db.execute("INSERT INTO club_quarantine(at,topic,ref,event_id,reason) VALUES (?,?,?,?,?)",
++                                        (self._now(), topic, None if ref is None else str(ref)[:64], event_id, reason[:80])))
++
++    def quarantine(self, status="open"):
++        rows = self._read(lambda db: db.execute("SELECT id, at, topic, ref, event_id, reason FROM club_quarantine WHERE status=? ORDER BY id",
++                                                (status,)).fetchall())
++        return [dict(zip(("id", "at", "topic", "ref", "event_id", "reason"), r)) for r in rows]
++
++    def _guard(self, topic, ref, event_id, fn):
++        try:
++            return self._run(fn)
++        except Quarantined as q:
++            self._quarantine(topic, ref, event_id, q.code)
++            raise
+ 
+     def month_of(self, ts, db=None):
+         tz = self.setting("store_timezone", db)
+@@ -164,8 +388,27 @@ class Club:
+                    (cid, self._now(), kind, ref, order_id, points, available_at, note))
+ 
+     # ------------------------------------------------------------------ webhook handlers (called by inbox.py)
++    def _check_currency(self, db, payload):
++        cur = payload.get("currency") or (payload.get("presentment_currency") if payload.get("currency") is None else None)
++        if cur is not None and cur != self.setting("store_currency", db):
++            raise Quarantined("wrong_currency", "Currency differs from the store currency.")
++
++    def _register_snapshot_refunds(self, db, oid, order):
++        """Refunds embedded in an order payload (orders/paid, orders/updated) are stored by refund id, so the same refund
++        arriving later as refunds/create is recognised and counted once."""
++        for rf in order.get("refunds") or []:
++            if not isinstance(rf, dict) or rf.get("id") in (None, ""):
++                continue
++            rid = str(rf["id"])
++            if db.execute("SELECT 1 FROM club_refunds WHERE refund_id=?", (rid,)).fetchone():
++                continue
++            db.execute("INSERT INTO club_refunds VALUES (?,?,?,?,0)", (rid, oid, refund_product_cents(rf), self._now()))
++
+     def order_paid(self, order, event_id=None):
+-        """orders/paid. Returns points earned (0 for duplicates, guests, test orders, unpaid or cancelled orders)."""
++        """orders/paid. Returns points earned (0 for duplicates, guests, test orders, unpaid, cancelled, fully refunded).
++        Raises Quarantined (and records it) for invalid amounts, a wrong currency or, in production, no payment time."""
++        oid_ref = order.get("id") if isinstance(order, dict) else None
++
+         def tx(db):
+             if self._seen(db, event_id, "orders/paid"):
+                 return {"status": "duplicate_delivery", "points": 0}
+@@ -176,44 +419,75 @@ class Club:
+                 return {"status": "guest", "points": 0}
+             if order.get("test"):
+                 return {"status": "test_order", "points": 0}
+-            if order.get("financial_status") not in COUNTED_STATUS:
++            fin = order.get("financial_status")
++            if fin not in COUNTED_STATUS:
+                 return {"status": "not_paid", "points": 0}
+             row = db.execute("SELECT state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
+             if row:
+                 return {"status": "duplicate_order" if row[0] == "paid" else "already_cancelled", "points": 0}
+-            paid_at = int(order.get("_paid_at") or self._now())
++            self._check_currency(db, order)
++            net = _net_product_cents_checked(order)
++            paid_at, source = payment_time(order)
++            if paid_at is None:
++                if self.env == "production" or source != "no_payment_time":
++                    raise Quarantined("unknown_payment_time", "Payment time unknown (%s)." % source)
++                paid_at, source = self._now(), "server_clock_dev"
+             if paid_at > self._now() + 300:
+                 raise Rejected("future_order", "Order time is in the future.")
+-            net = net_product_cents(order)
+-            if order.get("cancelled_at"):
+-                db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?)", (oid, cid, paid_at, self.month_of(paid_at, db), net, 0, "cancelled", self._now()))
++            month = self.month_of(paid_at, db)
++            if order.get("cancelled_at") or fin == "voided":
++                db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?,?)", (oid, cid, paid_at, month, net, 0, "cancelled", self._now(), source))
+                 return {"status": "already_cancelled", "points": 0}
+-            db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?)", (oid, cid, paid_at, self.month_of(paid_at, db), net, 0, "paid", self._now()))
+-            db.execute("INSERT OR IGNORE INTO club_members VALUES (?,?,?)", (cid, paid_at, self.month_of(paid_at, db)))
++            db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?,?)", (oid, cid, paid_at, month, net, 0, "paid", self._now(), source))
+             pts = self._points(net, 0, "paid")
+             self._ledger(db, cid, "earn", oid, pts, oid, paid_at + HOLD_DAYS * DAY, "1 point per $1 net product spend")
+-            # refunds that arrived before this order (out-of-order webhooks) are applied now
++            # refunds in the snapshot + refunds that arrived before this order (out-of-order webhooks)
++            self._register_snapshot_refunds(db, oid, order)
+             for rid, amt in db.execute("SELECT refund_id, amount_cents FROM club_refunds WHERE order_id=? AND applied=0 ORDER BY at", (oid,)).fetchall():
+                 self._apply_refund(db, oid, rid, amt)
+-            return {"status": "earned", "points": pts}
+-        return self._run(tx)
++            if fin == "refunded":   # fully refunded snapshot, refund details missing or smaller: settle to zero
++                self._settle_full_refund(db, oid, "snapshot:%s" % oid)
++            got = db.execute("SELECT net_cents, refunded_cents, state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
++            final = self._points(*got)
++            if final > 0:
++                db.execute("INSERT OR IGNORE INTO club_members VALUES (?,?,?)", (cid, paid_at, month))
++            full = got[0] > 0 and got[1] >= got[0]
++            return {"status": "fully_refunded" if full else "earned", "points": 0 if full else pts, "after_refunds": final, "paid_at": paid_at, "time_source": source}
++        return self._guard("orders/paid", oid_ref, event_id, tx)
++
++    def _settle_full_refund(self, db, oid, ref):
++        cid, net, refd, state = db.execute("SELECT customer_id, net_cents, refunded_cents, state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
++        if state != "paid" or refd >= net:
++            return 0
++        before = self._points(net, refd, state)
++        db.execute("UPDATE club_orders SET refunded_cents=?, updated_at=? WHERE order_id=?", (net, self._now(), oid))
++        if before:
++            self._ledger(db, cid, "adjust", ref, -before, oid, None, "Order fully refunded")
++        return -before
+ 
+     def _apply_refund(self, db, oid, rid, amount_cents):
+         cid, net, ref, state = db.execute("SELECT customer_id, net_cents, refunded_cents, state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
+         if state != "paid":
+             db.execute("UPDATE club_refunds SET applied=1 WHERE refund_id=?", (rid,))
+             return 0
++        if amount_cents < 0:   # cannot happen after cents(); kept as a hard stop: a refund never adds points
++            raise Quarantined("negative_amount", "Refund amount is negative.")
+         before = self._points(net, ref, state)
++        if ref + amount_cents > net:   # V8.6: over-refund is capped at the order's product amount and flagged for review
++            db.execute("INSERT INTO club_quarantine(at,topic,ref,event_id,reason,status) VALUES (?,?,?,?,?,?)",
++                       (self._now(), "refunds/create", rid, None, "over_refund_capped", "open"))
+         new_ref = min(net, ref + amount_cents)
+         db.execute("UPDATE club_orders SET refunded_cents=?, updated_at=? WHERE order_id=?", (new_ref, self._now(), oid))
+         db.execute("UPDATE club_refunds SET applied=1 WHERE refund_id=?", (rid,))
+         delta = self._points(net, new_ref, state) - before
++        assert delta <= 0, "a refund can never add points"  # nosec B101 - invariant, also covered by tests
+         self._ledger(db, cid, "adjust", rid, delta, oid, None, "Refund of $%.2f" % (amount_cents / 100))
+         return delta
+ 
+     def refund_created(self, refund, event_id=None):
+         """refunds/create. Only product amounts count: refund_line_items subtotal (after discounts). Shipping/tax refunds
+-        never had points. A refund for an order we have not seen yet is parked and applied when orders/paid arrives."""
++        never had points. A refund for an order we have not seen yet is parked and applied when orders/paid arrives.
++        V8.6: amounts are validated (Decimal, no negatives/NaN/inf/overflow), the refund currency must be the store's."""
+         def tx(db):
+             if self._seen(db, event_id, "refunds/create"):
+                 return {"status": "duplicate_delivery", "points": 0}
+@@ -223,13 +497,44 @@ class Club:
+             rid, oid = str(rid_raw), str(refund["order_id"])
+             if db.execute("SELECT 1 FROM club_refunds WHERE refund_id=?", (rid,)).fetchone():
+                 return {"status": "duplicate_refund", "points": 0}
+-            amt = sum(cents(x.get("subtotal", 0)) for x in refund.get("refund_line_items", []) or []
+-                      if not (x.get("line_item") or {}).get("gift_card"))
++            for t in refund.get("transactions") or []:
++                if isinstance(t, dict):
++                    self._check_currency(db, t)
++            amt = refund_product_cents(refund)
+             db.execute("INSERT INTO club_refunds VALUES (?,?,?,?,0)", (rid, oid, amt, self._now()))
+             if not db.execute("SELECT 1 FROM club_orders WHERE order_id=?", (oid,)).fetchone():
+                 return {"status": "parked", "points": 0}
+             return {"status": "applied", "points": self._apply_refund(db, oid, rid, amt)}
+-        return self._run(tx)
++        return self._guard("refunds/create", refund.get("id") if isinstance(refund, dict) else None, event_id, tx)
++
++    def order_updated(self, order, event_id=None):
++        """V8.6 orders/updated: reconciles what a lost notification would have told us. Never adds points:
++        a cancel/void reverses, a fully refunded status settles to zero, embedded refunds are applied once by id."""
++        def tx(db):
++            if self._seen(db, event_id, "orders/updated"):
++                return {"status": "duplicate_delivery", "points": 0}
++            oid = str(order["id"])
++            row = db.execute("SELECT state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
++            if not row:
++                return {"status": "unknown_order", "points": 0}   # orders/paid creates the row; nothing to reconcile yet
++            if row[0] != "paid":
++                return {"status": "already_cancelled", "points": 0}
++            self._check_currency(db, order)
++            delta = 0
++            self._register_snapshot_refunds(db, oid, order)
++            for rid, amt in db.execute("SELECT refund_id, amount_cents FROM club_refunds WHERE order_id=? AND applied=0 ORDER BY at", (oid,)).fetchall():
++                delta += self._apply_refund(db, oid, rid, amt)
++            fin = order.get("financial_status")
++            if order.get("cancelled_at") or fin == "voided":
++                cid, net, ref, state = db.execute("SELECT customer_id, net_cents, refunded_cents, state FROM club_orders WHERE order_id=?", (oid,)).fetchone()
++                before = self._points(net, ref, state)
++                db.execute("UPDATE club_orders SET state='cancelled', updated_at=? WHERE order_id=?", (self._now(), oid))
++                self._ledger(db, cid, "reverse", "upd:%s" % (event_id or oid), -before, oid, None, "Order cancelled (orders/updated)")
++                return {"status": "reversed", "points": delta - before}
++            if fin == "refunded":
++                delta += self._settle_full_refund(db, oid, "upd:%s" % (event_id or oid))
++            return {"status": "reconciled", "points": delta}
++        return self._guard("orders/updated", order.get("id") if isinstance(order, dict) else None, event_id, tx)
+ 
+     def order_cancelled(self, order, event_id=None):
+         def tx(db):
+@@ -240,7 +545,7 @@ class Club:
+             if row is None:  # cancel before paid (out of order): remember it so a late orders/paid never earns
+                 cust = order.get("customer")
+                 cid = str(cust["id"]) if isinstance(cust, dict) and cust.get("id") else "unknown"
+-                db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?)", (oid, cid, None, None, 0, 0, "cancelled_before_paid", self._now()))
++                db.execute("INSERT INTO club_orders VALUES (?,?,?,?,?,?,?,?,?)", (oid, cid, None, None, 0, 0, "cancelled_before_paid", self._now(), None))
+                 return {"status": "cancelled_before_paid", "points": 0}
+             cid, net, ref, state = row
+             if state != "paid":
+@@ -314,14 +619,32 @@ class Club:
+                 if prev[1] != cid or prev[2] != reward_id:
+                     raise Rejected("bad_request", "This request can't be completed.")
+                 return {"id": prev[0], "duplicate": True}
+-            cost = int(catalog[reward_id])
++            entry = catalog[reward_id]
++            self._validate_entry(reward_id, entry)          # V8.6: a stored catalog is re-checked before use
++            if self._activation_problems(catalog) and self.env == "production":
++                raise Rejected("redemption_off", "Points can't be redeemed yet.")
++            cost = int(entry["points"] if isinstance(entry, dict) else entry)
++            if isinstance(entry, dict):
++                now = self._now()
++                if entry.get("valid_from") and now < parse_time(entry["valid_from"]) or entry.get("valid_to") and now >= parse_time(entry["valid_to"]):
++                    raise Rejected("unknown_reward", "This reward isn't available.")
++                used = db.execute("SELECT COUNT(*) FROM club_redemptions WHERE reward_id=? AND status='active'", (reward_id,)).fetchone()[0]
++                if entry.get("stock") is not None and used >= entry["stock"]:
++                    raise Rejected("out_of_stock", "This reward has run out.")
++                if entry.get("budget_cents") is not None and entry.get("cost_cents") is not None and (used + 1) * entry["cost_cents"] > entry["budget_cents"]:
++                    raise Rejected("out_of_stock", "This reward has run out.")
++                mine = db.execute("SELECT COUNT(*) FROM club_redemptions WHERE reward_id=? AND customer_id=? AND status='active'", (reward_id, cid)).fetchone()[0]
++                if entry.get("limit_per_member") is not None and mine >= entry["limit_per_member"]:
++                    raise Rejected("limit_reached", "You've already redeemed this reward.")
+             if self._balances(db, cid)["available"] < cost:
+                 raise Rejected("not_enough_points", "Not enough available points.")
+             n = db.execute("SELECT COUNT(*) FROM club_redemptions").fetchone()[0] + 1
+             rid = "RDM-%06d" % n
+             db.execute("INSERT INTO club_redemptions VALUES (?,?,?,?,?,?,?)", (rid, cid, reward_id, cost, self._now(), "active", idempotency_key))
+             self._ledger(db, cid, "redeem", rid, -cost, None, None, "Redeemed " + reward_id)
+-            return {"id": rid, "duplicate": False, "points": cost}
++            # V8.6: a redemption is a points hold only. No discount, stock or parcel exists until the fulfilment step
++            # reserves it (outbox + reconciliation); the member sees "being prepared", never "on its way".
++            return {"id": rid, "duplicate": False, "points": cost, "fulfilment": "not_reserved"}
+         return self._run(tx)
+ 
+     def redeem_void(self, redemption_id, actor):
+@@ -445,6 +768,9 @@ class Club:
+             ver = src.execute("SELECT MAX(version) FROM schema_migrations WHERE module='club'").fetchone()[0] or 0
+             if ver > len(MIGRATIONS.steps):
+                 raise RuntimeError("backup is from a newer schema; deploy the matching code first")
++            iv = src.execute("SELECT MAX(version) FROM schema_migrations WHERE module='club_integrity'").fetchone()[0] or 0
++            if iv > len(INTEGRITY.steps):
++                raise RuntimeError("backup is from a newer schema; deploy the matching code first")
+             dst = sqlite3.connect(self.path)
+             try:
+                 src.backup(dst)
+@@ -455,10 +781,56 @@ class Club:
+         db = connect(self.path)
+         try:
+             MIGRATIONS.apply(db, clock=self.clock)   # an older backup is brought up to the current schema
++            INTEGRITY.apply(db, clock=self.clock)
+         finally:
+             db.close()
+         return True
+ 
++    # ------------------------------------------------------------------ V8.6 privacy (called by privacy.PrivacyRouter)
++    CUSTOMER_TABLES = ("club_orders", "club_ledger", "club_redemptions", "club_badges", "club_members")
++
++    def export_customer(self, customer_id):
++        cid = str(customer_id)
++
++        def q(db):
++            out = {}
++            for t in self.CUSTOMER_TABLES:
++                cur = db.execute("SELECT * FROM %s WHERE customer_id=?" % t, (cid,))  # nosec B608 - fixed table names
++                names = [c[0] for c in cur.description]
++                out[t] = [dict(zip(names, r)) for r in cur.fetchall()]
++            oids = [o["order_id"] for o in out["club_orders"]]
++            out["club_refunds"] = [dict(zip(("refund_id", "order_id", "amount_cents", "at"), r)) for r in db.execute(
++                "SELECT refund_id, order_id, amount_cents, at FROM club_refunds WHERE order_id IN (%s)" % ",".join("?" * len(oids)), oids)] if oids else []  # nosec B608
++            return out
++        return self._read(q)
++
++    def redact_customer(self, customer_id):
++        """customers/redact. Badges, membership month and redemptions' link to the person are removed; order and ledger
++        rows needed to keep the points liability and audit totals right are kept under a random tombstone id that
++        cannot be traced back (DRAFT retention basis, lawyer to confirm). Idempotent."""
++        import secrets
++        cid = str(customer_id)
++        tomb = "redacted-" + secrets.token_hex(8)
++
++        def tx(db):
++            n = 0
++            for t in ("club_badges", "club_members"):
++                n += db.execute("DELETE FROM %s WHERE customer_id=?" % t, (cid,)).rowcount  # nosec B608
++            for t in ("club_orders", "club_ledger", "club_redemptions"):
++                n += db.execute("UPDATE %s SET customer_id=? WHERE customer_id=?" % t, (tomb, cid)).rowcount  # nosec B608
++            db.execute("UPDATE club_redemptions SET idempotency_key=NULL WHERE customer_id=?", (tomb,))
++            return n
++        return self._run(tx)
++
++    def shop_redact(self):
++        """shop/redact (48 h after uninstall): every member row goes; settings and schema stay for a reinstall."""
++        def tx(db):
++            n = 0
++            for t in self.CUSTOMER_TABLES + ("club_refunds", "club_events", "club_quarantine"):
++                n += db.execute("DELETE FROM %s" % t).rowcount  # nosec B608 - fixed table names
++            return n
++        return self._run(tx)
++
+     # ------------------------------------------------------------------ owner view
+     def liability(self):
+         """Outstanding points (pending + available) across all members. The money value stays unknown until the owner
+diff --git a/events.py b/events.py
+new file mode 100644
+index 0000000..040d30a
+--- /dev/null
++++ b/events.py
+@@ -0,0 +1,70 @@
++"""V8.6 single authoritative event flow (development only, standard library).
++
++Before V8.6 two paths existed: the legacy ShopifySync.handle() (Founders + rewards/milestones/collection) and the new
++Inbox (Member Club). EventRouter builds the ONE handler table that Inbox.process() runs, so every verified webhook goes:
++
++    HTTPS endpoint -> Inbox.receive (HMAC, shop, size, dedupe by webhook id) -> Inbox.process (lease + fencing token)
++       -> EventRouter: for each module, in a fixed order, exactly one idempotent effect per (webhook id, module)
++
++Cross-database atomicity is not possible with separate SQLite files (and stays separate services in production), so
++the router uses the transactional-outbox / reconciliation pattern instead:
++  * each module commits its own effect in its own transaction, keyed by the webhook id (club_events, founders events);
++  * after a module succeeds the router records (webhook id, module) in inbox_effects;
++  * if a later module fails, the event is retried; modules already recorded are skipped, and even if the record itself
++    was lost the module's own de-duplication turns the second run into a no-op (compensation is never needed for a
++    duplicate, only a retry);
++  * reconcile() compares Founders orders with Member Club orders and reports differences for the owner (report only).
++Order of modules: Founders (membership, discount/eligibility facts) -> legacy rewards/milestones/collection -> Member
++Club ledger. Privacy topics go to privacy.PrivacyRouter. Topics without a module are dead-lettered by the inbox.
++"""
++from migrations import connect
++
++ORDER_TOPICS = ("orders/paid", "orders/cancelled", "refunds/create", "orders/updated")
++
++
++class EventRouter:
++    def __init__(self, inbox, club, founders=None, sync=None, privacy=None):
++        self.q, self.club, self.f, self.sync, self.privacy = inbox, club, founders, sync, privacy
++
++    def _once(self, name, fn):
++        def run(data, wid):
++            if wid and self.q.effect_done(wid, name):
++                return None
++            out = fn(data, wid)
++            if wid:
++                self.q.mark_effect(wid, name)
++            return out
++        run.__name__ = name
++        return run
++
++    def handlers(self):
++        h = {t: [] for t in ORDER_TOPICS}
++        if self.f is not None:
++            h["orders/paid"].append(self._once("founders", lambda d, w: self.f.order_paid(d, w)))
++            h["orders/cancelled"].append(self._once("founders", lambda d, w: self.f.order_cancelled(d, w)))
++            h["refunds/create"].append(self._once("founders", lambda d, w: self.f.refund_created(d, w)))
++            h["orders/updated"].append(self._once("founders", lambda d, w: self.f.order_updated(d, w)))
++        if self.sync is not None:
++            for t in ORDER_TOPICS:
++                h[t].append(self._once("legacy_sync", lambda d, w, _t=t: self.sync._process(_t, d, {})))
++        h["orders/paid"].append(self._once("club", lambda d, w: self.club.order_paid(d, w)))
++        h["orders/cancelled"].append(self._once("club", lambda d, w: self.club.order_cancelled(d, w)))
++        h["refunds/create"].append(self._once("club", lambda d, w: self.club.refund_created(d, w)))
++        h["orders/updated"].append(self._once("club", lambda d, w: self.club.order_updated(d, w)))
++        if self.privacy is not None:
++            for t, fns in self.privacy.handlers().items():
++                h[t] = [self._once("privacy", fns[0])]
++        return {t: fns for t, fns in h.items() if fns}
++
++    def reconcile(self):
++        """Report-only: orders Founders saw as paid that the Member Club does not know, and the reverse."""
++        if self.f is None:
++            return {"founders_only": [], "club_only": []}
++        fdb, cdb = self.f._connect(), connect(self.club.path)
++        try:
++            fo = {r[0] for r in fdb.execute("SELECT order_id FROM orders WHERE paid_processed=1 AND customer_id IS NOT NULL AND test=0")}
++            co = {r[0] for r in cdb.execute("SELECT order_id FROM club_orders")}
++        finally:
++            fdb.close()
++            cdb.close()
++        return {"founders_only": sorted(fo - co), "club_only": sorted(co - fo)}
+diff --git a/inbox.py b/inbox.py
+index dab4ed3..90da14c 100644
+--- a/inbox.py
++++ b/inbox.py
+@@ -1,4 +1,4 @@
+-"""V8.5 inbound webhook queue (development only, standard library).
++"""V8.5/V8.6 inbound webhook queue (development only, standard library).
+ 
+ receive() is what the HTTPS endpoint calls: it checks size, topic, the Shopify HMAC signature and JSON, then stores the
+ raw event once per X-Shopify-Webhook-Id and answers fast (Shopify retries anything slower than 5 s or non-2xx).
+@@ -9,11 +9,24 @@ process() runs the stored events through the module handlers (Founders, Member C
+   * a failing handler is retried with exponential backoff; after MAX_ATTEMPTS the event goes to the dead letter list;
+   * a lease (locked_until) stops two workers from running the same event; an expired lease is picked up again.
+ Errors stored here never contain the body; the body is kept only for replay and is purged after RETENTION_DAYS.
++
++V8.6 (independent audit V85-04, V85-05, V85-06):
++  * fencing: every claim gets a new claim_token; _finish() only changes the row while that token is still the current
++    lease (atomic conditional UPDATE). A worker whose lease expired can no longer overwrite the result of the worker
++    that took over (no stale error, no rescheduling of a finished event).
++  * an event whose topic has no registered handler is NEVER marked done: it goes to the dead letter list with
++    last_error "no_handler" and an alert row, and can be replayed once the handler exists. Privacy topics
++    (customers/redact, customers/data_request, shop/redact) are always in this class.
++  * a handler that raises an exception with permanent=True (e.g. club.Quarantined) goes to the dead letter list at
++    once instead of being retried 8 times.
++  * with shop_domain set, the X-Shopify-Shop-Domain header must match (wrong shop -> 401, nothing stored).
++  * redact_customer()/data_for_customer()/shop_redact() cover the queued bodies for the privacy router.
+ """
+ import base64
+ import hashlib
+ import hmac
+ import json
++import os
+ import time
+ 
+ from migrations import Migrator, connect
+@@ -34,7 +47,14 @@ CREATE INDEX inbox_due ON inbox(status, next_try_at);
+ CREATE INDEX inbox_order ON inbox(order_key, seq);
+ CREATE TABLE inbox_rejects (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, reason TEXT, topic TEXT)
+ """
+-MIGRATIONS = Migrator("inbox", [(1, "inbound queue", V1)])
++V2 = """
++ALTER TABLE inbox ADD COLUMN claim_token INTEGER NOT NULL DEFAULT 0;
++CREATE TABLE inbox_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, level TEXT NOT NULL, what TEXT NOT NULL,
++  webhook_id TEXT, topic TEXT, acknowledged INTEGER NOT NULL DEFAULT 0);
++CREATE TABLE inbox_effects (webhook_id TEXT NOT NULL, handler TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (webhook_id, handler))
++"""
++MIGRATIONS = Migrator("inbox", [(1, "inbound queue", V1), (2, "V8.6 fencing token, alerts, per-handler effects", V2)])
++PRIVACY_TOPICS = {"customers/redact", "customers/data_request", "shop/redact"}
+ 
+ 
+ def sign(body, secret):
+@@ -51,10 +71,11 @@ def _order_key(topic, data):
+ 
+ 
+ class Inbox:
+-    def __init__(self, path, secret, clock=time.time):
++    def __init__(self, path, secret, clock=time.time, shop_domain=None):
+         if not secret or len(secret) < 16:
+             raise ValueError("webhook secret missing or too short (set SHOPIFY_API_SECRET in the environment)")
+         self.path, self.secret, self.clock = path, secret, clock
++        self.shop = shop_domain or os.environ.get("SHOP_DOMAIN") or None   # production config check requires it
+         db = connect(path)
+         MIGRATIONS.apply(db, clock=clock)
+         db.close()
+@@ -64,7 +85,7 @@ class Inbox:
+ 
+     def _reject(self, db, reason, topic):
+         db.execute("INSERT INTO inbox_rejects(at,reason,topic) VALUES (?,?,?)", (self._now(), reason, (topic or "")[:40]))
+-        return {"http": 401 if reason == "bad_signature" else 400, "status": "rejected", "reason": reason}
++        return {"http": 401 if reason in ("bad_signature", "wrong_shop") else 400, "status": "rejected", "reason": reason}
+ 
+     def receive(self, raw_body, headers):
+         """Returns {"http": code, "status": ...}. Never raises on bad input."""
+@@ -78,6 +99,8 @@ class Inbox:
+             good = base64.b64encode(hmac.new(self.secret, raw_body, hashlib.sha256).digest()).decode()
+             if not hmac.compare_digest(good, sig):
+                 return self._reject(db, "bad_signature", topic)
++            if self.shop and (h.get("x-shopify-shop-domain") or "").lower() != self.shop.lower():
++                return self._reject(db, "wrong_shop", topic)
+             if topic not in TOPICS:
+                 return self._reject(db, "unknown_topic", topic)
+             if not wid or len(wid) > 100:
+@@ -98,7 +121,8 @@ class Inbox:
+             db.close()
+ 
+     def _claim(self, worker):
+-        """Lease the next due event whose order has no earlier unfinished event."""
++        """Lease the next due event whose order has no earlier unfinished event.
++        Returns (webhook_id, topic, body, claim_token, attempts_before) or None. claim_token fences _finish()."""
+         db = connect(self.path)
+         try:
+             db.execute("BEGIN IMMEDIATE")
+@@ -109,47 +133,144 @@ class Inbox:
+                 AND (i.order_key IS NULL OR NOT EXISTS (
+                      SELECT 1 FROM inbox j WHERE j.order_key=i.order_key AND j.seq<i.seq AND j.status='pending'))
+               ORDER BY i.seq LIMIT 1""", (now, now)).fetchone()
++            out = None
+             if row:
+-                db.execute("UPDATE inbox SET locked_until=?, attempts=attempts+1 WHERE webhook_id=?", (now + LEASE, row[0]))
++                token = db.execute("SELECT COALESCE(MAX(claim_token),0)+1 FROM inbox").fetchone()[0]
++                db.execute("UPDATE inbox SET locked_until=?, attempts=attempts+1, claim_token=? WHERE webhook_id=?", (now + LEASE, token, row[0]))
++                out = (row[0], row[1], row[2], token, row[3])
+             db.execute("COMMIT")
+-            return row
++            return out
+         finally:
+             db.close()
+ 
+-    def _finish(self, wid, ok, attempts, error=None):
++    def _alert(self, db, level, what, wid=None, topic=None):
++        db.execute("INSERT INTO inbox_alerts(at,level,what,webhook_id,topic) VALUES (?,?,?,?,?)", (self._now(), level, what, wid, topic))
++
++    def _finish(self, wid, ok, token, error=None, permanent=False):
++        """Fenced: only the holder of the current claim_token may finish, and only while the event is still pending.
++        Returns True if this call changed the row, False if the lease was lost (the result is then ignored)."""
+         db = connect(self.path)
+         try:
++            db.execute("BEGIN IMMEDIATE")
++            row = db.execute("SELECT attempts, topic FROM inbox WHERE webhook_id=? AND claim_token=? AND status='pending'", (wid, token)).fetchone()
++            if not row:
++                db.execute("COMMIT")
++                return False
++            attempts, topic = row
+             now = self._now()
+-            if ok:
+-                db.execute("UPDATE inbox SET status='done', done_at=?, locked_until=NULL, last_error=NULL WHERE webhook_id=?", (now, wid))
+-            elif attempts + 1 >= MAX_ATTEMPTS:
+-                db.execute("UPDATE inbox SET status='dead', locked_until=NULL, last_error=? WHERE webhook_id=?", (error, wid))
++            if ok and topic in PRIVACY_TOPICS:   # a finished privacy event keeps no body (it names the customer)
++                cur = db.execute("UPDATE inbox SET status='done', done_at=?, locked_until=NULL, last_error=NULL, body=NULL "
++                                 "WHERE webhook_id=? AND claim_token=? AND status='pending'", (now, wid, token))
++            elif ok:
++                cur = db.execute("UPDATE inbox SET status='done', done_at=?, locked_until=NULL, last_error=NULL "
++                                 "WHERE webhook_id=? AND claim_token=? AND status='pending'", (now, wid, token))
++            elif permanent or attempts >= MAX_ATTEMPTS:
++                cur = db.execute("UPDATE inbox SET status='dead', locked_until=NULL, last_error=? "
++                                 "WHERE webhook_id=? AND claim_token=? AND status='pending'", (error, wid, token))
++                self._alert(db, "critical" if topic in PRIVACY_TOPICS or error == "no_handler" else "warning", error or "dead_letter", wid, topic)
+             else:
+-                delay = min(30 * 2 ** attempts, 6 * 3600)
+-                db.execute("UPDATE inbox SET next_try_at=?, locked_until=NULL, last_error=? WHERE webhook_id=?", (now + delay, error, wid))
++                delay = min(30 * 2 ** (attempts - 1), 6 * 3600)
++                cur = db.execute("UPDATE inbox SET next_try_at=?, locked_until=NULL, last_error=? "
++                                 "WHERE webhook_id=? AND claim_token=? AND status='pending'", (now + delay, error, wid, token))
++            db.execute("COMMIT")
++            return cur.rowcount == 1
++        finally:
++            db.close()
++
++    def mark_effect(self, wid, handler):
++        """Router helper: remember that one handler of an event finished, so a retry of the event skips it."""
++        db = connect(self.path)
++        try:
++            return db.execute("INSERT OR IGNORE INTO inbox_effects VALUES (?,?,?)", (wid, handler, self._now())).rowcount == 1
++        finally:
++            db.close()
++
++    def effect_done(self, wid, handler):
++        db = connect(self.path)
++        try:
++            return db.execute("SELECT 1 FROM inbox_effects WHERE webhook_id=? AND handler=?", (wid, handler)).fetchone() is not None
+         finally:
+             db.close()
+ 
+     def process(self, handlers, worker="w1", limit=100):
+-        """handlers: {topic: [callable(data, event_id)]}. Every handler must be idempotent. Returns counts."""
++        """handlers: {topic: [callable(data, event_id)]}. Every handler must be idempotent. Returns counts.
++        A topic without any handler is not 'done': it is dead-lettered as no_handler with a critical alert."""
+         counts = {"done": 0, "retry": 0, "dead": 0}
+         for _ in range(limit):
+             row = self._claim(worker)
+             if not row:
+                 break
+-            wid, topic, body, attempts = row
++            wid, topic, body, token, before = row
++            fns = handlers.get(topic) or []
++            if not fns:
++                self._finish(wid, False, token, "no_handler", permanent=True)
++                counts["dead"] += 1
++                continue
+             try:
+                 data = json.loads(body)
+-                for fn in handlers.get(topic, []):
++                for fn in fns:
+                     fn(data, wid)
+-                self._finish(wid, True, attempts)
+-                counts["done"] += 1
++                if self._finish(wid, True, token):
++                    counts["done"] += 1
+             except Exception as exc:  # stored without the body or personal data
+                 err = "%s:%s" % (type(exc).__name__, getattr(exc, "code", "") or "")
+-                self._finish(wid, False, attempts, err[:120])
+-                counts["dead" if attempts + 1 >= MAX_ATTEMPTS else "retry"] += 1
++                perm = bool(getattr(exc, "permanent", False))
++                self._finish(wid, False, token, err[:120], permanent=perm)
++                counts["dead" if perm or before + 1 >= MAX_ATTEMPTS else "retry"] += 1
+         return counts
+ 
++    def alerts(self, open_only=True):
++        db = connect(self.path)
++        try:
++            rows = db.execute("SELECT id, at, level, what, webhook_id, topic FROM inbox_alerts WHERE acknowledged=0 OR ?=0 ORDER BY id",
++                              (int(bool(open_only)),))
++            return [dict(zip(("id", "at", "level", "what", "webhook_id", "topic"), r)) for r in rows]
++        finally:
++            db.close()
++
++    # ------------------------------------------------------------ V8.6 privacy support (used by privacy.PrivacyRouter)
++    @staticmethod
++    def _mentions(body, cid):
++        try:
++            d = json.loads(body)
++        except (TypeError, ValueError):
++            return False
++        c = d.get("customer") if isinstance(d, dict) else None
++        return isinstance(c, dict) and str(c.get("id")) == cid
++
++    def data_for_customer(self, customer_id):
++        cid = str(customer_id)
++        db = connect(self.path)
++        try:
++            return [{"webhook_id": w, "topic": t, "received_at": r, "status": s} for w, t, r, s, b in
++                    db.execute("SELECT webhook_id, topic, received_at, status, body FROM inbox WHERE body IS NOT NULL") if self._mentions(b, cid)]
++        finally:
++            db.close()
++
++    def redact_customer(self, customer_id, keep_webhook_id=None):
++        """Drop stored bodies of FINISHED events that carry this customer (pending ones are still needed to process
++        them and are purged after they finish by purge()). Ids stay for de-duplication. Returns rows changed."""
++        cid = str(customer_id)
++        db = connect(self.path)
++        try:
++            db.execute("BEGIN IMMEDIATE")
++            ids = [w for w, b in db.execute("SELECT webhook_id, body FROM inbox WHERE body IS NOT NULL AND status IN ('done','dead')")
++                   if w != keep_webhook_id and self._mentions(b, cid)]
++            for w in ids:
++                db.execute("UPDATE inbox SET body=NULL WHERE webhook_id=?", (w,))
++            db.execute("COMMIT")
++            return len(ids)
++        finally:
++            db.close()
++
++    def shop_redact(self, keep_webhook_id=None):
++        """shop/redact: every stored body goes (ids kept for de-duplication); alerts are kept without personal data."""
++        db = connect(self.path)
++        try:
++            return db.execute("UPDATE inbox SET body=NULL WHERE body IS NOT NULL AND webhook_id IS NOT ?", (keep_webhook_id,)).rowcount
++        finally:
++            db.close()
++
+     def status(self):
+         db = connect(self.path)
+         try:
+@@ -171,7 +292,7 @@ class Inbox:
+         """Owner/admin: put a dead event back in the queue after the cause is fixed."""
+         db = connect(self.path)
+         try:
+-            cur = db.execute("UPDATE inbox SET status='pending', attempts=0, next_try_at=?, last_error=? WHERE webhook_id=? AND status='dead'",
++            cur = db.execute("UPDATE inbox SET status='pending', attempts=0, locked_until=NULL, next_try_at=?, last_error=? WHERE webhook_id=? AND status='dead'",
+                              (self._now(), "replayed by " + actor, webhook_id))
+             return cur.rowcount == 1
+         finally:
+diff --git a/owner_console.py b/owner_console.py
+index 88ae7aa..f204dc0 100644
+--- a/owner_console.py
++++ b/owner_console.py
+@@ -1,14 +1,23 @@
+-"""V8.5 owner console (simulation, development only).
++"""V8.5/V8.6 owner console (simulation, development only).
+ 
+ One read model for the owner over the local databases: Founders seats and cards, Ritual Points liability, inbound
+ queue health, rewards budgets, plus a two-step approval for settings that need the owner (points value, reward
+ catalog, tier thresholds, time zone). Staff propose, only the owner approves; every call is written to an append-only
+ audit table without personal data. Exports carry hashed customer ids, never names, emails or phones.
+ Roles: owner, manager (read + propose), fulfilment (cards only), support (read summary only).
++
++V8.6 (audit, linked architecture checks):
++  * the actor is resolved by an authenticate(token) callable (staff session from Shopify admin / identity provider in
++    production). Plain actor strings are accepted only when no authenticator is configured (local tests).
++  * a proposal is validated with Club.validate_setting before it is stored: an invalid catalog can't even be proposed;
++  * version check: a proposal records the setting value it was based on; approving it after the setting changed
++    (another approval in between) is refused as "stale";
++  * every allowed/forbidden call is audited; assert_local_bind() refuses to serve the local helper on a public address.
+ """
+ import csv
+ import hashlib
+ import io
++import ipaddress
+ import json
+ import time
+ 
+@@ -21,7 +30,8 @@ CREATE TABLE console_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT
+ CREATE TABLE console_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL,
+   allowed INTEGER NOT NULL, detail TEXT)
+ """
+-MIGRATIONS = Migrator("console", [(1, "changes + audit", V1)])
++V2 = "ALTER TABLE console_changes ADD COLUMN base_value TEXT"
++MIGRATIONS = Migrator("console", [(1, "changes + audit", V1), (2, "V8.6 version check", V2)])
+ APPROVAL_KEYS = {"points_redemption_live", "redeem_catalog", "tier_thresholds", "store_timezone"}
+ CAN = {
+     "overview": {"owner", "manager", "support"},
+@@ -37,13 +47,29 @@ class Forbidden(Exception):
+     code = "forbidden"
+ 
+ 
++class Stale(Exception):
++    code = "stale"
++
++
++def assert_local_bind(host):
++    """The console helper is local-only until a real staff login exists. Refuse 0.0.0.0, public IPs and host names."""
++    try:
++        ok = ipaddress.ip_address(host).is_loopback
++    except ValueError:
++        ok = host == "localhost"
++    if not ok:
++        raise RuntimeError("owner console may only listen on 127.0.0.1/::1 (got %s)" % host)
++    return True
++
++
+ def hid(customer_id):
+     return hashlib.sha256(("ardora-export:%s" % customer_id).encode()).hexdigest()[:12]
+ 
+ 
+ class OwnerConsole:
+-    def __init__(self, path, founders, club, inbox, roles, rewards=None, clock=time.time):
++    def __init__(self, path, founders, club, inbox, roles, rewards=None, clock=time.time, authenticate=None):
+         self.path, self.f, self.club, self.q, self.roles, self.r, self.clock = path, founders, club, inbox, roles, rewards, clock
++        self.authenticate = authenticate
+         db = connect(path)
+         MIGRATIONS.apply(db, clock=clock)
+         db.close()
+@@ -56,8 +82,19 @@ class OwnerConsole:
+         finally:
+             db.close()
+ 
++    def _who(self, actor):
++        if self.authenticate is None:
++            return actor
++        try:
++            who = self.authenticate(actor)
++        except Exception:
++            who = None
++        return who
++
+     def _check(self, actor, action, detail=None):
+-        ok = self.roles.get(actor) in CAN[action]
++        who = self._who(actor)
++        ok = who is not None and self.roles.get(who) in CAN[action]
++        actor = who or "unauthenticated"
+         self._audit(actor, action, ok, detail)
+         if not ok:
+             raise Forbidden(action)
+@@ -95,10 +132,12 @@ class OwnerConsole:
+         self._check(actor, "propose", {"key": key})
+         if key not in APPROVAL_KEYS:
+             raise ValueError("not an approval setting")
++        self.club.validate_setting(key, value)          # V8.6: refused before it reaches the approval list
++        base = json.dumps(self.club.setting(key))
+         db = connect(self.path)
+         try:
+-            cur = db.execute("INSERT INTO console_changes(key,value,proposed_by,proposed_at,status) VALUES (?,?,?,?,'pending')",
+-                             (key, json.dumps(value), actor, int(self.clock())))
++            cur = db.execute("INSERT INTO console_changes(key,value,proposed_by,proposed_at,status,base_value) VALUES (?,?,?,?,'pending',?)",
++                             (key, json.dumps(value), self._who(actor) or actor, int(self.clock()), base))
+             return cur.lastrowid
+         finally:
+             db.close()
+@@ -108,12 +147,18 @@ class OwnerConsole:
+         db = connect(self.path)
+         try:
+             db.execute("BEGIN IMMEDIATE")
+-            row = db.execute("SELECT key, value, status, proposed_by FROM console_changes WHERE id=?", (change_id,)).fetchone()
++            row = db.execute("SELECT key, value, status, proposed_by, base_value FROM console_changes WHERE id=?", (change_id,)).fetchone()
+             if not row or row[2] != "pending":
+                 db.execute("ROLLBACK")
+                 return False
+             if approve:
+-                self.club.set_setting(row[0], json.loads(row[1]), actor)
++                if row[4] is not None and json.loads(row[4]) != self.club.setting(row[0]):
++                    db.execute("UPDATE console_changes SET status='rejected', decided_by=?, decided_at=? WHERE id=?",
++                               ("system:stale", int(self.clock()), change_id))
++                    db.execute("COMMIT")
++                    self._audit(self._who(actor) or actor, "approve_stale", True, {"change": change_id})
++                    raise Stale(change_id)
++                self.club.set_setting(row[0], json.loads(row[1]), self._who(actor) or actor)
+             db.execute("UPDATE console_changes SET status=?, decided_by=?, decided_at=? WHERE id=?",
+                        ("approved" if approve else "rejected", actor, int(self.clock()), change_id))
+             db.execute("COMMIT")
+diff --git a/privacy.py b/privacy.py
+new file mode 100644
+index 0000000..1dc1ce4
+--- /dev/null
++++ b/privacy.py
+@@ -0,0 +1,159 @@
++"""V8.6 privacy router (development only, standard library) - independent audit V85-04.
++
++One place that answers Shopify's mandatory privacy webhooks for EVERY local store of personal data, so that no
++privacy event can be acknowledged without being handled (the inbox dead-letters topics without a handler).
++
++Data map (also in docs/18-v8.6/GIZLILIK_VERI_HARITASI.md):
++  store            | personal data                                   | customers/redact                       | shop/redact
++  club.db          | customer id, orders, points, badges, redemptions| badges/members deleted; orders/ledger  | all member rows deleted
++                   |                                                 | re-keyed to a random tombstone         |
++  inbox.db         | raw webhook bodies (names, emails, addresses)   | finished bodies with that customer     | all bodies dropped
++                   |                                                 | dropped; pending ones after processing |
++  founders.db      | members, phone HASH, cards, support, layouts    | ShopifySync.privacy(): free text and   | all rows (legal hold
++  (+ rewards,      |                                                 | layout removed; phone hash + seat kept | blocks it)
++   drops, support) |                                                 | for fraud prevention (lawyer: pending) |
++  ratelimit.db     | customer id inside rate keys (1 h)              | rows for the customer deleted          | all rows deleted
++  console.db       | staff actor names, webhook ids (no customers)   | nothing to do                          | kept (owner audit)
++customers/data_request never sends anything: it builds the export for the owner, who replies to the customer.
++A legal hold (settings: legal_hold=True) stops shop/redact and raises a critical alert instead.
++The wording of the privacy policy and the retention periods are DRAFTS waiting for the owner/lawyer.
++"""
++import json
++import time
++
++from migrations import Migrator, connect
++
++V1 = """
++CREATE TABLE privacy_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, topic TEXT NOT NULL, webhook_id TEXT,
++  customer_ref TEXT, outcome TEXT NOT NULL, detail TEXT, UNIQUE (webhook_id, topic));
++CREATE TABLE privacy_exports (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, webhook_id TEXT UNIQUE, customer_ref TEXT,
++  body TEXT NOT NULL, delivered INTEGER NOT NULL DEFAULT 0)
++"""
++MIGRATIONS = Migrator("privacy", [(1, "privacy log + exports", V1)])
++TOPICS = ("customers/data_request", "customers/redact", "shop/redact", "app/uninstalled")
++
++
++class LegalHold(Exception):
++    code = "legal_hold"
++    permanent = True
++
++
++class PrivacyRouter:
++    def __init__(self, path, club, inbox, sync=None, founders=None, ratelimit_path=None, wipe_paths=(), legal_hold=False,
++                 clock=time.time):
++        self.path, self.club, self.q, self.sync, self.f = path, club, inbox, sync, founders
++        self.rl_path, self.wipe_paths, self.legal_hold, self.clock = ratelimit_path, tuple(wipe_paths), legal_hold, clock
++        db = connect(path)
++        MIGRATIONS.apply(db, clock=clock)
++        db.close()
++
++    def handlers(self):
++        return {t: [lambda data, wid, _t=t: self.handle(_t, data, wid)] for t in TOPICS}
++
++    def _log(self, topic, wid, cref, outcome, detail=None):
++        db = connect(self.path)
++        try:
++            db.execute("INSERT OR REPLACE INTO privacy_log(at,topic,webhook_id,customer_ref,outcome,detail) VALUES (?,?,?,?,?,?)",
++                       (int(self.clock()), topic, wid, cref, outcome, json.dumps(detail) if detail else None))
++        finally:
++            db.close()
++
++    @staticmethod
++    def _cid(data):
++        c = data.get("customer") if isinstance(data, dict) else None
++        cid = str(c.get("id")) if isinstance(c, dict) and c.get("id") not in (None, "") else None
++        if cid is not None and not cid.isdigit():
++            raise ValueError("customer id is not a Shopify id")
++        return cid
++
++    def handle(self, topic, data, wid=None):
++        if topic == "customers/data_request":
++            cid = self._cid(data)
++            if not cid:
++                self._log(topic, wid, None, "no_customer")
++                return {"status": "no_customer"}
++            export = {"customer_id": cid, "generated_at": int(self.clock()), "member_club": self.club.export_customer(cid),
++                      "queued_events": self.q.data_for_customer(cid)}
++            if self.sync is not None:
++                export["founders_and_rewards"] = self.sync.customer_export(cid)
++            db = connect(self.path)
++            try:
++                db.execute("INSERT OR IGNORE INTO privacy_exports(at,webhook_id,customer_ref,body) VALUES (?,?,?,?)",
++                           (int(self.clock()), wid, cid, json.dumps(export, default=str)))
++            finally:
++                db.close()
++            if self.sync is not None:
++                self.sync.privacy(topic, data)          # owner alert in the Founders outbox (nothing is sent to anyone)
++            self._log(topic, wid, cid, "export_ready_for_owner")
++            return {"status": "export_ready_for_owner"}
++        if topic == "customers/redact":
++            cid = self._cid(data)
++            if not cid:
++                self._log(topic, wid, None, "no_customer")
++                return {"status": "no_customer"}
++            detail = {"club_rows": self.club.redact_customer(cid), "inbox_bodies": self.q.redact_customer(cid)}
++            if self.sync is not None:
++                detail["founders"] = self.sync.privacy(topic, data)
++            if self.rl_path:
++                db = connect(self.rl_path)
++                try:
++                    detail["rate_rows"] = db.execute("DELETE FROM rate_windows WHERE key LIKE ? OR key LIKE ?",
++                                                     ("customer:%s" % cid, "customer_write:%s" % cid)).rowcount
++                finally:
++                    db.close()
++            db = connect(self.path)
++            try:
++                detail["exports"] = db.execute("DELETE FROM privacy_exports WHERE customer_ref=?", (cid,)).rowcount
++            finally:
++                db.close()
++            self._log(topic, wid, "redacted", "redacted", detail)
++            return {"status": "redacted", **detail}
++        if topic == "shop/redact":
++            if self.legal_hold:
++                self._log(topic, wid, None, "blocked_by_legal_hold")
++                raise LegalHold("legal_hold")
++            detail = {"club_rows": self.club.shop_redact(), "inbox_bodies": self.q.shop_redact(keep_webhook_id=wid)}
++            for p in self.wipe_paths + ((self.rl_path,) if self.rl_path else ()):
++                detail[p.rsplit("/", 1)[-1]] = self._wipe(p)
++            db = connect(self.path)
++            try:
++                detail["exports"] = db.execute("DELETE FROM privacy_exports").rowcount
++            finally:
++                db.close()
++            self._log(topic, wid, None, "shop_erased", detail)
++            return {"status": "shop_erased", **detail}
++        if topic == "app/uninstalled":
++            # nothing is deleted now: Shopify sends shop/redact 48 hours later. Integrations stop (owner alert).
++            self._log(topic, wid, None, "integration_stopped_waiting_for_shop_redact")
++            return {"status": "integration_stopped"}
++        raise ValueError("not a privacy topic")
++
++    @staticmethod
++    def _wipe(path):
++        db = connect(path)
++        try:
++            db.execute("BEGIN IMMEDIATE")
++            tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' "
++                                               "AND name NOT IN ('schema_migrations')")]
++            n = 0
++            for t in tables:
++                n += db.execute('DELETE FROM "%s"' % t.replace('"', '')).rowcount  # nosec B608 - names from sqlite_master
++            db.execute("COMMIT")
++            return n
++        finally:
++            db.close()
++
++    def log(self):
++        db = connect(self.path)
++        try:
++            return [dict(zip(("topic", "webhook_id", "customer_ref", "outcome"), r))
++                    for r in db.execute("SELECT topic, webhook_id, customer_ref, outcome FROM privacy_log ORDER BY id")]
++        finally:
++            db.close()
++
++    def exports(self):
++        db = connect(self.path)
++        try:
++            return [json.loads(r[0]) for r in db.execute("SELECT body FROM privacy_exports WHERE delivered=0 ORDER BY id")]
++        finally:
++            db.close()
+diff --git a/results86/repro_v85.py b/results86/repro_v85.py
+new file mode 100644
+index 0000000..7b1fd0d
+--- /dev/null
++++ b/results86/repro_v85.py
+@@ -0,0 +1,52 @@
++"""Synthetic independent tests; no network or real customer data."""
++import sys, tempfile, pathlib, json
++sys.path.insert(0, sys.argv[1])
++import club as C, inbox as I, security as S, adapters as A, founders as F
++from test_v85 import paid, refund, ts, SECRET, V81
++from test_founders import Clock
++from migrations import connect
++r={}
++with tempfile.TemporaryDirectory() as tmp:
++ p=lambda n:str(pathlib.Path(tmp)/n)
++ clk=Clock(ts(2026,12,18))
++ c=C.Club(p('club.db'),clock=clk)
++ # Late paid webhook uses actual processed_at in synthetic fixture; no _paid_at helper.
++ o=paid(1,7,100); o['processed_at']='2026-11-01T12:00:00-08:00'
++ c.order_paid(o,'late')
++ r['late_paid_real_timestamp']={'order_processed_at':o['processed_at'],'actual':c.balances(7),'expected_available':100}
++ o=paid(2,8,120,financial_status='refunded')
++ o['financial_status']='refunded'
++ c.order_paid(o,'refunded')
++ r['fully_refunded_snapshot']={'actual':c.balances(8),'expected_lifetime':0}
++ c.order_paid(paid(3,9,100),'negative')
++ c.refund_created(refund(3,3,-20),'negative-refund')
++ r['negative_refund_mints_points']={'actual':c.balances(9),'expected_max_lifetime':100}
++ # Queue: valid synthetic privacy event, no handler.
++ q=I.Inbox(p('inbox.db'),SECRET,clock=clk)
++ def send(topic, data, wid):
++  b=json.dumps(data).encode()
++  return q.receive(b,{'X-Shopify-Topic':topic,'X-Shopify-Webhook-Id':wid,'X-Shopify-Hmac-Sha256':I.sign(b,SECRET)})
++ send('customers/redact',{'customer':{'id':7}},'missing-handler')
++ r['unhandled_privacy_event']={'process':q.process({}),'status':q.status(),'expected':'pending/dead or handled, not done'}
++ send('orders/paid',{'id':55},'lease-event')
++ first=q._claim('first')
++ clk.t+=I.LEASE+1
++ second=q._claim('second')
++ q._finish(second[0],True,second[3])
++ q._finish(first[0],False,first[3],'stale_worker')
++ db=connect(p('inbox.db'))
++ r['lease_fence']={'first':first[3],'second':second[3],'row':db.execute("select status, attempts, next_try_at,last_error from inbox where webhook_id='lease-event'").fetchone(),'expected':'done unchanged/no stale error'}
++ db.close()
++ # Trusted synthetic signer, different shop. No real requests are made.
++ f=F.Founders(p('founders.db'),clock=clk,config=V81)
++ g=S.MemberGateway(f,c,SECRET,S.RateLimiter(p('rl.db'),clock=clk),clock=clk)
++ def query(shop):return A.sign_app_proxy({'shop':shop,'timestamp':str(clk.t),'path_prefix':'/apps/club','logged_in_customer_id':'7'},SECRET)
++ r['signed_other_shop']={'http':g.handle('/apps/club/summary',query('different-test.myshopify.com'))[0],'expected':401}
++ # owner setting validation missing; DB rejects nonpositive redemption on execution, but invalid config accepted.
++ c.set_setting('redeem_catalog',{'invalid':-5},'staff:owner')
++ c.set_setting('points_redemption_live',True,'staff:owner')
++ try: c.redeem(7,'invalid','unique-key')
++ except Exception as e: err=type(e).__name__
++ r['negative_approved_catalog']={'accepted_configuration':c.setting('redeem_catalog'),'redeem_error':err,'expected':'validation at configuration and no activation'}
++ # OTP/identity scope and other live integration remain not tested.
++print(json.dumps(r,indent=2))
+diff --git a/results86/repro_v86.py b/results86/repro_v86.py
+new file mode 100644
+index 0000000..a958a65
+--- /dev/null
++++ b/results86/repro_v86.py
+@@ -0,0 +1,56 @@
++"""V8.6 re-run of the auditor's V8.5 probe (Ek A). Same synthetic cases; only change: calls that V8.6 now REFUSES are
++wrapped so the refusal is recorded instead of stopping the script. No network or real customer data."""
++import sys, tempfile, pathlib, json
++sys.path.insert(0, sys.argv[1])
++import club as C, inbox as I, security as S, adapters as A, founders as F
++from test_v85 import paid, refund, ts, SECRET, V81
++from test_founders import Clock
++from migrations import connect
++r={}
++with tempfile.TemporaryDirectory() as tmp:
++ p=lambda n:str(pathlib.Path(tmp)/n)
++ clk=Clock(ts(2026,12,18))
++ c=C.Club(p('club.db'),clock=clk)
++ # Late paid webhook uses actual processed_at in synthetic fixture; no _paid_at helper.
++ o=paid(1,7,100); o['processed_at']='2026-11-01T12:00:00-08:00'
++ c.order_paid(o,'late')
++ r['late_paid_real_timestamp']={'order_processed_at':o['processed_at'],'actual':c.balances(7),'expected_available':100}
++ o=paid(2,8,120,financial_status='refunded')
++ o['financial_status']='refunded'
++ c.order_paid(o,'refunded')
++ r['fully_refunded_snapshot']={'actual':c.balances(8),'expected_lifetime':0}
++ c.order_paid(paid(3,9,100),'negative')
++ try: c.refund_created(refund(3,3,-20),'negative-refund'); neg='accepted'
++ except Exception as e: neg='%s:%s'%(type(e).__name__,getattr(e,'code',''))
++ r['negative_refund_mints_points']={'refund_call':neg,'actual':c.balances(9),'quarantine':[q['reason'] for q in c.quarantine()],'expected_max_lifetime':100}
++ # Queue: valid synthetic privacy event, no handler.
++ q=I.Inbox(p('inbox.db'),SECRET,clock=clk)
++ def send(topic, data, wid):
++  b=json.dumps(data).encode()
++  return q.receive(b,{'X-Shopify-Topic':topic,'X-Shopify-Webhook-Id':wid,'X-Shopify-Hmac-Sha256':I.sign(b,SECRET)})
++ send('customers/redact',{'customer':{'id':7}},'missing-handler')
++ r['unhandled_privacy_event']={'process':q.process({}),'status':q.status(),'dead_letters':q.dead_letters(),'expected':'pending/dead or handled, not done'}
++ send('orders/paid',{'id':55},'lease-event')
++ first=q._claim('first')
++ clk.t+=I.LEASE+1
++ second=q._claim('second')
++ fin2=q._finish(second[0],True,second[3])
++ fin1=q._finish(first[0],False,first[3],'stale_worker')
++ db=connect(p('inbox.db'))
++ r['lease_fence']={'first':first[3],'second':second[3],'row':db.execute("select status, attempts, next_try_at,last_error from inbox where webhook_id='lease-event'").fetchone(),'finish_second':fin2,'finish_first_stale':fin1,'expected':'done unchanged/no stale error'}
++ db.close()
++ # Trusted synthetic signer, different shop. No real requests are made.
++ f=F.Founders(p('founders.db'),clock=clk,config=V81)
++ g=S.MemberGateway(f,c,SECRET,S.RateLimiter(p('rl.db'),clock=clk),clock=clk)
++ def query(shop):return A.sign_app_proxy({'shop':shop,'timestamp':str(clk.t),'path_prefix':'/apps/club','logged_in_customer_id':'7'},SECRET)
++ r['signed_other_shop']={'http':g.handle('/apps/club/summary',query('different-test.myshopify.com'))[0],'expected':401}
++ # owner setting validation missing; DB rejects nonpositive redemption on execution, but invalid config accepted.
++ try: c.set_setting('redeem_catalog',{'invalid':-5},'staff:owner'); cfg='accepted'
++ except Exception as e: cfg='%s:%s'%(type(e).__name__,getattr(e,'code',''))
++ try: c.set_setting('points_redemption_live',True,'staff:owner'); live='accepted'
++ except Exception as e: live='%s:%s'%(type(e).__name__,getattr(e,'code',''))
++ try: c.redeem(7,'invalid','unique-key'); err='none'
++ except Exception as e: err='%s:%s'%(type(e).__name__,getattr(e,'code',''))
++ r['negative_approved_catalog']={'set_catalog':cfg,'set_live':live,'accepted_configuration':c.setting('redeem_catalog'),'redeem_error':err,'expected':'validation at configuration and no activation'}
++ # OTP/identity scope and other live integration remain not tested.
++print(json.dumps(r,indent=2))
+diff --git a/rewards.py b/rewards.py
+index 7fdb4dd..0b5a7bc 100644
+--- a/rewards.py
++++ b/rewards.py
+@@ -504,7 +504,9 @@ class Rewards:
+                     left = [it for it in left if spent + float(it["unit_cost"]) <= budget + 1e-9]
+                 if not left:
+                     raise F.Rejected("out_of_stock", "This month's reward has run out.")
+-                pick = secrets.choice(left) if kind == "mystery_gift" else left[0]
++                # V8.6: no random pick anywhere (owner rule: no chance). A "mystery" gift is a gift that is revealed later;
++                # what the member gets is decided here, deterministically (first approved item in stock), and stored.
++                pick = left[0]
+                 item, cost = pick["sku"], float(pick["unit_cost"])
+             if budget is not None and spent + cost > budget + 1e-9:
+                 raise F.Rejected("out_of_stock", "This month's reward has run out.")
+@@ -875,7 +877,7 @@ PLAN_12 = [
+     ("06", "free_product", "June Ritual Gift", None),
+     ("07", "percent_off", "July Thank You", {"member": 5, "gold": 5, "elite": 5}),
+     ("08", "free_shipping", "August Free Shipping", None),
+-    ("09", "physical_gift", "September 3D-Printed Atelier Gift", None),
++    ("09", "physical_gift", "September Ritual Collection Gift", None),
+     ("10", "mystery_gift", "October Mystery Gift", None),
+     ("11", "percent_off", "November Reward (placeholder)", {"member": 5, "gold": 10, "elite": 15}),
+     ("12", "physical_gift", "December Atelier Gift (placeholder)", None),
+diff --git a/security.py b/security.py
+index 24019cc..7c1c7ea 100644
+--- a/security.py
++++ b/security.py
+@@ -1,4 +1,4 @@
+-"""V8.5 member-facing gateway and shared security helpers (development only, standard library).
++"""V8.5/V8.6 member-facing gateway and shared security helpers (development only, standard library).
+ 
+ MemberGateway is the only door from the storefront / customer account to member data:
+   * the request must carry a valid Shopify app proxy signature (HMAC over the query, app secret from the environment);
+@@ -10,9 +10,22 @@ MemberGateway is the only door from the storefront / customer account to member
+   * unexpected exceptions return 500 without a stack trace or internal message.
+ Routes under /apps/club/* serve the Member Club (points, badges, passport, orders, redeem, Ritual Drops). Everything
+ else is passed to the existing adapters.LocalAppProxy (Founders activation, rewards, support, collection).
++
++V8.6 (independent audit V85-06): tenant binding. The gateway serves exactly one store:
++  * shop_domain (or SHOP_DOMAIN in the environment) must be configured; without it every request is refused;
++  * the signed "shop" must equal that store, so a request signed for another store (even with a shared/test secret)
++    gets 401 and is logged;
++  * path_prefix must be one of this app's proxy prefixes and the requested path must be an /apps/ path;
++  * any repeated or empty-name parameter (ambiguous query: shop, timestamp, logged_in_customer_id, signature, ...)
++    is refused before the customer id is read; logged_in_customer_id must be a plain numeric Shopify id;
++  * POST-only write paths: a write route called with method GET is refused (405).
++Customer ids, order ids and idempotency keys are therefore always scoped to the one configured store.
+ """
+ import json
++import os
++import re
+ import time
++from urllib.parse import parse_qsl
+ 
+ import founders as F
+ from migrations import Migrator, connect
+@@ -27,6 +40,8 @@ LIMITS = {   # (requests, seconds) per key kind; drafts, tune after real traffic
+ }
+ MAX_SKEW = 300
+ WRITE_PATHS = {"/apps/club/redeem", "/apps/club/drop/reveal", "/apps/club/drop/shipping"}
++PROXY_PREFIXES = {"/apps/club", "/apps/ardora"}   # the app proxy prefixes configured for this app
++SINGLE = ("shop", "timestamp", "path_prefix", "logged_in_customer_id", "signature")
+ 
+ 
+ class RateLimiter:
+@@ -60,9 +75,11 @@ def safe_log_detail(detail):
+ 
+ 
+ class MemberGateway:
+-    def __init__(self, founders, club, app_secret, limiter, legacy=None, drops=None, clock=time.time, max_skew=MAX_SKEW):
++    def __init__(self, founders, club, app_secret, limiter, legacy=None, drops=None, clock=time.time, max_skew=MAX_SKEW,
++                 shop_domain=None):
+         if not app_secret or len(app_secret) < 16:
+             raise ValueError("app secret missing or too short (SHOPIFY_API_SECRET)")
++        self.shop = (shop_domain or os.environ.get("SHOP_DOMAIN") or "").strip().lower() or None
+         self.f, self.club, self.secret, self.rl = founders, club, app_secret, limiter
+         self.legacy, self.drops, self.clock, self.max_skew = legacy, drops, clock, max_skew
+ 
+@@ -70,8 +87,10 @@ class MemberGateway:
+         self.f.security_event(kind, "warning", detail=safe_log_detail(detail))
+         return code, {"error": error}
+ 
+-    def handle(self, path, query_string, body=None, ip=None):
++    def handle(self, path, query_string, body=None, ip=None, method=None):
+         try:
++            if method is not None and method.upper() != "POST" and path in WRITE_PATHS:
++                return 405, {"error": "method_not_allowed"}
+             return self._handle(path, query_string, body, ip)
+         except Exception as exc:  # never leak internals to the browser
+             try:
+@@ -81,9 +100,20 @@ class MemberGateway:
+             return 500, {"error": "temporarily_unavailable"}
+ 
+     def _handle(self, path, query_string, body, ip):
++        if not self.shop:
++            return self._deny("gateway_shop_not_configured", {"path": path})
++        seen = {}
++        for k, _ in parse_qsl(query_string or "", keep_blank_values=True):
++            seen[k] = seen.get(k, 0) + 1
++        if "" in seen or any(n > 1 for n in seen.values()):
++            return self._deny("app_proxy_ambiguous_query", {"path": path})
+         ok, params = F.verify_app_proxy(query_string or "", self.secret)
+         if not ok:
+             return self._deny("app_proxy_bad_signature", {"path": path})
++        if (params.get("shop") or [""])[0].lower() != self.shop:
++            return self._deny("app_proxy_wrong_shop", {"path": path})
++        if (params.get("path_prefix") or [""])[0] not in PROXY_PREFIXES or not str(path).startswith("/apps/"):
++            return self._deny("app_proxy_wrong_prefix", {"path": path})
+         try:
+             ts = int((params.get("timestamp") or ["0"])[0])
+         except ValueError:
+@@ -93,6 +123,8 @@ class MemberGateway:
+         cid = (params.get("logged_in_customer_id") or [""])[0]
+         if not cid:
+             return 401, {"error": "login_required"}
++        if not re.fullmatch(r"[0-9]{1,20}", cid):
++            return self._deny("app_proxy_bad_customer_id", {"path": path})
+         if ip and not self.rl.hit("ip", ip):
+             return 429, {"error": "too_many_requests"}
+         if not self.rl.hit("customer", cid) or (path in WRITE_PATHS and not self.rl.hit("customer_write", cid)):
+@@ -124,6 +156,11 @@ class MemberGateway:
+                 return 200, self.drops.panel(cid)
+             if path == "/apps/club/drop/reveal" and self.drops:
+                 return 200, self.drops.reveal(cid)
++            if path == "/apps/club/drop/shipping" and self.drops:
++                # V8.6: the browser can only ASK for a plan. Order ids or "single parcel ok" flags in the body are
++                # ignored; the server decides from its own records (fulfilment worker), so the plan here is always
++                # "wait for the next order / customer choice".
++                return 200, self.drops.shipping_plan(cid)
+         except (F.Rejected,) as e:
+             return 400, {"error": e.code}
+         except Exception as e:
+diff --git a/test_v85.py b/test_v85.py
+index eb4016b..161a382 100644
+--- a/test_v85.py
++++ b/test_v85.py
+@@ -166,8 +166,8 @@ class Points(TmpDir):
+         self.assertIsNone(self.c.liability()["value_usd"])
+ 
+     def test_redeem_keeps_lifetime_and_is_idempotent(self):
++        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
+         self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
+-        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
+         self.c.order_paid(paid(1, 7, 300.0, at=self.clock.t - 31 * DAY))
+         r = self.c.redeem(7, "r250", "k1")
+         self.assertEqual(self.c.redeem(7, "r250", "k1"), {"id": r["id"], "duplicate": True})
+@@ -179,8 +179,8 @@ class Points(TmpDir):
+             self.c.redeem(8, "r250", "k1")       # someone else's idempotency key is not a way in
+ 
+     def test_refund_after_spending_leaves_owed(self):
++        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
+         self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
+-        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
+         self.c.order_paid(paid(1, 7, 300.0, at=self.clock.t - 31 * DAY))
+         self.c.redeem(7, "r250", "k1")
+         self.c.refund_created(refund("r1", 1, 200))
+@@ -191,8 +191,8 @@ class Points(TmpDir):
+         self.assertTrue(self.c.ledger_consistent(7))
+ 
+     def test_redeem_void_returns_points_once(self):
++        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
+         self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
+-        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
+         self.c.order_paid(paid(1, 7, 300.0, at=self.clock.t - 31 * DAY))
+         r = self.c.redeem(7, "r250", "k1")
+         self.assertTrue(self.c.redeem_void(r["id"], OWNER_ACTOR))
+@@ -200,8 +200,8 @@ class Points(TmpDir):
+         self.assertEqual(self.c.balances(7)["available"], 300)
+ 
+     def test_concurrent_redeems_spend_once(self):
++        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
+         self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
+-        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
+         self.c.order_paid(paid(1, 7, 300.0, at=self.clock.t - 31 * DAY))
+         ok, errs = [], []
+ 
+@@ -398,7 +398,8 @@ class Gateway(TmpDir):
+         self.f = F.Founders(self.p("f.db"), clock=self.clock, config=V81)
+         self.c = C.Club(self.p("club.db"), clock=self.clock)
+         self.rl = S.RateLimiter(self.p("rl.db"), clock=self.clock)
+-        self.g = S.MemberGateway(self.f, self.c, SECRET, self.rl, clock=self.clock)
++        # V8.6: the gateway is bound to one store (setup change only; no assertion changed)
++        self.g = S.MemberGateway(self.f, self.c, SECRET, self.rl, clock=self.clock, shop_domain="ardora-dev.myshopify.com")
+         self.c.order_paid(paid(1, 7, 120.0))
+         self.c.order_paid(paid(2, 8, 300.0))
+ 
+diff --git a/test_v86.py b/test_v86.py
+new file mode 100644
+index 0000000..2db47b6
+--- /dev/null
++++ b/test_v86.py
+@@ -0,0 +1,587 @@
++"""V8.6 regression tests for the independent V8.5 audit (V85-01 .. V85-07) and the linked architecture checks.
++Each class names the audit finding it closes. Synthetic data only: temp SQLite files, fake secrets, made-up customers.
++Run: python3 -m unittest -v test_v86"""
++import ast
++import json
++import os
++import sqlite3
++import tempfile
++import threading
++import unittest
++
++import adapters as A
++import club as C
++import events as EV
++import founders as F
++import inbox as IB
++import owner_console as OC
++import privacy as PV
++import security as S
++from test_founders import Clock
++from test_v85 import DAY, OWNER_ACTOR, SECRET, V81, paid, refund, ts
++
++SHOP = "ardora-dev.myshopify.com"
++
++
++class Tmp(unittest.TestCase):
++    def setUp(self):
++        self.dir = tempfile.mkdtemp()
++        self.clock = Clock(ts(2026, 12, 18))
++        self.c = C.Club(self.p("club.db"), clock=self.clock)
++
++    def p(self, name):
++        return os.path.join(self.dir, name)
++
++    def bal(self, cid):
++        return self.c.balances(cid)
++
++
++# ============================================================ V85-01 payment time, not processing time (E10)
++class PaymentTime(Tmp):
++    def test_audit_case_late_webhook_uses_processed_at(self):
++        o = paid(1, 7, 100.0)
++        o["processed_at"] = "2026-11-01T12:00:00-08:00"
++        r = self.c.order_paid(o, "late")
++        self.assertEqual((r["time_source"], self.bal(7)["available"], self.bal(7)["pending"]), ("order_processed_at", 100, 0))
++
++    def test_transaction_time_wins_over_processed_at(self):
++        o = paid(1, 7, 100.0, processed_at="2026-12-10T10:00:00-08:00",
++                 transactions=[{"kind": "authorization", "status": "success", "processed_at": "2026-11-01T10:00:00-08:00"},
++                               {"kind": "capture", "status": "success", "processed_at": "2026-11-05T10:00:00-08:00"}])
++        r = self.c.order_paid(o)
++        self.assertEqual(r["time_source"], "transaction")
++        self.assertEqual(r["paid_at"], ts(2026, 11, 5, 10))
++        self.assertEqual(self.bal(7)["available"], 100)          # 30 days from 5 Nov have passed on 18 Dec
++
++    def test_backfill_resend_and_duplicate_count_once(self):
++        o = paid(1, 7, 100.0, processed_at="2026-11-01T12:00:00-08:00")
++        for i in range(10):                                      # same webhook 10 times + resends under new ids
++            self.c.order_paid(o, "w-%d" % (i % 3))
++        self.assertEqual(self.bal(7)["lifetime"], 100)
++        self.assertTrue(self.c.ledger_consistent(7))
++
++    def test_hold_is_exactly_30_days_from_payment(self):
++        self.clock.t = ts(2026, 12, 18)
++        o = paid(1, 7, 100.0, processed_at="2026-11-18T12:00:01-08:00")   # 30 days minus one second
++        self.c.order_paid(o)
++        self.assertEqual(self.bal(7)["pending"], 100)
++        self.clock.t += 1
++        self.assertEqual(self.bal(7)["available"], 100)
++
++    def test_time_zone_boundary_month(self):
++        o = paid(1, 7, 100.0, processed_at="2026-12-01T07:30:00Z")        # 23:30 on 30 Nov in Los Angeles
++        self.c.order_paid(o)
++        self.assertEqual(self.c.passport(7)[0]["month"], "2026-11")
++
++    def test_dst_change_is_handled(self):
++        o = paid(1, 7, 100.0, processed_at="2026-11-01T01:30:00-07:00")   # PDT, the hour before the switch
++        r = self.c.order_paid(o)
++        self.assertEqual(r["paid_at"], ts(2026, 11, 1, 0) + 5400)
++
++    def test_unknown_time_is_quarantined_in_production(self):
++        cp = C.Club(self.p("prod.db"), clock=self.clock, env="production")
++        with self.assertRaises(C.Quarantined):
++            cp.order_paid(paid(1, 7, 100.0), "no-time")
++        self.assertEqual(cp.balances(7)["lifetime"], 0)
++        self.assertEqual([q["reason"] for q in cp.quarantine()], ["unknown_payment_time"])
++
++    def test_time_without_offset_and_payment_terms_are_quarantined(self):
++        with self.assertRaises(C.Quarantined):
++            self.c.order_paid(paid(1, 7, 100.0, processed_at="2026-11-01T12:00:00"))
++        with self.assertRaises(C.Quarantined):
++            self.c.order_paid(paid(2, 7, 100.0, processed_at="2026-11-01T12:00:00Z", payment_terms={"payment_terms_type": "net"}))
++        self.assertEqual(self.bal(7)["lifetime"], 0)
++
++    def test_development_fallback_is_marked(self):
++        r = self.c.order_paid(paid(1, 7, 100.0))
++        self.assertEqual(r["time_source"], "server_clock_dev")
++
++
++# ============================================================ V85-02 refunded / void / test orders never earn (E10, E03)
++class RefundedSnapshots(Tmp):
++    def test_audit_case_fully_refunded_snapshot(self):
++        r = self.c.order_paid(paid(2, 8, 120.0, financial_status="refunded"), "refunded")
++        self.assertEqual(r["status"], "fully_refunded")
++        b = self.bal(8)
++        self.assertEqual((b["lifetime"], b["pending"], b["available"]), (0, 0, 0))
++        self.clock.t += 40 * DAY
++        self.assertEqual(self.c.sync_badges(8), [])
++        self.assertEqual(self.c.passport(8), [])
++        self.assertTrue(self.c.ledger_consistent(8))
++
++    def test_void_and_test_orders(self):
++        self.c.order_paid(paid(1, 8, 120.0, financial_status="voided"))
++        self.c.order_paid(paid(2, 8, 120.0, test=True))
++        self.assertEqual(self.bal(8)["lifetime"], 0)
++
++    def test_partial_refund_in_snapshot_then_same_refund_webhook(self):
++        o = paid(3, 9, 100.0, financial_status="partially_refunded",
++                 refunds=[{"id": 77, "order_id": 3, "refund_line_items": [{"subtotal": "30.00", "line_item": {}}]}])
++        self.c.order_paid(o, "e1")
++        self.assertEqual(self.bal(9)["lifetime"], 70)
++        self.assertEqual(self.c.refund_created(refund(77, 3, 30.0), "e2")["status"], "duplicate_refund")
++        self.assertEqual(self.bal(9)["lifetime"], 70)
++
++    def test_out_of_order_refund_then_paid_then_update(self):
++        self.c.refund_created(refund(5, 4, 40.0), "r")
++        self.c.order_paid(paid(4, 9, 100.0), "p")
++        self.c.order_updated(dict(paid(4, 9, 100.0), financial_status="partially_refunded",
++                                  refunds=[{"id": 5, "refund_line_items": [{"subtotal": "40.00"}]}]), "u")
++        self.assertEqual(self.bal(9)["lifetime"], 60)
++
++    def test_orders_updated_full_refund_and_cancel(self):
++        self.c.order_paid(paid(6, 9, 100.0), "p6")
++        self.c.order_updated(dict(paid(6, 9, 100.0), financial_status="refunded"), "u6")
++        self.assertEqual(self.bal(9)["lifetime"], 0)
++        self.c.order_paid(paid(7, 9, 50.0), "p7")
++        self.c.order_updated(dict(paid(7, 9, 50.0), cancelled_at="2026-12-18T10:00:00-08:00"), "u7")
++        self.assertEqual(self.bal(9)["lifetime"], 0)
++        for i in range(5):                                       # replays change nothing
++            self.c.order_updated(dict(paid(6, 9, 100.0), financial_status="refunded"), "u6")
++        self.assertTrue(self.c.ledger_consistent(9))
++
++    def test_reverse_order_of_all_events(self):
++        """Same 4 events in every order: refund, cancel(no), update, paid -> one final state."""
++        import itertools
++        events = [("paid", paid(8, 10, 100.0, processed_at="2026-11-01T12:00:00Z"), "p"),
++                  ("refund", refund(81, 8, 25.0), "r"),
++                  ("update", dict(paid(8, 10, 100.0), financial_status="partially_refunded",
++                                  refunds=[{"id": 81, "refund_line_items": [{"subtotal": "25.00"}]}]), "u")]
++        for perm in itertools.permutations(events):
++            c = C.Club(self.p("perm-%s.db" % "".join(e[2] for e in perm)), clock=self.clock)
++            for kind, data, wid in perm:
++                {"paid": c.order_paid, "refund": c.refund_created, "update": c.order_updated}[kind](data, wid)
++            self.assertEqual(c.balances(10)["lifetime"], 75, [e[2] for e in perm])
++
++
++# ============================================================ V85-03 invalid amounts never mint points (E10)
++class Amounts(Tmp):
++    def test_audit_case_negative_refund(self):
++        self.c.order_paid(paid(3, 9, 100.0), "negative")
++        with self.assertRaises(C.Quarantined):
++            self.c.refund_created(refund(3, 3, -20), "negative-refund")
++        self.assertEqual(self.bal(9)["lifetime"], 100)
++        self.assertEqual(self.c.quarantine()[-1]["reason"], "negative_amount")
++
++    def test_nan_inf_junk_bool_huge(self):
++        self.c.order_paid(paid(1, 9, 100.0))
++        for i, bad in enumerate(["NaN", "Infinity", "-inf", "abc", True, None, "1e30", [1]]):
++            with self.assertRaises(C.Quarantined, msg=repr(bad)):
++                self.c.refund_created({"id": "x%d" % i, "order_id": 1, "refund_line_items": [{"subtotal": bad}]})
++        self.assertEqual(self.bal(9)["lifetime"], 100)
++        for i, bad in enumerate(["NaN", "-5.00", "inf", "1e12"]):
++            with self.assertRaises(C.Quarantined):
++                self.c.order_paid({"id": 100 + i, "customer": {"id": 11}, "financial_status": "paid",
++                                   "line_items": [{"price": bad, "quantity": 1}]})
++        self.assertEqual(self.bal(11)["lifetime"], 0)
++
++    def test_quantity_and_discount_checks(self):
++        with self.assertRaises(C.Quarantined):
++            self.c.order_paid({"id": 1, "customer": {"id": 11}, "financial_status": "paid", "line_items": [{"price": "10", "quantity": -3}]})
++        with self.assertRaises(C.Quarantined):
++            self.c.order_paid({"id": 2, "customer": {"id": 11}, "financial_status": "paid",
++                               "line_items": [{"price": "10", "quantity": 1, "discount_allocations": [{"amount": "25"}]}]})
++
++    def test_wrong_currency(self):
++        with self.assertRaises(C.Quarantined):
++            self.c.order_paid(paid(1, 9, 100.0, currency="EUR"))
++        self.c.order_paid(paid(2, 9, 100.0, currency="USD"))
++        with self.assertRaises(C.Quarantined):
++            self.c.refund_created(dict(refund(9, 2, 10.0), transactions=[{"currency": "CAD", "amount": "10.00"}]))
++        self.assertEqual(self.bal(9)["lifetime"], 100)
++
++    def test_decimal_rounding_has_no_float_drift(self):
++        self.c.order_paid({"id": 1, "customer": {"id": 9}, "financial_status": "paid",
++                           "line_items": [{"price": "0.10", "quantity": 3}, {"price": "33.335", "quantity": 3}]})
++        self.assertEqual(self.c.orders_of(9)[0]["points"], 100)   # 0.30 + 100.02 (33.34 x 3) = 100.32 -> 100
++
++    def test_over_refund_capped_and_flagged(self):
++        self.c.order_paid(paid(1, 9, 100.0))
++        self.c.refund_created(refund(1, 1, 80.0))
++        self.c.refund_created(refund(2, 1, 80.0))
++        self.assertEqual(self.bal(9)["lifetime"], 0)
++        self.assertIn("over_refund_capped", [q["reason"] for q in self.c.quarantine()])
++
++    def test_a_refund_can_never_raise_points(self):
++        self.c.order_paid(paid(1, 9, 100.0))
++        for i, amt in enumerate([0, 0.004, 10, 0]):
++            before = self.bal(9)["lifetime"]
++            self.c.refund_created(refund("r%d" % i, 1, amt))
++            self.assertLessEqual(self.bal(9)["lifetime"], before)
++
++    def test_quarantined_event_dead_letters_at_once_in_the_queue(self):
++        q = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock)
++        body = json.dumps(refund(3, 3, -20)).encode()
++        q.receive(body, {"X-Shopify-Topic": "refunds/create", "X-Shopify-Webhook-Id": "neg", "X-Shopify-Hmac-Sha256": IB.sign(body, SECRET)})
++        self.assertEqual(q.process({"refunds/create": [self.c.refund_created]}), {"done": 0, "retry": 0, "dead": 1})
++        self.assertEqual(q.dead_letters()[0]["last_error"], "Quarantined:negative_amount")
++
++
++# ============================================================ V85-04 privacy events are never silently "done" (G05, G06)
++class Privacy(Tmp):
++    def setUp(self):
++        super().setUp()
++        self.q = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock)
++        self.rl = S.RateLimiter(self.p("rl.db"), clock=self.clock)
++        self.pr = PV.PrivacyRouter(self.p("privacy.db"), self.c, self.q, ratelimit_path=self.p("rl.db"),
++                                   wipe_paths=(self.p("rl.db"),), clock=self.clock)
++
++    def send(self, topic, data, wid):
++        b = json.dumps(data).encode()
++        return self.q.receive(b, {"X-Shopify-Topic": topic, "X-Shopify-Webhook-Id": wid, "X-Shopify-Hmac-Sha256": IB.sign(b, SECRET)})
++
++    def test_audit_case_no_handler_is_dead_with_alert(self):
++        self.send("customers/redact", {"customer": {"id": 7}}, "missing-handler")
++        self.assertEqual(self.q.process({}), {"done": 0, "retry": 0, "dead": 1})
++        self.assertNotIn("done", self.q.status())
++        self.assertEqual(self.q.dead_letters()[0]["last_error"], "no_handler")
++        self.assertEqual([(a["level"], a["what"]) for a in self.q.alerts()], [("critical", "no_handler")])
++
++    def test_replay_after_handler_exists(self):
++        self.c.order_paid(paid(1, 7, 100.0))
++        self.send("customers/redact", {"customer": {"id": 7}}, "late-handler")
++        self.q.process({})
++        self.assertTrue(self.q.replay("late-handler", "staff:owner"))
++        self.assertEqual(self.q.process(self.pr.handlers())["done"], 1)
++        self.assertEqual(self.c.balances(7)["lifetime"], 0)
++
++    def test_redact_removes_member_data_queue_bodies_and_rate_keys(self):
++        self.send("orders/paid", paid(1, 7, 100.0, email="seven@example.test"), "o1")
++        self.send("orders/paid", paid(2, 8, 50.0), "o2")
++        self.q.process({"orders/paid": [self.c.order_paid]})
++        self.rl.hit("customer", "7")
++        self.clock.t += 40 * DAY
++        self.c.sync_badges(7)
++        self.send("customers/redact", {"customer": {"id": 7}}, "redact-7")
++        self.assertEqual(self.q.process(self.pr.handlers())["done"], 1)
++        ex = self.c.export_customer(7)
++        self.assertEqual(sum(len(v) for v in ex.values()), 0)
++        self.assertEqual(self.c.balances(8)["lifetime"], 50)        # other members untouched
++        db = sqlite3.connect(self.p("inbox.db"))
++        bodies = [r[0] for r in db.execute("SELECT body FROM inbox WHERE body IS NOT NULL")]
++        db.close()
++        self.assertFalse(any("seven@example.test" in b for b in bodies))
++        self.assertFalse(any('"id": 7}' in b for b in bodies))                    # incl. the redact event itself
++        db = sqlite3.connect(self.p("rl.db"))
++        self.assertEqual(db.execute("SELECT COUNT(*) FROM rate_windows WHERE key LIKE 'customer:7'").fetchone()[0], 0)
++        db.close()
++        self.assertEqual(self.c.liability()["members"], 2)          # tombstoned rows keep the totals right
++
++    def test_redact_replay_is_harmless(self):
++        self.c.order_paid(paid(1, 7, 100.0))
++        for i in range(3):
++            self.send("customers/redact", {"customer": {"id": 7}}, "r-%d" % i)
++        self.assertEqual(self.q.process(self.pr.handlers())["done"], 3)
++        self.assertEqual(len(self.pr.log()), 3)
++
++    def test_data_request_builds_export_and_sends_nothing(self):
++        self.c.order_paid(paid(1, 7, 100.0))
++        self.send("customers/data_request", {"customer": {"id": 7}}, "dr-7")
++        self.q.process(self.pr.handlers())
++        ex = self.pr.exports()
++        self.assertEqual(len(ex), 1)
++        self.assertEqual(ex[0]["member_club"]["club_orders"][0]["order_id"], "1")
++
++    def test_shop_redact_wipes_and_legal_hold_blocks(self):
++        self.c.order_paid(paid(1, 7, 100.0))
++        self.rl.hit("customer", "7")
++        held = PV.PrivacyRouter(self.p("privacy2.db"), self.c, self.q, legal_hold=True, clock=self.clock)
++        self.send("shop/redact", {"shop_domain": SHOP}, "sr-held")
++        self.assertEqual(self.q.process(held.handlers())["dead"], 1)
++        self.assertEqual(self.c.balances(7)["lifetime"], 100)
++        self.send("shop/redact", {"shop_domain": SHOP}, "sr")
++        self.assertEqual(self.q.process(self.pr.handlers())["done"], 1)
++        self.assertEqual(self.c.liability()["members"], 0)
++        db = sqlite3.connect(self.p("rl.db"))
++        self.assertEqual(db.execute("SELECT COUNT(*) FROM rate_windows").fetchone()[0], 0)
++        db.close()
++
++    def test_app_uninstalled_deletes_nothing_yet(self):
++        self.c.order_paid(paid(1, 7, 100.0))
++        self.send("app/uninstalled", {"id": 1}, "un")
++        self.q.process(self.pr.handlers())
++        self.assertEqual(self.c.balances(7)["lifetime"], 100)
++
++
++# ============================================================ V85-05 lease fencing (G05)
++class Fencing(Tmp):
++    def setUp(self):
++        super().setUp()
++        self.q = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock)
++
++    def send(self, wid, data=None):
++        b = json.dumps(data or {"id": 55}).encode()
++        return self.q.receive(b, {"X-Shopify-Topic": "orders/paid", "X-Shopify-Webhook-Id": wid, "X-Shopify-Hmac-Sha256": IB.sign(b, SECRET)})
++
++    def row(self, wid):
++        db = sqlite3.connect(self.p("inbox.db"))
++        try:
++            return db.execute("SELECT status, attempts, last_error, locked_until FROM inbox WHERE webhook_id=?", (wid,)).fetchone()
++        finally:
++            db.close()
++
++    def test_audit_case_stale_worker_cannot_overwrite(self):
++        self.send("lease-event")
++        first = self.q._claim("first")
++        self.clock.t += IB.LEASE + 1
++        second = self.q._claim("second")
++        self.assertNotEqual(first[3], second[3])
++        self.assertTrue(self.q._finish(second[0], True, second[3]))
++        self.assertFalse(self.q._finish(first[0], False, first[3], "stale_worker"))
++        self.assertEqual(self.row("lease-event")[:3], ("done", 2, None))
++
++    def test_stale_failure_while_new_owner_still_works(self):
++        self.send("e")
++        first = self.q._claim("a")
++        self.clock.t += IB.LEASE + 1
++        second = self.q._claim("b")
++        self.assertFalse(self.q._finish(first[0], False, first[3], "boom"))   # old worker reports failure late
++        self.assertEqual(self.row("e")[0], "pending")
++        self.assertIsNotNone(self.row("e")[3])                                 # new lease still in place
++        self.assertTrue(self.q._finish(second[0], True, second[3]))
++
++    def test_retry_dead_and_restart(self):
++        self.send("bad")
++        calls = []
++
++        def boom(data, wid):
++            calls.append(wid)
++            raise RuntimeError("temporary")
++        for _ in range(IB.MAX_ATTEMPTS):
++            self.q.process({"orders/paid": [boom]})
++            self.clock.t += 7 * 3600
++        self.assertEqual(self.row("bad")[0], "dead")
++        self.assertEqual(len(calls), IB.MAX_ATTEMPTS)
++        q2 = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock)          # "restart": new process, same DB
++        self.assertTrue(q2.replay("bad", "staff:owner"))
++        self.assertEqual(q2.process({"orders/paid": [lambda d, w: None]})["done"], 1)
++
++    def test_parallel_workers_handle_each_event_once(self):
++        for i in range(40):
++            self.send("p-%d" % i, {"id": 1000 + i})
++        seen, lock = [], threading.Lock()
++
++        def handler(data, wid):
++            with lock:
++                seen.append(wid)
++
++        def worker(n):
++            q = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock)
++            q.process({"orders/paid": [handler]}, worker="w%d" % n, limit=100)
++        ts_ = [threading.Thread(target=worker, args=(n,)) for n in range(4)]
++        for t in ts_:
++            t.start()
++        for t in ts_:
++            t.join()
++        self.assertEqual(sorted(seen), sorted("p-%d" % i for i in range(40)))
++        self.assertEqual(self.q.status().get("done"), 40)
++
++
++# ============================================================ V85-06 tenant binding (G06, E11)
++class Tenant(Tmp):
++    def setUp(self):
++        super().setUp()
++        self.f = F.Founders(self.p("f.db"), clock=self.clock, config=V81)
++        self.rl = S.RateLimiter(self.p("rl.db"), clock=self.clock)
++        self.g = S.MemberGateway(self.f, self.c, SECRET, self.rl, clock=self.clock, shop_domain=SHOP)
++        self.c.order_paid(paid(1, 7, 120.0))
++
++    def qs(self, shop=SHOP, cid="7", **extra):
++        return A.sign_app_proxy(dict({"shop": shop, "timestamp": str(self.clock.t), "path_prefix": "/apps/club",
++                                      "logged_in_customer_id": cid}, **extra), SECRET)
++
++    def test_audit_case_other_shop_is_401(self):
++        self.assertEqual(self.g.handle("/apps/club/summary", self.qs("different-test.myshopify.com"))[0], 401)
++        self.assertEqual(self.g.handle("/apps/club/summary", self.qs())[0], 200)
++
++    def test_gateway_without_configured_shop_refuses_everything(self):
++        env = os.environ.pop("SHOP_DOMAIN", None)
++        try:
++            g = S.MemberGateway(self.f, self.c, SECRET, self.rl, clock=self.clock)
++            self.assertEqual(g.handle("/apps/club/summary", self.qs())[0], 401)
++        finally:
++            if env is not None:
++                os.environ["SHOP_DOMAIN"] = env
++
++    def test_ambiguous_and_tampered_queries(self):
++        good = self.qs()
++        self.assertEqual(self.g.handle("/apps/club/summary", good + "&logged_in_customer_id=8")[0], 401)   # repeated
++        self.assertEqual(self.g.handle("/apps/club/summary", good + "&shop=" + SHOP)[0], 401)
++        self.assertEqual(self.g.handle("/apps/club/summary", good + "&=x")[0], 401)
++        self.assertEqual(self.g.handle("/apps/club/summary", self.qs(path_prefix="/apps/other"))[0], 401)
++        self.assertEqual(self.g.handle("/apps/club/summary", self.qs(cid="7 OR 1=1"))[0], 401)
++        self.assertEqual(self.g.handle("/apps/club/summary", self.qs(shop=SHOP.upper()))[0], 200)       # case-insensitive host
++
++    def test_write_route_needs_post(self):
++        self.assertEqual(self.g.handle("/apps/club/redeem", self.qs(), "{}", method="GET")[0], 405)
++
++    def test_inbox_rejects_other_shop_header(self):
++        q = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock, shop_domain=SHOP)
++        b = json.dumps({"id": 1}).encode()
++        h = {"X-Shopify-Topic": "orders/paid", "X-Shopify-Webhook-Id": "w", "X-Shopify-Hmac-Sha256": IB.sign(b, SECRET)}
++        self.assertEqual(q.receive(b, dict(h, **{"X-Shopify-Shop-Domain": "other.myshopify.com"}))["http"], 401)
++        self.assertEqual(q.receive(b, h)["http"], 401)                                                  # header missing
++        self.assertEqual(q.receive(b, dict(h, **{"X-Shopify-Shop-Domain": SHOP}))["http"], 200)
++
++    def test_shipping_route_ignores_client_order_and_flag(self):
++        calls = []
++
++        class FakeDrops:
++            def shipping_plan(self, cid, open_order_id=None, single_parcel_ok=False):
++                calls.append((cid, open_order_id, single_parcel_ok))
++                return {"shipping": "awaiting_next_order"}
++        g = S.MemberGateway(self.f, self.c, SECRET, self.rl, clock=self.clock, shop_domain=SHOP, drops=FakeDrops())
++        body = json.dumps({"open_order_id": 999, "single_parcel_ok": True, "customer_id": "8"})
++        self.assertEqual(g.handle("/apps/club/drop/shipping", self.qs(), body)[0], 200)
++        self.assertEqual(calls, [("7", None, False)])
++
++
++# ============================================================ V85-07 owner settings validated before activation (E12)
++class Settings(Tmp):
++    def test_audit_case_negative_catalog_refused(self):
++        with self.assertRaises(C.Rejected):
++            self.c.set_setting("redeem_catalog", {"invalid": -5}, OWNER_ACTOR)
++        self.assertEqual(self.c.setting("redeem_catalog"), {})
++
++    def test_bad_values(self):
++        for key, val in [("redeem_catalog", {"x": 0}), ("redeem_catalog", {"x": True}), ("redeem_catalog", {"BAD ID": 5}),
++                         ("redeem_catalog", {"x": 10 ** 9}), ("redeem_catalog", []), ("redeem_catalog", {"x": {"points": 5, "evil": 1}}),
++                         ("redeem_catalog", {"x": {"points": 5, "valid_from": "2027-01-02T00:00:00Z", "valid_to": "2027-01-01T00:00:00Z"}}),
++                         ("points_redemption_live", "yes"), ("tier_thresholds", {"gold": -1}), ("store_timezone", "Mars/Base"),
++                         ("store_currency", "usd"), ("unknown", 1)]:
++            with self.assertRaises(C.Rejected, msg="%s=%r" % (key, val)):
++                self.c.set_setting(key, val, OWNER_ACTOR)
++
++    def test_live_refused_without_catalog_and_catalog_cannot_be_emptied_while_live(self):
++        with self.assertRaises(C.Rejected):
++            self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
++        self.assertFalse(self.c.setting("points_redemption_live"))
++        self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
++        self.c.set_setting("points_redemption_live", True, OWNER_ACTOR)
++        with self.assertRaises(C.Rejected):
++            self.c.set_setting("redeem_catalog", {}, OWNER_ACTOR)
++
++    def test_production_needs_a_full_catalog_before_live(self):
++        cp = C.Club(self.p("prod.db"), clock=self.clock, env="production")
++        with self.assertRaises(C.Rejected):
++            cp.set_setting("points_redemption_live", True, OWNER_ACTOR)          # empty catalog
++        cp.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)
++        with self.assertRaises(C.Rejected):
++            cp.set_setting("points_redemption_live", True, OWNER_ACTOR)          # points-only entry is a demo entry
++        full = {"points": 250, "cost_cents": 300, "stock": 1, "budget_cents": 300, "campaign_id": "pilot-1",
++                "limit_per_member": 1, "valid_from": "2026-12-01T00:00:00-08:00", "valid_to": "2027-01-01T00:00:00-08:00",
++                "approved_by": "staff:owner"}
++        cp.set_setting("redeem_catalog", {"r250": full}, OWNER_ACTOR)
++        cp.set_setting("points_redemption_live", True, OWNER_ACTOR)
++        for i, cid in enumerate((7, 8)):
++            cp.order_paid(paid(i + 1, cid, 300.0, processed_at="2026-11-01T12:00:00-08:00"))
++        r = cp.redeem(7, "r250", "k-000001")
++        self.assertEqual(r["fulfilment"], "not_reserved")
++        with self.assertRaises(C.Rejected) as e:
++            cp.redeem(8, "r250", "k-000002")                                     # stock 1 / budget used
++        self.assertEqual(e.exception.code, "out_of_stock")
++
++    def test_console_validates_proposals_and_checks_version(self):
++        f = F.Founders(self.p("f.db"), clock=self.clock, config=V81)
++        q = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock)
++        con = OC.OwnerConsole(self.p("console.db"), f, self.c, q, {"staff:owner": "owner", "staff:m": "manager"}, clock=self.clock)
++        with self.assertRaises(C.Rejected):
++            con.propose("staff:m", "redeem_catalog", {"invalid": -5})
++        a = con.propose("staff:m", "tier_thresholds", {"gold": 400})
++        b = con.propose("staff:m", "tier_thresholds", {"gold": 500})
++        self.assertTrue(con.decide("staff:owner", b, True))
++        with self.assertRaises(OC.Stale):
++            con.decide("staff:owner", a, True)                                   # based on the old value
++        self.assertEqual(self.c.setting("tier_thresholds"), {"gold": 500})
++
++    def test_console_authenticator_and_local_bind(self):
++        f = F.Founders(self.p("f.db"), clock=self.clock, config=V81)
++        q = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock)
++        tokens = {"tok-owner-123": "staff:owner"}
++        con = OC.OwnerConsole(self.p("console.db"), f, self.c, q, {"staff:owner": "owner"}, clock=self.clock,
++                              authenticate=lambda t: tokens[t])
++        with self.assertRaises(OC.Forbidden):
++            con.overview("staff:owner")                                          # a bare name is not a login
++        self.assertIn("points", con.overview("tok-owner-123"))
++        self.assertEqual(con.audit()[0]["actor"], "unauthenticated")
++        self.assertTrue(OC.assert_local_bind("127.0.0.1"))
++        for host in ("0.0.0.0", "192.168.1.5", "example.com"):
++            with self.assertRaises(RuntimeError):
++                OC.assert_local_bind(host)
++
++
++# ============================================================ linked architecture checks
++class OneFlow(Tmp):
++    def setUp(self):
++        super().setUp()
++        self.f = F.Founders(self.p("f.db"), clock=self.clock, config=V81)
++        self.q = IB.Inbox(self.p("inbox.db"), SECRET, clock=self.clock)
++        self.pr = PV.PrivacyRouter(self.p("privacy.db"), self.c, self.q, clock=self.clock)
++        self.router = EV.EventRouter(self.q, self.c, founders=self.f, privacy=self.pr)
++
++    def send(self, topic, data, wid):
++        b = json.dumps(data).encode()
++        return self.q.receive(b, {"X-Shopify-Topic": topic, "X-Shopify-Webhook-Id": wid, "X-Shopify-Hmac-Sha256": IB.sign(b, SECRET)})
++
++    def test_every_queued_topic_has_a_handler_except_documented_ones(self):
++        missing = IB.TOPICS - set(self.router.handlers())
++        self.assertEqual(missing, set())
++
++    def test_one_event_one_effect_per_module_even_after_partial_failure(self):
++        h = self.router.handlers()
++        fail = {"n": 1}
++        real = h["orders/paid"][-1]
++
++        def flaky(data, wid):
++            if fail["n"]:
++                fail["n"] -= 1
++                raise RuntimeError("club down")
++            return real(data, wid)
++        h["orders/paid"][-1] = flaky
++        self.send("orders/paid", paid(1, 7, 120.0, processed_at="2026-11-01T12:00:00-08:00"), "e1")
++        self.assertEqual(self.q.process(h)["retry"], 1)
++        self.clock.t += 60
++        self.assertEqual(self.q.process(h)["done"], 1)
++        self.assertEqual(self.c.balances(7)["lifetime"], 120)
++        db = self.f._connect()
++        self.assertEqual(db.execute("SELECT COUNT(*) FROM orders WHERE order_id='1'").fetchone()[0], 1)
++        db.close()
++        self.assertEqual(self.router.reconcile(), {"founders_only": [], "club_only": []})
++
++    def test_same_webhook_2_to_10_times_and_reverse_order(self):
++        h = self.router.handlers()
++        self.send("refunds/create", refund(9, 1, 20.0), "r1")
++        for i in range(10):
++            self.send("orders/paid", paid(1, 7, 100.0, processed_at="2026-11-01T12:00:00-08:00"), "p1")
++        self.q.process(h)
++        self.assertEqual(self.c.balances(7)["lifetime"], 80)
++
++    def test_no_random_pick_left_in_rewards(self):
++        with open(os.path.join(os.path.dirname(__file__), "rewards.py")) as fh:
++            src = fh.read()
++        calls = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
++                 and n.func.attr in ("choice", "shuffle", "sample", "randint", "random")]
++        self.assertEqual(calls, [])
++
++
++# ============================================================ backup / restore dry run with the new integrity track (G05, G10)
++class Restore(Tmp):
++    def test_backup_restore_keeps_quarantine_and_v85_can_still_read(self):
++        self.c.order_paid(paid(1, 7, 100.0))
++        try:
++            self.c.refund_created(refund(2, 1, -5))
++        except C.Quarantined:
++            pass
++        info = self.c.backup(self.p("b.db"))
++        self.assertEqual(info["schema_version"], 2)                  # V8.5 "club" track unchanged
++        self.c.order_paid(paid(2, 7, 50.0))
++        self.c.restore(self.p("b.db"))
++        self.assertEqual(self.c.balances(7)["lifetime"], 100)
++        self.assertEqual(len(self.c.quarantine()), 1)
++        db = sqlite3.connect(self.p("club.db"))
++        self.assertEqual(db.execute("SELECT MAX(version) FROM schema_migrations WHERE module='club_integrity'").fetchone()[0], 1)
++        db.close()
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tools/migration_dryrun.py b/tools/migration_dryrun.py
+new file mode 100644
+index 0000000..86cb47b
+--- /dev/null
++++ b/tools/migration_dryrun.py
+@@ -0,0 +1,36 @@
++"""V8.6 migration / rollback / restore dry run on synthetic data.
++usage: python3 -I migration_dryrun.py <v8.5 server dir> <v8.6 server dir> <work dir>
++1) V8.5 code creates club.db + inbox.db with synthetic data;  2) V8.6 code opens them (upgrade), backs up club.db;
++3) V8.5 code opens the upgraded files again (rollback without restore);  4) restore the backup with V8.6 code."""
++import json, subprocess, sys, os
++v85, v86, work = sys.argv[1:4]
++os.makedirs(work, exist_ok=True)
++def run(code_dir, src):
++    out = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r)\n" % code_dir + src], capture_output=True, text=True, cwd=work)
++    if out.returncode: raise SystemExit(out.stderr)
++    return json.loads(out.stdout.strip().splitlines()[-1])
++SEED = """
++import json, club as C, inbox as I
++c = C.Club('club.db', clock=lambda: 1797624000)
++for i in range(1, 21):
++    c.order_paid({'id': i, 'customer': {'id': 100 + i % 5}, 'financial_status': 'paid', '_paid_at': 1797624000 - i * 86400 * 3,
++                  'line_items': [{'price': '%d.00' % (40 + i), 'quantity': 1}]}, 'e%d' % i)
++c.refund_created({'id': 'r1', 'order_id': 3, 'refund_line_items': [{'subtotal': '10.00'}]}, 'r1')
++q = I.Inbox('inbox.db', b'local-test-secret-not-real-000000', clock=lambda: 1797624000)
++b = json.dumps({'id': 1}).encode(); q.receive(b, {'X-Shopify-Topic': 'orders/paid', 'X-Shopify-Webhook-Id': 'w1', 'X-Shopify-Hmac-Sha256': I.sign(b, b'local-test-secret-not-real-000000')})
++print(json.dumps({'liability': c.liability(), 'inbox': q.status()}))
++"""
++CHECK = """
++import json, sqlite3, club as C, inbox as I
++c = C.Club('club.db', clock=lambda: 1797624000); q = I.Inbox('inbox.db', b'local-test-secret-not-real-000000', clock=lambda: 1797624000)
++db = sqlite3.connect('club.db'); v = dict(db.execute("select module, max(version) from schema_migrations group by module").fetchall()); db.close()
++db = sqlite3.connect('inbox.db'); v.update(dict(db.execute("select module, max(version) from schema_migrations group by module").fetchall())); db.close()
++print(json.dumps({'liability': c.liability(), 'inbox': q.status(), 'schema': v, 'consistent': all(c.ledger_consistent(100 + k) for k in range(5))}))
++"""
++r = {"1_v85_seed": run(v85, SEED)}
++r["2_v86_upgrade"] = run(v86, CHECK)
++r["2b_v86_backup"] = run(v86, "import json, club as C\nprint(json.dumps(C.Club('club.db', clock=lambda: 1797624000).backup('club-backup.db')))")
++r["3_v85_rollback_opens_upgraded_db"] = run(v85, CHECK.replace("'consistent'", "'consistent_v85'"))
++r["4_v86_restore"] = run(v86, "import json, club as C\nc=C.Club('club.db', clock=lambda: 1797624000); c.restore('club-backup.db'); print(json.dumps(c.liability()))")
++r["same_totals_everywhere"] = len({json.dumps(r[k]["liability"] if "liability" in r[k] else r[k], sort_keys=True) for k in ("1_v85_seed", "2_v86_upgrade", "3_v85_rollback_opens_upgraded_db")} | {json.dumps(r["4_v86_restore"], sort_keys=True)}) == 1
++print(json.dumps(r, indent=1))

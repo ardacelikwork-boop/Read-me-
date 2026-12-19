@@ -1,0 +1,94 @@
+{
+ "actions": [
+  {
+   "sku": "S0102",
+   "product_id": "gid://shopify/Product/1001",
+   "status": "DRAFT",
+   "product_changes": [
+    {
+     "field": "title",
+     "before": "Facial Wash",
+     "after": "Radiant Glow Facial Wash"
+    }
+   ],
+   "metafield_changes": [],
+   "sku_change": null,
+   "variant_change": null,
+   "fulfillment_change": null
+  },
+  {
+   "sku": "A5848",
+   "product_id": "gid://shopify/Product/1002",
+   "status": "DRAFT",
+   "product_changes": [],
+   "metafield_changes": [],
+   "sku_change": null,
+   "variant_change": null,
+   "fulfillment_change": null
+  },
+  {
+   "sku": "A5857",
+   "product_id": "gid://shopify/Product/1003",
+   "status": "ACTIVE",
+   "product_changes": [],
+   "metafield_changes": [],
+   "sku_change": null,
+   "variant_change": null,
+   "fulfillment_change": null
+  },
+  {
+   "sku": "S0143",
+   "product_id": "gid://shopify/Product/1008",
+   "status": "DRAFT",
+   "product_changes": [],
+   "metafield_changes": [],
+   "sku_change": null,
+   "variant_change": null,
+   "fulfillment_change": null
+  }
+ ],
+ "problems": [
+  {
+   "sku": "A5857",
+   "issue": "live_product",
+   "do": "Product is ACTIVE on the store: any change needs Arda's separate approval."
+  },
+  {
+   "sku": "A5861",
+   "issue": "not_from_selfnamed_app",
+   "do": "Listing was not created by the Selfnamed app; it can't be fulfilled. Delete and re-add from Selfnamed."
+  },
+  {
+   "sku": "S0024",
+   "issue": "duplicate",
+   "do": "Several Shopify products carry this SKU: keep the one the Selfnamed app created, remove the copy by hand."
+  },
+  {
+   "sku": "A5817",
+   "issue": "grouped_variants",
+   "do": "Selfnamed products must stay one listing each; do not group them as variants."
+  },
+  {
+   "sku": "A5876",
+   "issue": "grouped_variants",
+   "do": "Selfnamed products must stay one listing each; do not group them as variants."
+  },
+  {
+   "sku": "S0012",
+   "issue": "missing",
+   "do": "Add this product from the Selfnamed app (never create it by hand: it could not be linked)."
+  },
+  {
+   "sku": "L0001",
+   "issue": "unmapped",
+   "product_id": "gid://shopify/Product/1500",
+   "do": "Store product not in the Ardora catalog: leave it untouched, review by hand."
+  }
+ ],
+ "summary": {
+  "matched": 4,
+  "problems": 7,
+  "changes": 1
+ },
+ "applies_nothing": true
+}

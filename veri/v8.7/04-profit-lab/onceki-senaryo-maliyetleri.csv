@@ -1,0 +1,10 @@
+sku,supplier_name,kind,old_scenario_cost_usd,suggested_price_usd,status
+S0102,Radiant Glow Facial Wash,single,15.70,32,UNAPPROVED example from previous price plan
+A5848,Peptide Anti-Aging Serum,single,15.80,34,UNAPPROVED example from previous price plan
+A5857,Vitamin C Serum,single,16.60,36,UNAPPROVED example from previous price plan
+A5861,Double Hydration Boost Gel + HA,single,14.10,32,UNAPPROVED example from previous price plan
+S0024,Peptide Ageless AM/PM Cream,single,14.60,34,UNAPPROVED example from previous price plan
+A5817,Brightening Eye Cream,single,13.50,29,UNAPPROVED example from previous price plan
+A5876,Pigment Perfecting Serum,single,17.40,39,UNAPPROVED example from previous price plan
+S0143,Anti-Age Peptide Gift Box,set,48.30,89,UNAPPROVED example from previous price plan
+S0012,Dark Spot Routine Duo,set,27.20,55,UNAPPROVED example from previous price plan

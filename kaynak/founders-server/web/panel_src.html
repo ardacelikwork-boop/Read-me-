@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="ardora-mode" content="demo">
+<title>Ardora Owner Panel · V8.7 local</title>
+<style>
+:root{--ob:#0E0D0C;--ob2:#1A1A1A;--gold:#D7B98A;--gold2:#B8975F;--ivory:#FAF8F4;--stone:#D5CCBF;--ink:#1A1A1A;--mute:#5E5850;
+--ok:#2F6B45;--warn:#8A5A00;--bad:#9B2C2C;--line:#E4DCCF;--r:10px}
+*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.5 "Manrope","Jost",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--ivory)}
+a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+nav.side{background:var(--ob);color:var(--ivory);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-family:"Bodoni Moda","Cormorant Garamond",Georgia,serif;font-size:22px;letter-spacing:.12em;color:var(--gold);padding:4px 10px 2px}
+.brand small{display:block;font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.14em;color:#CFC6B8;text-transform:uppercase;margin-top:2px}
+nav.side ul{list-style:none;margin:18px 0 0;padding:0}
+nav.side button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;color:#E9E3D8;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+nav.side button:hover{background:#1f1d1a}nav.side button[aria-current="page"]{background:#24211d;color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}
+nav.side button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.side .who{margin-top:18px;padding:10px 12px;border-top:1px solid #2b2824;font-size:12px;color:#CFC6B8}
+main{padding:22px 28px 60px;max-width:1280px;width:100%;min-width:0}
+header.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-family:"Bodoni Moda","Cormorant Garamond",Georgia,serif;font-weight:600;font-size:30px;margin:0}
+h2{font-size:18px;margin:22px 0 8px}h3{font-size:15px;margin:16px 0 6px}
+.banner{background:var(--ob2);color:var(--ivory);border-radius:var(--r);padding:10px 14px;font-size:13px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.banner b{color:var(--gold)}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff;white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:#b9d3c1;background:#f1f7f3}.pill.warn{color:var(--warn);border-color:#e8d3a6;background:#fff8ea}
+.pill.bad{color:var(--bad);border-color:#e6bcbc;background:#fdf2f2}.pill.dark{background:var(--ob);color:var(--gold);border-color:var(--ob)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card .k{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.card .v{font-size:24px;font-weight:700;margin-top:2px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;background:#fbf9f5;position:sticky;top:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+input[type=text],input[type=number],input:not([type]),select,textarea{border:1px solid #CFC5B6;border-radius:7px;padding:6px 8px;background:#fff;min-width:0;width:100%}
+textarea{min-height:110px;font:13px/1.4 ui-monospace,Menlo,monospace}
+.btn{border:1px solid var(--ob);background:var(--ob);color:var(--ivory);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13.5px}
+.btn.gold{background:var(--gold);border-color:var(--gold2);color:var(--ob)}.btn.ghost{background:#fff;color:var(--ink);border-color:#CFC5B6}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.small{padding:4px 8px;font-size:12.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--mute)}label.f span{font-weight:600}
+label.chk{display:flex;gap:6px;align-items:center;font-size:13px}
+.muted{color:var(--mute);font-size:13px}.err{color:var(--bad)}.okc{color:var(--ok)}
+.status{position:fixed;right:16px;bottom:16px;max-width:420px;background:var(--ob);color:var(--ivory);padding:10px 14px;border-radius:10px;font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.25);display:none;z-index:20}
+.status.show{display:block}.status.bad{background:#5c1d1d}
+.pool{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.pool button{border:1px solid var(--line);border-radius:6px;background:#fff;padding:6px 2px;font-size:12px;cursor:pointer;font-variant-numeric:tabular-nums}
+.pool button[data-s=reserved]{background:#fff8ea;border-color:#e8d3a6}.pool button[data-s=awaiting_shipment]{background:#f6efe2}
+.pool button[data-s=shipped]{background:#eef3f8;border-color:#c9d6e3}.pool button[data-s=activated]{background:var(--ob);color:var(--gold)}
+.pool button[data-s=lost_cancelled]{background:#f3f1ee;color:#8b857c;text-decoration:line-through}.pool button[data-s=in_review]{background:#fdf2f2;border-color:#e6bcbc}
+.pool button[aria-pressed=true]{outline:3px solid var(--gold)}
+.def{font-size:12.5px;color:var(--mute);border-left:3px solid var(--gold);padding:4px 10px;margin:8px 0}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+.login{max-width:440px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px}
+.hide{display:none!important}
+nav.side .menu-toggle{display:none;width:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:900px){.app{grid-template-columns:1fr}nav.side{position:static;height:auto;padding:10px}
+ nav.side ul{display:none}nav.side.open ul{display:block}nav.side:not(.open) .who{display:none}nav.side .menu-toggle{display:inline-block;margin:6px 10px}
+ main{padding:14px}.split{grid-template-columns:minmax(0,1fr)}.app>*{min-width:0}.pool{grid-template-columns:repeat(5,minmax(0,1fr))}h1{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="login" class="login hide">
+  <h1>Ardora Owner Panel</h1>
+  <p class="muted">Local simulation. Paste the staff token printed by <code>admin_server.py --demo</code>. Tokens are kept in this tab only.</p>
+  <form id="loginForm"><label class="f"><span>Staff token</span><input id="tokenIn" type="password" autocomplete="off" required></label>
+  <p><button class="btn gold" type="submit">Sign in</button></p><p id="loginErr" class="err" role="alert"></p></form>
+</div>
+<div class="app hide" id="app">
+  <nav class="side" id="side" aria-label="Owner panel sections">
+    <div class="brand">ARDORA<small>Owner panel · V8.7 local</small></div>
+    <button class="btn ghost small menu-toggle" id="menuBtn" aria-expanded="false" aria-controls="side">Menu</button>
+    <ul id="nav"></ul>
+    <div class="who" id="who"></div>
+  </nav>
+  <main id="main" tabindex="-1">
+    <header class="top"><h1 id="title">Overview</h1><div class="row" id="topActions"></div></header>
+    <div class="banner" role="note"><b>Local simulation</b> Shopify, Selfnamed, payments, email and SMS are disconnected. Nothing here publishes, activates, sends or charges. Costs and prices are drafts until marked verified. <span id="modeTag" class="pill dark"></span></div>
+    <section id="view" aria-live="polite"></section>
+  </main>
+</div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<script id="data-launch" type="application/json">{}</script>
+<script id="data-media" type="application/json">{}</script>
+<script id="data-seo" type="application/json">{}</script>
+<script id="data-members" type="application/json">{}</script>
+<script id="profit-js">/* profit.js inlined by build */</script>
+<script id="analytics-js">/* analytics_mock.js inlined by build */</script>
+<script>
+(function(){
+"use strict";
+var P = window.ArdoraProfit;
+var MODE = document.querySelector('meta[name="ardora-mode"]').content;
+function J(id){ try { return JSON.parse(document.getElementById(id).textContent); } catch(e){ return {}; } }
+var DATA = {launch: J("data-launch"), media: J("data-media"), seo: J("data-seo"), members: J("data-members")};
+var SECTIONS = [["overview","Overview"],["catalog","Catalog & Pricing"],["profit","Profit Lab"],["founders","Founders 100"],
+  ["club","Member Club"],["rewards","Monthly Rewards"],["inventory","Inventory & Fulfillment"],["media","Media"],
+  ["launch","Launch Readiness"],["audit","Audit Log"]];
+var esc = function(s){ return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+var $ = function(s, r){ return (r || document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function toast(msg, bad){ var s = $("#status"); s.textContent = msg; s.className = "status show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(function(){ s.className = "status"; }, 4200); }
+function errMsg(e){ return (e && (e.message || e.error)) || "Something went wrong"; }
+
+/* ------------------------------------------------------------ backends */
+function ServerBackend(token){
+  this.call = function(method, path, body){
+    var opt = {method: method, headers: {"Authorization": "Bearer " + token}};
+    if (method === "POST"){ opt.headers["Content-Type"] = "application/json"; opt.headers["X-Ardora-Ops"] = "1"; opt.body = JSON.stringify(body || {}); }
+    return fetch(path, opt).then(function(r){ return r.json().then(function(j){ if (!r.ok){ var e = new Error(j.message || j.error); e.code = j.error; e.status = r.status; e.fields = j.fields; throw e; } return j; }); });
+  };
+}
+
+/* In-browser demo backend: same routes, kept in localStorage. Real permission checks run on the server; here the
+   role switch only shows what each role would see. */
+function DemoBackend(){
+  var KEY = "ardora-ops-demo-v87", st;
+  var CAN = {view:["owner","operator","viewer"], edit:["owner","operator"], approve:["owner"], rollback:["owner"], import_apply:["owner"], export:["owner","operator"], cards:["owner","operator"], cards_owner:["owner"]};
+  function now(){ return Math.floor(Date.now()/1000); }
+  function fresh(){
+    var products = P.SAMPLE_CATALOG.map(function(r){ return {sku:r[0], source_sku:r[0], version:1, name_ref:r[1], kind:r[2], price_draft:P.fmt(P.money(r[4])), unit_cost:r[3], cost_status:"draft", cost_source:"Previous price plan (scenario)", cost_date:null, currency:"USD", packaging:null, shipping:null, stock:null, image_status:"missing", note:null, updated_by:"owner-demo", updated_at:now()}; });
+    var cards = []; for (var i = 1; i <= 100; i++) cards.push({n:i, state:"ready", version:1, order_ref:null, customer_ref:null, last4:("000" + ((i * 7919) % 10000)).slice(-4), prev:null});
+    var s = {role:"owner", products:products, history:[], rules:[], usage:{}, cards:cards, audit:[], imports:{}};
+    products.forEach(function(p){ s.history.push({entity:"product", key:p.sku, version:1, state:null, data:strip(p), actor:"owner-demo", at:now(), reason:"seed"}); });
+    return s;
+  }
+  function load(){ try { st = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch(e){ st = fresh(); } }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} }
+  var FIELDS = ["name_ref","kind","price_draft","unit_cost","cost_status","cost_source","cost_date","currency","packaging","shipping","stock","image_status","note"];
+  function strip(p){ var o = {}; FIELDS.forEach(function(f){ o[f] = p[f] === undefined ? null : p[f]; }); return o; }
+  load();
+  function E(code, msg, status, fields){ var e = new Error(msg); e.code = code; e.status = status; e.fields = fields || {}; return e; }
+  function who(){ return [st.role + "-demo", st.role]; }
+  function audit(action, target, allowed, detail){ st.audit.unshift({id: st.audit.length + 1, at: now(), actor: who()[0], role: st.role, action: action, target: target, allowed: allowed, detail: detail || null}); }
+  function need(perm, action, target){ if (CAN[perm].indexOf(st.role) < 0){ audit(action, target, false, {reason:"role"}); save(); throw E("forbidden", "role " + st.role + " can't do " + action, 403); } }
+  function moneyOrNull(v, f){ if (v === null || v === undefined || v === "") return null; try { return P.fmt(P.money(v, f)); } catch(e){ throw E("invalid_value", e.message, 422, {}); } }
+  function diff(a, b){ var ks = {}, out = []; Object.keys(a).concat(Object.keys(b)).forEach(function(k){ ks[k] = 1; }); Object.keys(ks).sort().forEach(function(k){ if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push({field:k, before:a[k] === undefined ? null : a[k], after:b[k] === undefined ? null : b[k]}); }); return out; }
+  function validate(d){
+    Object.keys(d).forEach(function(k){ if (FIELDS.indexOf(k) < 0) throw E("unknown_field", k, 422); });
+    ["price_draft","unit_cost","packaging","shipping"].forEach(function(f){ d[f] = moneyOrNull(d[f], f); });
+    if ((d.currency || "USD") !== "USD") throw E("invalid_currency", "costs are kept in USD; convert with a recorded rate first", 422);
+    var stt = d.cost_status || (d.unit_cost === null ? "unknown" : "draft");
+    if (d.unit_cost === null && stt !== "unknown") throw E("missing_cost", "no cost entered: status must stay unknown", 422);
+    if (d.unit_cost !== null && stt === "unknown") stt = "draft";
+    if (d.cost_date && !/^\d{4}-\d{2}-\d{2}$/.test(d.cost_date)) throw E("invalid_value", "date must be YYYY-MM-DD", 422);
+    if (stt === "verified" && (!d.cost_source || !d.cost_date)) throw E("verification_incomplete", "verified cost needs a source and a date", 422);
+    if (stt === "verified" && d.cost_date > new Date().toISOString().slice(0,10)) throw E("invalid_value", "cost date is in the future", 422);
+    d.cost_status = stt;
+    if (d.stock === "" || d.stock === undefined) d.stock = null;
+    if (d.stock !== null && !(Number.isInteger(d.stock) && d.stock >= 0)) throw E("invalid_value", "stock must be a whole number", 422);
+    if (["missing","demo_mockup","shot_pending","approved"].indexOf(d.image_status || "missing") < 0) throw E("invalid_value", "image status", 422);
+    return d;
+  }
+  function product(sku){ var p = st.products.filter(function(x){ return x.sku === sku; })[0]; if (!p) throw E("not_found", "unknown SKU", 404); return p; }
+  function decisions(d){ var o = []; if (!d.min_net_spend) o.push("minimum basket (E08)"); if (!d.budget) o.push("monthly budget (E08/F10)");
+    if (d.reward_type === "physical_gift" || d.reward_type === "free_product"){ if (!d.quantity) o.push("quantity / stock (F09)"); if (d.cost_status !== "verified") o.push("verified unit cost (F02)"); }
+    if (d.reward_type === "points") o.push("point value (E06)"); return o; }
+  function ruleView(r){ var u = st.usage[r.rule_id] || {qty:0, cents:0}; return {rule_id:r.rule_id, version:r.version, state:r.state, data:r.data, updated_by:r.updated_by, decided_by:r.decided_by, decisions_pending:decisions(r.data), live:false, usage:{qty:u.qty, usd:P.fmt(BigInt(u.cents))}}; }
+  function validateRule(d){
+    var errs = {};
+    if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(d.month || "")) errs.month = "YYYY-MM";
+    if (!Array.isArray(d.audience) || !d.audience.length) errs.audience = "pick at least one";
+    if (["physical_gift","points","discount_pct","discount_fixed","free_product"].indexOf(d.reward_type) < 0) errs.reward_type = "pick a type";
+    if ((d.reward_type === "physical_gift" || d.reward_type === "free_product") && !d.gift_sku) errs.gift_sku = "required";
+    ["min_net_spend","budget","unit_cost"].forEach(function(f){ try { d[f] = moneyOrNull(d[f], f); } catch(e){ errs[f] = e.message; } });
+    if (d.quantity !== null && d.quantity !== undefined && !(Number.isInteger(d.quantity) && d.quantity >= 1)) errs.quantity = "whole number >= 1";
+    if (d.valid_from && d.valid_to && d.valid_to < d.valid_from) errs.valid_to = "ends before it starts";
+    d.cost_status = d.cost_status || (d.unit_cost ? "draft" : "unknown");
+    if (!d.unit_cost && d.cost_status !== "unknown") errs.cost_status = "unknown when no cost is entered";
+    if (Object.keys(errs).length) throw E("invalid_rule", Object.keys(errs).map(function(k){ return k + ": " + errs[k]; }).join("; "), 422, errs);
+    return d;
+  }
+  function rule(id){ var r = st.rules.filter(function(x){ return x.rule_id === id; })[0]; if (!r) throw E("not_found", "unknown rule", 404); return r; }
+  function cardView(c){ return {serial:("00" + c.n).slice(-3) + "/100", n:c.n, code:"DEMO-••••-••••-" + c.last4, synthetic:true, state:c.state, version:c.version,
+    order_ref: st.role === "owner" ? c.order_ref : (c.order_ref ? "…" + c.order_ref.slice(-4) : null), customer_ref: st.role === "owner" ? c.customer_ref : (c.customer_ref ? "…" + c.customer_ref.slice(-4) : null)}; }
+  function card(n){ var c = st.cards[n - 1]; if (!c) throw E("not_found", "unknown serial", 404); return c; }
+  function guard(action, target, fn){ try { var out = fn(); save(); return out; } catch(e){ if (e.status !== 403) audit(action, target, false, {reason:e.code}); save(); throw e; } }
+  var routes = {
+    "GET /api/whoami": function(){ return {staff_id:who()[0], role:st.role, shop:"ardora-dev.myshopify.com", can:Object.keys(CAN).filter(function(k){ return CAN[k].indexOf(st.role) >= 0; })}; },
+    "GET /api/products": function(){ return st.products.map(function(p){ return JSON.parse(JSON.stringify(p)); }); },
+    "GET /api/rules": function(){ return st.rules.map(ruleView); },
+    "GET /api/cards": function(){ var counts = {}; ["ready","reserved","awaiting_shipment","shipped","activated","lost_cancelled","in_review"].forEach(function(s){ counts[s] = 0; }); st.cards.forEach(function(c){ counts[c.state]++; }); return {cards:st.cards.map(cardView), counts:counts, capacity:100, synthetic_only:true}; },
+    "GET /api/audit": function(){ return st.audit.slice(0, 300); },
+    "GET /api/members": function(){ return DATA.members; },
+    "GET /api/launch": function(){ return DATA.launch; }, "GET /api/media": function(){ return DATA.media; }, "GET /api/seo": function(){ return DATA.seo; },
+    "GET /api/snapshot": function(){ need("export","export.snapshot",null); var s = {format:"ardora-ops-snapshot/1", shop:"ardora-dev.myshopify.com", environment:"browser-demo", created_at:now(), products:st.products, rules:st.rules.map(ruleView), cards:st.cards.map(function(c){ return {serial:("00"+c.n).slice(-3)+"/100", state:c.state, synthetic:true}; }), note:"No personal data. Costs and prices are drafts unless verified."}; audit("export.snapshot", null, true); save(); return s; },
+    "GET /api/report": function(){ need("export","export.report",null); audit("export.report", null, true); save(); return {html: buildReport(st.products, st.rules.map(ruleView))}; }
+  };
+  this.call = function(method, path, body){
+    return new Promise(function(resolve, reject){
+      try {
+        var u = path.split("?")[0], q = {}; (path.split("?")[1] || "").split("&").forEach(function(kv){ var a = kv.split("="); if (a[0]) q[a[0]] = decodeURIComponent(a[1] || ""); });
+        body = body || {};
+        if (routes[method + " " + u]) return resolve(routes[method + " " + u]());
+        if (u === "/api/history"){ return resolve(st.history.filter(function(h){ return h.entity === q.entity && h.key === q.key; }).sort(function(a,b){ return a.version - b.version; })); }
+        if (method !== "POST") throw E("not_found", "unknown endpoint", 404);
+        var m;
+        if ((m = u.match(/^\/api\/products\/([A-Z0-9]+)(\/rollback)?$/))){
+          var sku = m[1];
+          if (m[2]) return resolve(guard("product.rollback", sku, function(){ need("rollback","product.rollback",sku); var p = product(sku); if (p.version !== body.expected_version) throw E("stale","product changed meanwhile; reload",409);
+            var h = st.history.filter(function(x){ return x.entity === "product" && x.key === sku && x.version === body.to_version; })[0]; if (!h || body.to_version >= p.version) throw E("not_found","no such earlier version",404);
+            var old = strip(p), ch = diff(old, h.data); Object.assign(p, h.data, {version:p.version + 1, updated_by:who()[0], updated_at:now()});
+            st.history.push({entity:"product", key:sku, version:p.version, state:null, data:strip(p), actor:who()[0], at:now(), reason:"rollback to v" + body.to_version}); audit("product.rollback", sku, true, {to:body.to_version, changes:ch}); return {version:p.version, changes:ch}; }));
+          return resolve(guard("product.update", sku, function(){
+            need("edit","product.update",sku); var ch = body.changes || {};
+            if ("source_sku" in ch || "sku" in ch) throw E("immutable_source_sku", "the Selfnamed source SKU and the SKU can't be changed", 403);
+            var p = product(sku); if (p.version !== body.expected_version) throw E("stale", "product is at version " + p.version + ", you edited " + body.expected_version, 409);
+            var old = strip(p), merged = Object.assign({}, old, ch);
+            if ("unit_cost" in ch && (ch.unit_cost === null || ch.unit_cost === "") && !("cost_status" in ch)) merged.cost_status = "unknown";
+            if ("unit_cost" in ch && !("cost_status" in ch) && old.cost_status === "verified" && ch.unit_cost) merged.cost_status = "draft";
+            var d = validate(merged), changes = diff(old, d); if (!changes.length) return {version:p.version, changes:[]};
+            Object.assign(p, d, {version:p.version + 1, updated_by:who()[0], updated_at:now()});
+            st.history.push({entity:"product", key:sku, version:p.version, state:null, data:strip(p), actor:who()[0], at:now(), reason:body.reason || "edit"});
+            audit("product.update", sku, true, {changes:changes, version:p.version}); return {version:p.version, changes:changes}; }));
+        }
+        if ((m = u.match(/^\/api\/rules\/([a-z0-9-]+)(?:\/(submit|approve_demo|reject|activate|rollback|reserve_sim))?$/))){
+          var rid = m[1], act = m[2];
+          if (!act) return resolve(guard("rule.save", rid, function(){ need("edit","rule.save",rid); var d = validateRule(Object.assign({}, body.data)); var ex = st.rules.filter(function(x){ return x.rule_id === rid; })[0];
+            if (!ex){ st.rules.push({rule_id:rid, version:1, state:"draft", data:d, updated_by:who()[0], decided_by:null}); st.history.push({entity:"rule", key:rid, version:1, state:"draft", data:d, actor:who()[0], at:now(), reason:"create"}); audit("rule.save", rid, true, {version:1, created:true}); return {version:1, state:"draft", changes:diff({}, d)}; }
+            if (ex.version !== body.expected_version) throw E("stale","rule is at version " + ex.version, 409);
+            var ch = diff(ex.data, d), from = ex.state; ex.version++; ex.state = "draft"; ex.data = d; ex.updated_by = who()[0]; ex.decided_by = null;
+            st.history.push({entity:"rule", key:rid, version:ex.version, state:"draft", data:d, actor:who()[0], at:now(), reason: from === "draft" ? "edit" : "new draft after " + from}); audit("rule.save", rid, true, {version:ex.version, from_state:from, changes:ch}); return {version:ex.version, state:"draft", changes:ch}; }));
+          if (act === "activate"){ audit("rule.activate", rid, false, {reason:"activation_disabled"}); save(); throw E("activation_disabled", "real activation is disabled: owner decisions and a real Shopify integration are required", 423); }
+          if (act === "rollback") return resolve(guard("rule.rollback", rid, function(){ need("rollback","rule.rollback",rid); var h = st.history.filter(function(x){ return x.entity === "rule" && x.key === rid && x.version === body.to_version; })[0]; if (!h) throw E("not_found","no such version",404);
+            var ex = rule(rid); if (ex.version !== body.expected_version) throw E("stale","rule changed",409); ex.version++; ex.state = "draft"; ex.data = JSON.parse(JSON.stringify(h.data)); st.history.push({entity:"rule", key:rid, version:ex.version, state:"draft", data:ex.data, actor:who()[0], at:now(), reason:"rollback to v" + body.to_version}); audit("rule.rollback", rid, true, {to:body.to_version}); return {version:ex.version, state:"draft"}; }));
+          if (act === "reserve_sim") return resolve(guard("rule.reserve_sim", rid, function(){ need("cards","rule.reserve_sim",rid); var r = rule(rid); if (r.state !== "approved_demo") throw E("not_approved","only approved demo rules can be simulated",422);
+            var u2 = st.usage[rid] || {qty:0, cents:0}, unit = r.data.unit_cost ? Number(P.money(r.data.unit_cost)) : 0, qty = body.qty || 1;
+            if ((r.data.quantity && u2.qty + qty > r.data.quantity) || (r.data.budget && u2.cents + unit * qty > Number(P.money(r.data.budget)))) throw E("exhausted","stock or budget would be exceeded",409);
+            u2.qty += qty; u2.cents += unit * qty; st.usage[rid] = u2; audit("rule.reserve_sim", rid, true, {qty:qty}); return {used_qty:u2.qty, used_usd:P.fmt(BigInt(u2.cents))}; }));
+          var spec = {submit:["edit",["draft"],"pending","rule.submit"], approve_demo:["approve",["pending"],"approved_demo","rule.approve_demo"], reject:["approve",["pending"],"rejected","rule.reject"]}[act];
+          return resolve(guard(spec[3], rid, function(){ need(spec[0], spec[3], rid); var r = rule(rid); if (r.version !== body.expected_version) throw E("stale","rule is at version " + r.version, 409);
+            if (spec[1].indexOf(r.state) < 0) throw E("invalid_state","rule is " + r.state, 422);
+            if (act === "approve_demo"){ var dp = decisions(r.data); if (dp.length) throw E("decisions_pending", dp.join("; "), 422); }
+            r.state = spec[2]; if (spec[0] === "approve") r.decided_by = who()[0];
+            st.history.forEach(function(h){ if (h.entity === "rule" && h.key === rid && h.version === r.version) h.state = spec[2]; });
+            audit(spec[3], rid, true, {version:r.version, state:spec[2]}); return {version:r.version, state:spec[2]}; }));
+        }
+        if (u === "/api/cards/reserve") return resolve(guard("cards.reserve", body.order_ref, function(){ need("cards","cards.reserve",body.order_ref);
+          if (!/^[A-Za-z0-9_-]{3,40}$/.test(body.order_ref || "") || !/^[A-Za-z0-9_-]{3,40}$/.test(body.customer_ref || "")) throw E("invalid_value","order and customer refs: letters, digits, - and _",422);
+          if (body.phone_verified !== true) throw E("phone_not_verified","a verified phone (mock flag here) is required",422);
+          var act2 = st.cards.filter(function(c){ return c.state !== "lost_cancelled"; });
+          if (act2.some(function(c){ return c.customer_ref === body.customer_ref; })) throw E("one_card_rule","this customer already holds a card",409);
+          if (act2.some(function(c){ return c.order_ref === body.order_ref; })) throw E("order_has_card","this order already has a card",409);
+          var c = st.cards.filter(function(x){ return x.state === "ready"; })[0]; if (!c) throw E("pool_full","no ready card left (100 cap)",409);
+          c.state = "reserved"; c.order_ref = body.order_ref; c.customer_ref = body.customer_ref; c.version++; audit("cards.reserve", ("00"+c.n).slice(-3), true, {order:body.order_ref}); return cardView(c); }));
+        if ((m = u.match(/^\/api\/cards\/(\d+)\/(advance|release|flag|activate_sim)$/))){
+          var n = +m[1], a = m[2];
+          return resolve(guard("cards." + a, String(n), function(){
+            var c = card(n);
+            if (a === "advance"){ need("cards","cards.advance",n); if (c.version !== body.expected_version) throw E("stale","card changed meanwhile",409); var nx = {reserved:"awaiting_shipment", awaiting_shipment:"shipped"}[c.state]; if (!nx) throw E("invalid_state","can't advance from " + c.state,422); audit("cards.advance", n, true, {from:c.state, to:nx}); c.state = nx; c.version++; return cardView(c); }
+            if (a === "release"){ need("cards_owner","cards.release",n); if (!body.reason || body.reason.length < 5) throw E("reason_required","write why the card is released",422); if (c.version !== body.expected_version) throw E("stale","card changed meanwhile",409); if (["reserved","awaiting_shipment"].indexOf(c.state) < 0) throw E("invalid_state","can't release a " + c.state + " card",422); c.state = "ready"; c.order_ref = c.customer_ref = null; c.version++; audit("cards.release", n, true, {reason:body.reason}); return cardView(c); }
+            if (a === "flag"){ need("cards_owner","cards.flag",n); if (c.version !== body.expected_version) throw E("stale","card changed meanwhile",409);
+              if (body.to === "resolve"){ if (c.state !== "in_review" || !c.prev) throw E("invalid_state","card is not in review",422); c.state = c.prev; c.prev = null; }
+              else { if (body.to === "lost_cancelled" && ["lost_cancelled","ready","activated"].indexOf(c.state) >= 0) throw E("invalid_state","can't cancel a " + c.state + " card here",422); if (body.to === "in_review" && c.state === "in_review") throw E("invalid_state","already in review",422); c.prev = c.state; c.state = body.to; }
+              c.version++; audit("cards.flag", n, true, {to:c.state, reason:body.reason}); var o = cardView(c); if (c.state === "lost_cancelled") o.replacement = "rule_pending_owner_decision (D04)"; return o; }
+            need("cards","cards.activate_sim",n); if (c.state !== "shipped") throw E("invalid_state","card is " + c.state,422);
+            if (c.customer_ref !== body.customer_ref){ c.prev = c.state; c.state = "in_review"; c.version++; audit("cards.activate_sim", n, false, {reason:"wrong_customer"}); return {result:"in_review", reason:"wrong_customer"}; }
+            if ((body.code || "").slice(-4) !== c.last4){ audit("cards.activate_sim", n, false, {reason:"bad_code"}); return {result:"refused", reason:"bad_code"}; }
+            c.state = "activated"; c.version++; audit("cards.activate_sim", n, true); return {result:"activated"}; }));
+        }
+        if (u === "/api/import/dry_run") return resolve(guard("import.dry_run", null, function(){ need("edit","import.dry_run",null); var plan = dryRun(body.csv || ""); st.imports[plan.plan_id] = {plan:plan, state:"dry_run", at:now()}; audit("import.dry_run", plan.plan_id, true, {valid:plan.valid.length, invalid:plan.invalid.length}); return plan; }));
+        if (u === "/api/import/apply") return resolve(guard("import.apply", body.plan_id, function(){ need("import_apply","import.apply",body.plan_id); var im = st.imports[body.plan_id]; if (!im) throw E("not_found","run a dry run first",404); if (im.state !== "dry_run") throw E("already_applied","this import was already applied",409); if (im.plan.plan_hash !== body.plan_hash) throw E("plan_changed","plan does not match the dry run you reviewed",409);
+          var n2 = 0; im.plan.valid.forEach(function(v){ if (!v.diff.length) return; var p = product(v.sku); if (p.version !== v.base_version) throw E("stale", v.sku + " changed after the dry run; run it again", 409); });
+          im.plan.valid.forEach(function(v){ if (!v.diff.length) return; var p = product(v.sku); Object.assign(p, v.data, {version:p.version + 1, updated_by:who()[0], updated_at:now()}); st.history.push({entity:"product", key:v.sku, version:p.version, state:null, data:strip(p), actor:who()[0], at:now(), reason:"csv import"}); n2++; });
+          im.state = "applied"; audit("import.apply", body.plan_id, true, {applied:n2}); return {applied:n2, skipped_invalid:im.plan.invalid.length}; }));
+        if (u === "/api/profit/calculate") return resolve(P.calculate(body.input));
+        throw E("not_found", "unknown endpoint", 404);
+      } catch(e){ reject(e); }
+    });
+  };
+  function parseCSV(text){ var rows = [], lines = text.replace(/\r/g, "").split("\n").filter(function(l){ return l.trim(); }); lines.forEach(function(l){ rows.push(l.split(",").map(function(c){ return c.trim(); })); }); return rows; }
+  function dryRun(text){
+    var rows = parseCSV(text); if (!rows.length) throw E("invalid_csv","empty file",422);
+    var head = rows[0], allowed = ["sku","unit_cost","currency","unit","cost_status","cost_source","cost_date","packaging","shipping"];
+    var miss = ["sku","unit_cost","currency","unit"].filter(function(c){ return head.indexOf(c) < 0; }), extra = head.filter(function(c){ return allowed.indexOf(c) < 0; });
+    if (miss.length || extra.length) throw E("invalid_csv","missing columns [" + miss + "], unknown columns [" + extra + "]",422);
+    var valid = [], invalid = [], seen = {};
+    rows.slice(1).forEach(function(r, i){
+      var row = {}; head.forEach(function(h, j){ row[h] = r[j] || ""; }); var errs = [], line = i + 2, cur = st.products.filter(function(p){ return p.sku === row.sku; })[0];
+      if (seen[row.sku]) errs.push("duplicate SKU in file"); seen[row.sku] = 1;
+      if (!cur) errs.push("unknown SKU (import never creates products)");
+      if (row.currency !== "USD") errs.push("currency must be USD (convert first and note the rate in cost_source)");
+      if (["each","unit"].indexOf(row.unit) < 0) errs.push("unit must be 'each' (per single item)");
+      var ch = {};
+      ["unit_cost","packaging","shipping"].forEach(function(f){ if (row[f]){ try { ch[f] = P.fmt(P.money(row[f], f)); } catch(e){ errs.push(e.message); } } });
+      if (!("unit_cost" in ch)) errs.push("unit_cost is empty (a missing cost is not imported as 0)");
+      ["cost_status","cost_source","cost_date"].forEach(function(f){ if (row[f]) ch[f] = row[f]; });
+      if (!errs.length){ var merged = Object.assign(strip(cur), ch); if (!ch.cost_status && merged.cost_status === "verified") merged.cost_status = "draft";
+        try { var d = validate(merged); valid.push({line:line, sku:row.sku, base_version:cur.version, data:d, diff:diff(strip(cur), d)}); } catch(e){ errs.push(e.message); } }
+      if (errs.length) invalid.push({line:line, sku:row.sku, errors:errs});
+    });
+    var id = Math.random().toString(16).slice(2, 10);
+    return {plan_id:id, plan_hash:"demo-" + id + "-" + valid.length + "-" + invalid.length, valid:valid, invalid:invalid, applies:valid.filter(function(v){ return v.diff.length; }).length};
+  }
+  this.setRole = function(r){ st.role = r; save(); };
+  this.reset = function(){ st = fresh(); save(); };
+  this.role = function(){ return st.role; };
+}
+
+function buildReport(products, rules){
+  var rows = products.map(function(p){ var c = "N/A", m = "N/A"; try { var r = P.calculate({payment_pct:"2.9", payment_fixed:"0.30", shipping_cost_per_shipment:"10.15", lines:[{sku:p.sku, qty:1, price:p.price_draft || "0", unit_cost:p.unit_cost, cost_status:p.cost_status}]}); c = r.usd.contribution || "N/A"; m = r.margin_pct || "N/A"; } catch(e){ c = "invalid"; }
+    return "<tr><td>" + esc(p.sku) + "</td><td>" + esc(p.name_ref) + "</td><td>" + esc(p.unit_cost || "unknown") + "</td><td>" + esc(p.cost_status) + "</td><td>" + esc(p.price_draft || "-") + "</td><td>" + esc(c) + "</td><td>" + esc(m) + "</td></tr>"; }).join("");
+  var rr = rules.map(function(r){ return "<tr><td>" + esc(r.rule_id) + "</td><td>" + esc(r.data.month) + "</td><td>" + esc(r.state) + "</td><td>" + esc(r.decisions_pending.join(", ") || "-") + "</td></tr>"; }).join("");
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Ardora operations report</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px}td,th{border:1px solid #d5ccbf;padding:4px 6px;text-align:left}table{border-collapse:collapse;width:100%}</style></head><body><h1>Ardora operations report</h1><p>Browser demo · ' + new Date().toISOString().slice(0,16).replace("T"," ") + ' UTC. Draft numbers: not invoices, not approved prices, no rule is live.</p><h2>Catalog</h2><table><tr><th>SKU</th><th>Supplier reference</th><th>Cost</th><th>Status</th><th>Draft price</th><th>Contribution</th><th>Margin %</th></tr>' + rows + '</table><h2>Reward rules</h2><table><tr><th>Rule</th><th>Month</th><th>State</th><th>Owner decisions pending</th></tr>' + rr + '</table></body></html>';
+}
+
+/* ------------------------------------------------------------ app state */
+var api, ME = null, CURRENT = "overview";
+function call(m, p, b){ return api.call(m, p, b); }
+function download(name, text, type){ var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type:type || "application/json"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function can(p){ return ME && ME.can.indexOf(p) >= 0; }
+function statusPill(s){ var map = {verified:"ok", draft:"warn", unknown:"bad", meets_target:"ok", below_target:"warn", loss:"bad", breakeven:"warn", no_revenue:"bad", incomplete:"bad", approved_demo:"ok", pending:"warn", draft_rule:"", rejected:"bad", done:"ok", dev_test:"warn", decision_external:"warn", waiting:"", activated:"ok", in_review:"bad", lost_cancelled:"bad"}; return '<span class="pill ' + (map[s] || "") + '">' + esc(String(s).replace(/_/g, " ")) + "</span>"; }
+
+function renderNav(){
+  $("#nav").innerHTML = SECTIONS.map(function(s){ return '<li><button type="button" data-go="' + s[0] + '"' + (s[0] === CURRENT ? ' aria-current="page"' : "") + ">" + esc(s[1]) + "</button></li>"; }).join("");
+  $$("#nav button").forEach(function(b){ b.onclick = function(){ go(b.dataset.go); if (window.innerWidth < 900){ $("#side").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded","false"); } }; });
+}
+function go(id){ CURRENT = id; location.hash = id; renderNav(); $("#title").textContent = SECTIONS.filter(function(s){ return s[0] === id; })[0][1]; $("#topActions").innerHTML = ""; $("#view").innerHTML = '<p class="muted">Loading…</p>'; (VIEWS[id] || VIEWS.overview)().then(fixScroll).catch(function(e){ $("#view").innerHTML = '<p class="err" role="alert">' + esc(errMsg(e)) + "</p>"; }); $("#main").focus({preventScroll:true}); }
+function refresh(){ go(CURRENT); }
+function fixScroll(){ $$(".panel, #plOut, #lTable").forEach(function(el){ if (el.scrollWidth > el.clientWidth + 1){ el.tabIndex = 0; el.setAttribute("role", "region"); if (!el.getAttribute("aria-label")){ var h = el.querySelector("h2,h3"); el.setAttribute("aria-label", (h ? h.textContent : "Scrollable table") + " (scrolls sideways)"); } } }); }
+window.addEventListener("resize", function(){ clearTimeout(fixScroll.t); fixScroll.t = setTimeout(fixScroll, 150); });
+
+var VIEWS = {};
+VIEWS.overview = function(){
+  return Promise.all([call("GET","/api/products"), call("GET","/api/rules"), call("GET","/api/cards")]).then(function(r){
+    var prods = r[0], rules = r[1], cards = r[2];
+    var miss = prods.filter(function(p){ return !p.unit_cost; }).length, unv = prods.filter(function(p){ return p.cost_status !== "verified"; }).length;
+    var pend = rules.filter(function(x){ return x.state === "pending"; }).length;
+    var L = DATA.launch.counts || {};
+    $("#view").innerHTML = '<div class="cards">' +
+      kpi("Products (7 singles + 2 sets)", prods.length) + kpi("Costs not verified", unv) + kpi("Costs missing", miss) +
+      kpi("Rules waiting for approval", pend) + kpi("Founders cards ready", cards.counts.ready + " / 100") + kpi("Cards reserved or later", 100 - cards.counts.ready) + "</div>" +
+      '<div class="panel"><h2 style="margin-top:0">Where things stand</h2><ul>' +
+      "<li>Master list: " + (L.done || 0) + " done · " + (L.dev_test || 0) + " in development/test · " + (L.decision_external || 0) + " waiting for a decision · " + (L.waiting || 0) + " not started (work items, not a readiness %).</li>" +
+      "<li>Every rule's real activation is disabled. Demo approvals change nothing outside this panel.</li>" +
+      "<li>Sunday 20 Dec: enter real invoice costs in Catalog & Pricing or by CSV, then compare scenarios in Profit Lab.</li>" +
+      "<li>Monday 21 Dec: technical gates are listed in Launch Readiness.</li></ul></div>";
+  });
+};
+function kpi(k, v){ return '<div class="card"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + "</div></div>"; }
+
+/* ---------- Catalog & Pricing */
+VIEWS.catalog = function(){
+  return call("GET","/api/products").then(function(prods){
+    $("#topActions").innerHTML = '<button class="btn ghost small" id="snapBtn">Export JSON snapshot</button><button class="btn ghost small" id="repBtn">HTML report</button>';
+    $("#snapBtn").onclick = function(){ call("GET","/api/snapshot").then(function(s){ download("ardora-ops-snapshot.json", JSON.stringify(s, null, 1)); toast("Snapshot exported (no personal data)."); }).catch(function(e){ toast(errMsg(e), true); }); };
+    $("#repBtn").onclick = function(){ call("GET","/api/report").then(function(r){ download("ardora-ops-report.html", r.html, "text/html"); toast("Report downloaded."); }).catch(function(e){ toast(errMsg(e), true); }); };
+    var ed = can("edit");
+    var h = '<p class="def">Source SKU is locked (Selfnamed reference). Empty cost = unknown, never 0. "Verified" needs a source (invoice) and a date. A new number on a verified cost falls back to draft. Saving uses the version you loaded: if someone else saved first you get a conflict instead of overwriting.</p>' +
+      '<div class="panel"><table><thead><tr><th>SKU / source</th><th>Supplier reference</th><th class="num">Draft price</th><th class="num">Unit cost</th><th>Cost status</th><th>Source</th><th>Date</th><th class="num">Packaging</th><th class="num">Shipping</th><th class="num">Stock</th><th>Images</th><th>v</th><th></th></tr></thead><tbody>' +
+      prods.map(function(p){ var d = ed ? "" : " disabled";
+        return '<tr data-sku="' + esc(p.sku) + '" data-v="' + p.version + '"><td><b>' + esc(p.sku) + '</b><br><span class="muted" title="Selfnamed source SKU, locked">🔒 ' + esc(p.source_sku) + "</span> " + (p.kind === "set" ? '<span class="pill">set</span>' : "") + "</td><td>" + esc(p.name_ref) + "</td>" +
+          cell("price_draft", p.price_draft, d, "Draft price " + p.sku) + cell("unit_cost", p.unit_cost, d, "Unit cost " + p.sku) +
+          '<td><select data-f="cost_status" aria-label="Cost status ' + esc(p.sku) + '"' + d + ">" + ["verified","draft","unknown"].map(function(s){ return "<option" + (s === p.cost_status ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></td>" +
+          cell("cost_source", p.cost_source, d, "Cost source " + p.sku, "text") + cell("cost_date", p.cost_date, d, "Cost date " + p.sku, "text", "YYYY-MM-DD") +
+          cell("packaging", p.packaging, d, "Packaging " + p.sku) + cell("shipping", p.shipping, d, "Shipping " + p.sku) + cell("stock", p.stock === null ? "" : p.stock, d, "Stock " + p.sku) +
+          '<td><select data-f="image_status" aria-label="Image status ' + esc(p.sku) + '"' + d + ">" + ["missing","demo_mockup","shot_pending","approved"].map(function(s){ return "<option" + (s === p.image_status ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></td>" +
+          "<td>" + p.version + '</td><td class="row"><button class="btn small" data-save' + d + ">Save</button><button class=\"btn ghost small\" data-hist>History</button></td></tr>"; }).join("") +
+      "</tbody></table></div><div id=\"histBox\"></div>" +
+      '<div class="panel"><h2 style="margin-top:0">CSV cost import</h2><p class="muted">Columns: sku, unit_cost, currency (USD), unit (each) and optionally cost_status, cost_source, cost_date, packaging, shipping. A dry run shows the diff and the invalid rows; only the owner can apply it, and only the plan that was reviewed.</p>' +
+      '<label class="f"><span>CSV text</span><textarea id="csvIn">sku,unit_cost,currency,unit,cost_status,cost_source,cost_date\nS0102,15.95,USD,each,verified,Invoice INV-DEMO-1,2026-12-17\nA5848,15.80,USD,each,,,\nZZZ9,4.00,USD,each,,,</textarea></label>' +
+      '<p class="row"><button class="btn" id="dryBtn"' + (ed ? "" : " disabled") + '>Dry run</button><button class="btn gold" id="applyBtn" disabled>Apply reviewed plan</button><button class="btn ghost small" id="csvTpl">Download cost template</button></p><div id="dryOut"></div></div>';
+    $("#view").innerHTML = h;
+    $$("tr[data-sku] [data-save]").forEach(function(b){ b.onclick = function(){ saveRow(b.closest("tr"), prods); }; });
+    $$("tr[data-sku] [data-hist]").forEach(function(b){ b.onclick = function(){ showHistory(b.closest("tr").dataset.sku); }; });
+    var plan = null;
+    $("#dryBtn").onclick = function(){ call("POST","/api/import/dry_run",{csv:$("#csvIn").value}).then(function(p){ plan = p;
+      $("#dryOut").innerHTML = "<h3>Dry run: " + p.valid.length + " valid · " + p.invalid.length + " invalid · " + p.applies + " would change</h3>" +
+        (p.valid.length ? "<table><tr><th>Line</th><th>SKU</th><th>Change</th></tr>" + p.valid.map(function(v){ return "<tr><td>" + v.line + "</td><td>" + esc(v.sku) + "</td><td>" + (v.diff.map(function(d){ return esc(d.field) + ": " + esc(d.before) + " → <b>" + esc(d.after) + "</b>"; }).join("<br>") || '<span class="muted">no change</span>') + "</td></tr>"; }).join("") + "</table>" : "") +
+        (p.invalid.length ? '<h3 class="err">Invalid rows (not applied)</h3><table><tr><th>Line</th><th>SKU</th><th>Why</th></tr>' + p.invalid.map(function(v){ return "<tr><td>" + v.line + "</td><td>" + esc(v.sku) + '</td><td class="err">' + v.errors.map(esc).join("<br>") + "</td></tr>"; }).join("") + "</table>" : "");
+      $("#applyBtn").disabled = !can("import_apply") || !p.applies; toast("Dry run ready. Nothing changed yet."); }).catch(function(e){ toast(errMsg(e), true); }); };
+    $("#applyBtn").onclick = function(){ if (!plan) return; call("POST","/api/import/apply",{plan_id:plan.plan_id, plan_hash:plan.plan_hash}).then(function(r){ toast("Applied " + r.applied + " product(s); " + r.skipped_invalid + " invalid row(s) skipped."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); };
+    $("#csvTpl").onclick = function(){ download("ardora-cost-input-template.csv", "sku,unit_cost,currency,unit,cost_status,cost_source,cost_date,packaging,shipping\n" + prods.map(function(p){ return p.sku + ",,USD,each,,,,,"; }).join("\n") + "\n", "text/csv"); };
+  });
+};
+function cell(f, v, d, label, type, ph){ return '<td><input data-f="' + f + '" value="' + esc(v === null || v === undefined ? "" : v) + '" aria-label="' + esc(label) + '"' + (ph ? ' placeholder="' + ph + '"' : (type ? "" : ' placeholder="unknown" inputmode="decimal"')) + ' style="width:' + (type ? "120px" : "82px") + '"' + d + "></td>"; }
+function saveRow(tr, prods){
+  var sku = tr.dataset.sku, p = prods.filter(function(x){ return x.sku === sku; })[0], ch = {};
+  $$("[data-f]", tr).forEach(function(el){ var f = el.dataset.f, v = el.value.trim(); var cur = p[f] === null || p[f] === undefined ? "" : String(p[f]);
+    if (v !== cur){ ch[f] = f === "stock" ? (v === "" ? null : (/^\d+$/.test(v) ? parseInt(v, 10) : v)) : (v === "" ? null : v); } });
+  if (!Object.keys(ch).length) return toast("No changes in " + sku + ".");
+  call("POST","/api/products/" + sku, {changes:ch, expected_version:+tr.dataset.v, reason:"panel edit"}).then(function(r){ toast(sku + " saved as version " + r.version + ": " + r.changes.map(function(c){ return c.field + " " + (c.before === null ? "∅" : c.before) + "→" + (c.after === null ? "∅" : c.after); }).join(", ")); refresh(); })
+    .catch(function(e){ toast(sku + ": " + errMsg(e) + (e.code === "stale" ? " (reload to see the other change)" : ""), true); });
+}
+function showHistory(sku){
+  call("GET","/api/history?entity=product&key=" + encodeURIComponent(sku)).then(function(h){
+    var cur = h.length ? h[h.length - 1].version : 0;
+    $("#histBox").innerHTML = '<div class="panel"><h3 style="margin-top:0">History · ' + esc(sku) + "</h3><table><tr><th>v</th><th>By</th><th>Reason</th><th class=\"num\">Cost</th><th>Status</th><th class=\"num\">Price</th><th></th></tr>" +
+      h.slice().reverse().map(function(x){ return "<tr><td>" + x.version + "</td><td>" + esc(x.actor) + "</td><td>" + esc(x.reason) + '</td><td class="num">' + esc(x.data.unit_cost || "unknown") + "</td><td>" + esc(x.data.cost_status) + '</td><td class="num">' + esc(x.data.price_draft || "-") + "</td><td>" + (x.version < cur && can("rollback") ? '<button class="btn ghost small" data-rb="' + x.version + '">Roll back to v' + x.version + "</button>" : "") + "</td></tr>"; }).join("") + "</table></div>";
+    $$("#histBox [data-rb]").forEach(function(b){ b.onclick = function(){ call("POST","/api/products/" + sku + "/rollback",{to_version:+b.dataset.rb, expected_version:cur}).then(function(r){ toast(sku + " rolled back (new version " + r.version + ")."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; });
+    $("#histBox").scrollIntoView({block:"nearest"});
+  }).catch(function(e){ toast(errMsg(e), true); });
+}
+
+/* ---------- Profit Lab */
+var PL = {lines:null, s:{payment_pct:"2.9", payment_fixed:"0.30", shipping_charged:"0", shipping_cost_per_shipment:"10.15", shipments:1, tax_collected:"0", fee_on_tax:false,
+  inbound_share:"0", packaging:"0", duties:"0", card_cost:"0", points_per_dollar:0, point_value:"0", return_pct:"0", restock_pct:"0", chargeback_pct:"0", chargeback_fee:"0",
+  cac:"0", fixed_monthly:"0", monthly_orders:0, target_pct:"30", founders_threshold:"100.00", discount_mode:"stack", discount_cap_pct:"", od_kind:"none", od_value:"0",
+  g_material:"0", g_labor:"0", g_print:"0", g_failure:"0", g_ship:"0"}, catalog:[]};
+var PL_FIELDS = [["Payment fee %","payment_pct"],["Payment fixed fee $ (once per order)","payment_fixed"],["Shipping charged to customer $","shipping_charged"],["Shipping cost per parcel $","shipping_cost_per_shipment"],
+  ["Parcels (shipments)","shipments","int"],["Sales tax collected $ (not revenue)","tax_collected"],["Inbound / supplier freight share $","inbound_share"],["Packaging $","packaging"],["Customs / duties $","duties"],
+  ["Founders card landed cost $","card_cost"],["Points per $1","points_per_dollar","int"],["Point value reserve $ / point","point_value"],["Return rate %","return_pct"],["Restocked share of returns %","restock_pct"],
+  ["Chargeback rate %","chargeback_pct"],["Chargeback fee $","chargeback_fee"],["Acquisition cost (ads) $ / order","cac"],["Fixed monthly costs $","fixed_monthly"],["Orders per month (to spread fixed)","monthly_orders","int"],
+  ["Target contribution margin %","target_pct"],["Founders threshold $ (net product)","founders_threshold"]];
+function plInput(){
+  var s = PL.s, o = {lines:PL.lines.map(function(l){ return {sku:l.sku, qty:+l.qty, price:l.price, unit_cost:l.unit_cost === "" ? null : l.unit_cost, cost_status:l.unit_cost === "" ? "unknown" : (l.cost_status || "draft"), item_discount_pct:l.item_pct || "0", free:!!l.free, kind:l.kind}; })};
+  PL_FIELDS.forEach(function(f){ o[f[1]] = f[2] === "int" ? (/^\d+$/.test(String(s[f[1]])) ? parseInt(s[f[1]], 10) : s[f[1]]) : s[f[1]]; });
+  o.fee_on_tax = !!s.fee_on_tax; o.discount_mode = s.discount_mode; o.discount_cap_pct = s.discount_cap_pct === "" ? null : s.discount_cap_pct;
+  o.order_discount = s.od_kind === "none" ? null : {kind:s.od_kind, value:s.od_value};
+  var g = [s.g_material, s.g_labor, s.g_print, s.g_ship].some(function(v){ return v && +v !== 0; });
+  o.gift = g ? {material:s.g_material, labor:s.g_labor, print:s.g_print, failure_pct:s.g_failure, separate_shipping:s.g_ship} : null;
+  return o;
+}
+function catLine(sku, qty){ var p = PL.catalog.filter(function(x){ return x.sku === sku; })[0]; return {sku:sku, qty:qty || 1, price:p ? (p.price_draft || "") : "", unit_cost:p && p.unit_cost ? p.unit_cost : "", cost_status:p ? p.cost_status : "unknown", item_pct:"0", free:false, kind:p ? p.kind : "single"}; }
+VIEWS.profit = function(){
+  return call("GET","/api/products").then(function(prods){
+    PL.catalog = prods; if (!PL.lines) PL.lines = [catLine("S0102"), catLine("A5848"), catLine("A5857")];
+    $("#topActions").innerHTML = '<button class="btn ghost small" id="plExport">Export scenario report (CSV)</button><button class="btn ghost small" id="plJson">Save inputs (JSON)</button>';
+    var quick = [["Single","S0102"],["Two","S0102,A5848"],["$102 trio","S0102,A5848,A5857"],["Gift Box set","S0143"],["Duo set","S0012"]];
+    $("#view").innerHTML = '<p class="def">Example inputs from the previous price plan. Not invoices, not approved prices. Every number is editable; enter real invoices on Sunday. Contribution margin = contribution ÷ revenue (net product + shipping charged, tax excluded). The 30% target is a contribution margin, not a guaranteed net profit. The fixed payment fee is applied once per order.</p>' +
+      '<div class="split"><div><div class="panel"><h2 style="margin-top:0">Basket</h2><div class="row" style="margin-bottom:8px">' + quick.map(function(q){ return '<button class="btn ghost small" data-q="' + q[1] + '">' + q[0] + "</button>"; }).join("") +
+      '<button class="btn ghost small" data-th="99.99">$99.99</button><button class="btn ghost small" data-th="100.00">$100.00</button><button class="btn ghost small" data-th="100.01">$100.01</button></div>' +
+      '<table id="plLines"><thead><tr><th>SKU</th><th class="num">Qty</th><th class="num">Price $</th><th class="num">Unit cost $</th><th class="num">Item disc %</th><th>Free</th><th></th></tr></thead><tbody></tbody></table>' +
+      '<p class="row"><select id="plAdd" aria-label="Add product">' + prods.map(function(p){ return '<option value="' + esc(p.sku) + '">' + esc(p.sku + " · " + p.name_ref) + "</option>"; }).join("") + '</select><button class="btn small" id="plAddBtn">Add line</button></p>' +
+      '<h3>Discount</h3><div class="grid"><label class="f"><span>Order discount</span><select id="od_kind"><option value="none">none</option><option value="pct">percent</option><option value="fixed">fixed $</option></select></label>' +
+      '<label class="f"><span>Value</span><input id="od_value" inputmode="decimal"></label><label class="f"><span>Combine with item discounts</span><select id="discount_mode"><option value="stack">stack</option><option value="best">best one only</option></select></label>' +
+      '<label class="f"><span>Discount cap % (empty = none)</span><input id="discount_cap_pct" inputmode="decimal"></label></div>' +
+      '<h3>Costs and fees</h3><div class="grid">' + PL_FIELDS.map(function(f){ return '<label class="f"><span>' + esc(f[0]) + '</span><input id="' + f[1] + '" inputmode="decimal"></label>'; }).join("") +
+      '<label class="chk"><input type="checkbox" id="fee_on_tax"> Processor charges fee on tax</label></div>' +
+      '<h3>Own-inventory gift (example)</h3><div class="grid"><label class="f"><span>Material $</span><input id="g_material" inputmode="decimal"></label><label class="f"><span>Labour $</span><input id="g_labor" inputmode="decimal"></label><label class="f"><span>Production time cost $</span><input id="g_print" inputmode="decimal"></label><label class="f"><span>Failure rate %</span><input id="g_failure" inputmode="decimal"></label><label class="f"><span>Separate gift shipping $</span><input id="g_ship" inputmode="decimal"></label></div></div></div>' +
+      '<div><div class="panel" id="plOut"></div></div></div>' +
+      '<div class="panel"><h2 style="margin-top:0">Scenario book (uses the costs above and the catalog)</h2><div id="plBook"></div></div>' +
+      '<div class="panel"><h2 style="margin-top:0">Monthly view and gift levels (examples, not thresholds)</h2><div id="plMonth"></div></div>';
+    Object.keys(PL.s).forEach(function(k){ var el = document.getElementById(k); if (!el) return; if (el.type === "checkbox") el.checked = !!PL.s[k]; else el.value = PL.s[k];
+      el.addEventListener("input", function(){ PL.s[k] = el.type === "checkbox" ? el.checked : el.value; plRun(); }); el.addEventListener("change", function(){ PL.s[k] = el.type === "checkbox" ? el.checked : el.value; plRun(); }); });
+    $$("[data-q]").forEach(function(b){ b.onclick = function(){ PL.lines = b.dataset.q.split(",").map(function(s){ return catLine(s); }); plLines(); plRun(); }; });
+    $$("[data-th]").forEach(function(b){ b.onclick = function(){ PL.lines = [{sku:"BASKET", qty:1, price:b.dataset.th, unit_cost:"65.70", cost_status:"draft", item_pct:"0", free:false, kind:"single"}]; plLines(); plRun(); }; });
+    $("#plAddBtn").onclick = function(){ if (PL.lines.length >= 12) return toast("Up to 12 lines.", true); PL.lines.push(catLine($("#plAdd").value)); plLines(); plRun(); };
+    $("#plExport").onclick = plExport; $("#plJson").onclick = function(){ download("ardora-profit-inputs.json", JSON.stringify(plInput(), null, 1)); };
+    plLines(); plRun();
+  });
+};
+function plLines(){
+  $("#plLines tbody").innerHTML = PL.lines.map(function(l, i){ return '<tr data-i="' + i + '"><td>' + esc(l.sku) + (l.kind === "set" ? ' <span class="pill">set</span>' : "") + '</td><td class="num"><input data-k="qty" value="' + esc(l.qty) + '" aria-label="Quantity ' + esc(l.sku) + '" style="width:56px" inputmode="numeric"></td>' +
+    '<td class="num"><input data-k="price" value="' + esc(l.price) + '" aria-label="Price ' + esc(l.sku) + '" style="width:80px" inputmode="decimal"></td><td class="num"><input data-k="unit_cost" value="' + esc(l.unit_cost) + '" placeholder="unknown" aria-label="Unit cost ' + esc(l.sku) + '" style="width:80px" inputmode="decimal"></td>' +
+    '<td class="num"><input data-k="item_pct" value="' + esc(l.item_pct) + '" aria-label="Item discount ' + esc(l.sku) + '" style="width:60px" inputmode="decimal"></td><td><input type="checkbox" data-k="free"' + (l.free ? " checked" : "") + ' aria-label="Free item ' + esc(l.sku) + '"></td><td><button class="btn ghost small" data-del aria-label="Remove ' + esc(l.sku) + '">✕</button></td></tr>'; }).join("");
+  $$("#plLines tbody tr").forEach(function(tr){ var l = PL.lines[+tr.dataset.i];
+    $$("input", tr).forEach(function(el){ el.addEventListener("input", function(){ var k = el.dataset.k; l[k] = el.type === "checkbox" ? el.checked : (k === "qty" ? (/^\d+$/.test(el.value) ? parseInt(el.value, 10) : el.value) : el.value.trim()); plRun(); }); });
+    $("[data-del]", tr).onclick = function(){ if (PL.lines.length > 1){ PL.lines.splice(+tr.dataset.i, 1); plLines(); plRun(); } }; });
+}
+function plRun(){
+  var out = $("#plOut"); if (!out) return;
+  var r; try { r = P.calculate(plInput()); } catch(e){ out.innerHTML = '<h2 style="margin-top:0">Result</h2><p class="err" role="alert">Input refused: ' + esc(e.message) + "</p>"; return; }
+  var u = r.usd, v = u.variable_costs;
+  var lines = [["Gross product (list price)", u.gross_product], ["Discounts", u.discount, "−"], ["Net product revenue", u.net_product_revenue], ["Shipping charged (revenue)", u.shipping_revenue], ["Revenue (tax excluded)", u.revenue], ["Sales tax collected (pass-through)", u.tax_collected_pass_through]];
+  var h = '<h2 style="margin-top:0">Result ' + statusPill(r.status) + "</h2>";
+  if (r.status === "incomplete") h += '<p class="err" role="alert">Missing cost for ' + esc(r.missing_costs.join(", ")) + ". Contribution is not calculated: a missing cost is never treated as $0.</p>";
+  h += '<table><tbody>' + lines.map(function(x){ return "<tr><td>" + esc(x[0]) + '</td><td class="num">' + (x[2] || "") + "$" + esc(x[1]) + "</td></tr>"; }).join("");
+  if (v){ h += '<tr><th colspan="2">Variable costs</th></tr>' + [["Product cost", v.product_cost], ["Payment fee (" + r.shipments + " order, fee once)", v.payment_fee], ["Shipping cost (" + r.shipments + " parcel" + (r.shipments === 1 ? "" : "s") + ")", v.shipping_cost], ["Inbound freight share", v.inbound_share], ["Packaging", v.packaging], ["Duties", v.duties], ["Founders card", v.card_cost], ["Gift (incl. failures)", v.gift_cost], ["Points reserve (" + r.points_earned + " pts)", v.points_reserve], ["Expected returns", v.expected_returns], ["Expected chargebacks", v.expected_chargebacks], ["Acquisition", v.cac]].map(function(x){ return "<tr><td>" + esc(x[0]) + '</td><td class="num">−$' + esc(x[1]) + "</td></tr>"; }).join("");
+    h += '<tr><th>Contribution</th><th class="num">$' + esc(u.contribution) + '</th></tr><tr><td>Contribution margin</td><td class="num"><b>' + esc(r.margin_pct === null ? "N/A" : r.margin_pct + "%") + "</b></td></tr>" +
+      '<tr><td>Gross product contribution (net product − product cost)</td><td class="num">$' + esc(u.gross_contribution) + '</td></tr><tr><td>Fixed cost per order</td><td class="num">−$' + esc(u.fixed_allocation) + '</td></tr><tr><td>Operating estimate (entered costs only)</td><td class="num">$' + esc(u.operating_estimate) + "</td></tr>" +
+      '<tr><td>Contribution needed for ' + esc(r.target_pct) + '% target</td><td class="num">$' + esc(u.target_contribution || "N/A") + '</td></tr><tr><td><b>Max gift budget at target</b></td><td class="num"><b>$' + esc(u.max_gift_budget) + "</b></td></tr>"; }
+  h += "</tbody></table><p class=\"muted\">Founders threshold: " + (r.founders_threshold_met ? '<span class="okc">met</span>' : "not met") + " (net product after discounts, tax and shipping excluded; final rule is your decision). " + (r.unverified_costs.length ? "Unverified costs: " + esc(r.unverified_costs.join(", ")) + "." : "") + (r.notes.length ? " Notes: " + esc(r.notes.join(", ")) : "") + "</p>";
+  out.innerHTML = h; plBook();
+}
+function plBase(){ var i = plInput(); delete i.lines; i.order_discount = null; i.gift = null; return i; }
+function plOrder(skus, extra, costPct, costDisc){
+  var counts = {}; skus.forEach(function(s){ counts[s] = (counts[s] || 0) + 1; });
+  return Object.assign(plBase(), extra || {}, {lines:Object.keys(counts).map(function(s){ var l = catLine(s, counts[s]); var c = l.unit_cost;
+    if (c){ var cc = P.money(c); cc = P.divRound(cc * BigInt(Math.round((costPct || 100) * 1000)), 100000n); cc = cc - P.divRound(cc * BigInt(Math.round((costDisc || 0) * 1000)), 100000n); c = P.fmt(cc); }
+    return {sku:s, qty:counts[s], price:l.price || "0", unit_cost:c || null, cost_status:c ? l.cost_status : "unknown", kind:l.kind}; })});
+}
+var BOOK_ROWS = [];
+function plBook(){
+  var trio = ["S0102","A5848","A5857"], rows = [];
+  function add(g, n, o){ try { var r = P.calculate(o); rows.push([g, n, r.status, r.usd.revenue, r.usd.contribution, r.margin_pct, r.usd.max_gift_budget, r.founders_threshold_met ? "yes" : "no", r.missing_costs.join(" ")]); } catch(e){ rows.push([g, n, "refused", "", "", "", "", "", e.message]); } }
+  add("1", "Single (Facial Wash)", plOrder(["S0102"])); add("1", "Two products", plOrder(["S0102","A5848"])); add("1", "Three products ($102 trio)", plOrder(trio));
+  add("1", "Set: Gift Box", plOrder(["S0143"])); add("1", "Set: Routine Duo", plOrder(["S0012"]));
+  ["99.99","100.00","100.01"].forEach(function(v){ add("2", "Founders threshold, basket $" + v, Object.assign(plBase(), {lines:[{sku:"BASKET", qty:1, price:v, unit_cost:"65.70"}]})); });
+  ["5","10","15"].forEach(function(d){ add("3", d + "% off trio", plOrder(trio, {order_discount:{kind:"pct", value:d}})); });
+  ["5","10"].forEach(function(d){ add("3", "$" + d + " off trio", plOrder(trio, {order_discount:{kind:"fixed", value:d}})); });
+  add("3", "Free shipping on trio", plOrder(trio, {shipping_charged:"0"}));
+  add("3", "Free product with trio (Eye Cream)", Object.assign(plOrder(trio), {lines:plOrder(trio).lines.concat([{sku:"A5817", qty:1, price:catLine("A5817").price || "0", unit_cost:catLine("A5817").unit_cost || null, free:true}])}));
+  add("3", "Own-inventory gift ($6 example)", plOrder(trio, {gift:{material:"4.00", labor:"1.50", print:"0.50"}}));
+  add("4", "Separate gift parcel (2 shipments)", plOrder(trio, {shipments:2})); add("4", "Local single parcel (+$2 inbound share)", plOrder(trio, {shipments:1, inbound_share:"2.00"}));
+  add("5", "Base cost, no Pro plan", plOrder(trio)); add("5", "Pro example: −15% product cost, $34/mo ÷ 100", plOrder(trio, {fixed_monthly:"34.00", monthly_orders:100}, 100, 15));
+  add("5", "Cost +10%", plOrder(trio, null, 110)); add("5", "Cost +20%", plOrder(trio, null, 120));
+  BOOK_ROWS = rows;
+  $("#plBook").innerHTML = '<table><thead><tr><th>#</th><th>Scenario</th><th>Status</th><th class="num">Revenue</th><th class="num">Contribution</th><th class="num">Margin %</th><th class="num">Max gift</th><th>Founders</th><th>Missing</th></tr></thead><tbody>' +
+    rows.map(function(r){ return "<tr><td>" + r[0] + "</td><td>" + esc(r[1]) + "</td><td>" + statusPill(r[2]) + '</td><td class="num">' + esc(r[3]) + '</td><td class="num">' + esc(r[4] === null ? "N/A" : r[4]) + '</td><td class="num">' + esc(r[5] === null ? "N/A" : r[5]) + '</td><td class="num">' + esc(r[6] === null ? "N/A" : r[6]) + "</td><td>" + r[7] + '</td><td class="err">' + esc(r[8]) + "</td></tr>"; }).join("") + "</tbody></table>";
+  var tiers = [{name:"Level 1 (example)", min_net:"100.00", cost:"4.00"}, {name:"Level 2 (example)", min_net:"200.00", cost:"7.00"}, {name:"Level 3 (example)", min_net:"300.00", cost:"11.00"}];
+  var mh = '<table><thead><tr><th>Orders / month</th><th class="num">Revenue</th><th class="num">Contribution</th><th class="num">After fixed</th><th>Founders cards used (cap 100)</th><th>Gift exposure (worst level)</th><th>Levels reached by the trio</th></tr></thead><tbody>';
+  [10,50,100,250].forEach(function(n){ try { var m = P.monthly(plOrder(trio), n, 0, 100, tiers); mh += "<tr><td>" + n + '</td><td class="num">' + esc(m.revenue_total || "N/A") + '</td><td class="num">' + esc(m.contribution_total === null ? "N/A" : m.contribution_total) + '</td><td class="num">' + esc(m.operating_total || "N/A") + "</td><td>" + m.founders_cards_used + " (left " + m.founders_left + ")</td><td>$" + esc(m.max_gift_exposure || "N/A") + "</td><td>" + esc((m.gift_tiers || []).filter(function(t){ return t.qualifies; }).map(function(t){ return t.name + " → " + t.margin_after_gift_pct + "%"; }).join("; ") || "none") + "</td></tr>"; } catch(e){ mh += "<tr><td>" + n + '</td><td colspan="6" class="err">' + esc(e.message) + "</td></tr>"; } });
+  $("#plMonth").innerHTML = mh + '</tbody></table><p class="muted">Gift levels and their costs are unapproved examples. The panel never picks a price, a threshold or a reward.</p>';
+}
+function plExport(){
+  var head = ["group","scenario","status","revenue","contribution","margin_pct","max_gift_budget","founders_threshold_met","missing_costs"];
+  var csv = head.join(",") + "\n" + BOOK_ROWS.map(function(r){ return r.map(function(x){ x = x === null ? "N/A" : String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(","); }).join("\n") + "\n";
+  download("ardora-profit-scenarios.csv", "# Example inputs, not invoices, not approved prices\n" + csv, "text/csv");
+}
+
+/* ---------- Founders 100 */
+var SEL = null;
+VIEWS.founders = function(){
+  return call("GET","/api/cards").then(function(c){
+    var cs = c.counts;
+    $("#view").innerHTML = '<p class="def">Synthetic pool: serials 001–100 with DEMO codes that can never be real activation codes; codes are masked. No QR. Real code generation, supplier hand-off and storage need your separate approval (D02/D06). Lost card, replacement and reactivation rules are not approved yet (D04): they stay sample flows.</p>' +
+      '<div class="cards">' + Object.keys(cs).map(function(k){ return kpi(k.replace(/_/g, " "), cs[k]); }).join("") + "</div>" +
+      '<div class="split"><div class="panel"><h2 style="margin-top:0">Card pool</h2><div class="pool" role="group" aria-label="Founders cards 001 to 100">' + c.cards.map(function(x){ return '<button type="button" data-n="' + x.n + '" data-s="' + x.state + '" aria-pressed="' + (SEL === x.n) + '" aria-label="Card ' + x.serial + ", " + x.state.replace(/_/g, " ") + '">' + ("00" + x.n).slice(-3) + "</button>"; }).join("") + "</div></div>" +
+      '<div><div class="panel"><h2 style="margin-top:0">Reserve for an order</h2><form id="resForm" class="grid"><label class="f"><span>Order ref</span><input id="resOrder" value="ORD-DEMO-' + (100 - cs.ready + 1001) + '"></label><label class="f"><span>Customer ref</span><input id="resCust" value="CUST-DEMO-' + (100 - cs.ready + 1001) + '"></label><label class="chk"><input type="checkbox" id="resPhone"> Phone verified (mock)</label><button class="btn" type="submit"' + (can("cards") ? "" : " disabled") + '>Reserve next card</button></form></div><div class="panel" id="cardBox"><p class="muted">Select a card to see its actions.</p></div></div></div>';
+    $$(".pool button").forEach(function(b){ b.onclick = function(){ SEL = +b.dataset.n; $$(".pool button").forEach(function(x){ x.setAttribute("aria-pressed", String(+x.dataset.n === SEL)); }); cardBox(c.cards[SEL - 1]); }; });
+    $("#resForm").onsubmit = function(ev){ ev.preventDefault(); call("POST","/api/cards/reserve",{order_ref:$("#resOrder").value.trim(), customer_ref:$("#resCust").value.trim(), phone_verified:$("#resPhone").checked}).then(function(r){ SEL = r.n; toast("Card " + r.serial + " reserved."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); };
+    if (SEL) cardBox(c.cards[SEL - 1]);
+  });
+};
+function cardBox(c){
+  var o = can("cards_owner"), adv = {reserved:"Mark awaiting shipment", awaiting_shipment:"Mark shipped"}[c.state];
+  $("#cardBox").innerHTML = "<h2 style=\"margin-top:0\">Card " + esc(c.serial) + " " + statusPill(c.state) + "</h2><p>Code " + esc(c.code) + "<br>Order " + esc(c.order_ref || "—") + " · Customer " + esc(c.customer_ref || "—") + " · v" + c.version + "</p><div class=\"row\">" +
+    (adv ? '<button class="btn small" data-a="advance">' + adv + "</button>" : "") +
+    (["reserved","awaiting_shipment"].indexOf(c.state) >= 0 ? '<button class="btn ghost small" data-a="release"' + (o ? "" : " disabled") + ">Release (owner)</button>" : "") +
+    (["reserved","awaiting_shipment","shipped","in_review"].indexOf(c.state) >= 0 ? '<button class="btn ghost small" data-a="lost"' + (o ? "" : " disabled") + ">Mark lost / cancelled (owner)</button>" : "") +
+    (c.state !== "in_review" && c.state !== "lost_cancelled" && c.state !== "ready" ? '<button class="btn ghost small" data-a="review"' + (o ? "" : " disabled") + ">Put in review</button>" : "") +
+    (c.state === "in_review" ? '<button class="btn ghost small" data-a="resolve"' + (o ? "" : " disabled") + ">Resolve review</button>" : "") +
+    (c.state === "shipped" ? '<button class="btn gold small" data-a="activate">Simulate activation</button>' : "") + "</div>" +
+    '<div class="grid" style="margin-top:10px"><label class="f"><span>Reason (release / flag)</span><input id="cReason" placeholder="e.g. order cancelled (test)"></label>' +
+    (c.state === "shipped" ? '<label class="f"><span>Customer ref presenting the card</span><input id="cCust" value="' + esc(c.customer_ref || "") + '"></label><label class="f"><span>Code typed by customer</span><input id="cCode" placeholder="DEMO-XXXX-XXXX-XXXX"></label>' : "") + "</div>";
+  $$("#cardBox [data-a]").forEach(function(b){ b.onclick = function(){ var a = b.dataset.a, p;
+    if (a === "advance") p = call("POST","/api/cards/" + c.n + "/advance",{expected_version:c.version});
+    else if (a === "release") p = call("POST","/api/cards/" + c.n + "/release",{expected_version:c.version, reason:$("#cReason").value.trim()});
+    else if (a === "activate") p = call("POST","/api/cards/" + c.n + "/activate_sim",{customer_ref:$("#cCust").value.trim(), code:$("#cCode").value.trim()});
+    else p = call("POST","/api/cards/" + c.n + "/flag",{expected_version:c.version, to:{lost:"lost_cancelled", review:"in_review", resolve:"resolve"}[a], reason:$("#cReason").value.trim() || "panel action"});
+    p.then(function(r){ toast(r.result ? "Activation: " + r.result + (r.reason ? " (" + r.reason + ")" : "") : "Card " + r.serial + " is now " + r.state.replace(/_/g, " ") + (r.replacement ? ". Replacement: decision pending (D04)." : ".")); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; });
+}
+
+/* ---------- Member Club */
+VIEWS.club = function(){
+  return call("GET","/api/members").then(function(d){
+    var r = d.rules || {};
+    $("#view").innerHTML = '<p class="def">Synthetic members run through the real points engine (club.py) as of ' + esc(d.as_of) + ". " + esc(r.points) + " " + esc(r.redemption) + "</p>" +
+      '<div class="panel"><table><thead><tr><th>Member</th><th>Case</th><th class="num">Pending</th><th class="num">Available</th><th class="num">Reversed</th><th class="num">Spent</th><th class="num">Lifetime</th><th>Badges</th><th>Ledger</th><th>Drop level if program were on</th></tr></thead><tbody>' +
+      (d.members || []).map(function(m){ return "<tr><td>" + esc(m.member) + "</td><td>" + esc(m.case) + '</td><td class="num">' + m.pending + '</td><td class="num">' + m.available + '</td><td class="num">' + m.reversed + '</td><td class="num">' + m.redeemed + '</td><td class="num">' + m.lifetime + "</td><td>" + esc(m.badges.join(", ") || "—") + "</td><td>" + (m.ledger_consistent ? '<span class="okc">consistent</span>' : '<span class="err">check</span>') + "</td><td>" + esc(m.drop_level_if_program_were_on || "none") + " <span class=\"muted\">(" + esc(m.tier_example) + ", Dec $" + esc(m.december_net_usd) + ")</span></td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<div class="panel"><h2 style="margin-top:0">Monthly Ritual Drops rules</h2><p>' + esc(r.drops) + "</p><p>" + esc(r.stock) + '</p><p>Program status: drops <b>' + esc(d.program_status && d.program_status.drops) + "</b>, redemption <b>" + esc(d.program_status && d.program_status.redemption) + "</b>, gift promotions <b>" + esc(d.program_status && d.program_status.gift_promotions) + "</b>.</p></div>";
+  });
+};
+
+/* ---------- Monthly Rewards */
+VIEWS.rewards = function(){
+  return Promise.all([call("GET","/api/rules"), call("GET","/api/products")]).then(function(r){
+    var rules = r[0], ed = can("edit");
+    $("#view").innerHTML = '<p class="def">Draft → submit → owner approval (demo only) → <b>activation disabled</b>. Minimum basket, point value, level thresholds and budget are your decisions (E06/E08); until they are filled, demo approval is refused. An approved version is never edited: a change makes a new draft and the approved one stays in history. Existing program rules in the code are not changed.</p>' +
+      '<div class="split"><div class="panel"><h2 style="margin-top:0">Rules</h2>' + (rules.length ? '<table><thead><tr><th>Rule</th><th>Month</th><th>State</th><th>Decisions pending</th><th>Used</th><th></th></tr></thead><tbody>' + rules.map(function(x){ return '<tr data-r="' + esc(x.rule_id) + '"><td><b>' + esc(x.rule_id) + "</b><br><span class=\"muted\">" + esc(x.data.title) + " · v" + x.version + "</span></td><td>" + esc(x.data.month) + "</td><td>" + statusPill(x.state) + "</td><td>" + esc(x.decisions_pending.join("; ") || "—") + "</td><td>" + x.usage.qty + " / $" + esc(x.usage.usd) + '</td><td class="row">' +
+        '<button class="btn ghost small" data-act="edit">Edit</button>' + (x.state === "draft" ? '<button class="btn small" data-act="submit"' + (ed ? "" : " disabled") + ">Submit</button>" : "") +
+        (x.state === "pending" ? '<button class="btn gold small" data-act="approve_demo"' + (can("approve") ? "" : " disabled") + '>Approve (demo)</button><button class="btn ghost small" data-act="reject"' + (can("approve") ? "" : " disabled") + ">Reject</button>" : "") +
+        (x.state === "approved_demo" ? '<button class="btn ghost small" data-act="reserve_sim">Simulate 1 use</button>' : "") +
+        '<button class="btn small" data-act="activate" disabled title="Real activation needs your decision and a real integration" aria-describedby="actWhy">Activate</button><button class="btn ghost small" data-act="hist">History</button></td></tr>'; }).join("") + '</tbody></table><p class="muted" id="actWhy">Activate is disabled on purpose: no rule can go live from this panel.</p>' : '<p class="muted">No rules yet. Create a draft on the right.</p>') + '<div id="ruleHist"></div></div>' +
+      '<div class="panel"><h2 style="margin-top:0" id="ruleFormTitle">New draft rule</h2><form id="ruleForm" class="grid">' +
+      '<label class="f"><span>Rule id</span><input id="r_id" value="jan-2027-member-gift" required></label><label class="f"><span>Title</span><input id="r_title" value="January member gift (example)"></label>' +
+      '<label class="f"><span>Month</span><input id="r_month" value="2027-01" placeholder="YYYY-MM"></label><fieldset class="f" style="border:0;padding:0;margin:0"><legend style="font-size:12.5px;font-weight:600;color:var(--mute)">Audience</legend><label class="chk"><input type="checkbox" value="member" checked class="r_aud"> Member</label><label class="chk"><input type="checkbox" value="founders" class="r_aud"> Founders</label><label class="chk"><input type="checkbox" value="elite" class="r_aud"> Elite</label></fieldset>' +
+      '<label class="f"><span>Min net spend $ (empty = your decision)</span><input id="r_min" inputmode="decimal"></label><label class="f"><span>Reward type</span><select id="r_type"><option value="physical_gift">physical gift</option><option value="points">points</option><option value="discount_pct">discount %</option><option value="discount_fixed">discount $</option><option value="free_product">free product</option></select></label>' +
+      '<label class="f"><span>Gift SKU (own inventory)</span><input id="r_gift" value="RC1-TRAY"></label><label class="f"><span>Points</span><input id="r_points" inputmode="numeric"></label><label class="f"><span>Discount value</span><input id="r_disc" inputmode="decimal"></label>' +
+      '<label class="f"><span>Budget $</span><input id="r_budget" inputmode="decimal"></label><label class="f"><span>Quantity</span><input id="r_qty" inputmode="numeric"></label><label class="f"><span>Unit cost $</span><input id="r_cost" inputmode="decimal"></label>' +
+      '<label class="f"><span>Cost status</span><select id="r_cstat"><option>unknown</option><option>draft</option><option>verified</option></select></label><label class="f"><span>Valid from</span><input id="r_from" value="2027-01-01"></label><label class="f"><span>Valid to</span><input id="r_to" value="2027-01-31"></label>' +
+      '<label class="f"><span>Combine</span><select id="r_comb"><option value="exclusive">exclusive</option><option value="with_points">with points</option><option value="with_discounts">with discounts</option></select></label>' +
+      '<input type="hidden" id="r_ver" value=""><div class="row" style="grid-column:1/-1"><button class="btn" type="submit"' + (ed ? "" : " disabled") + '>Save draft</button><button class="btn ghost" type="button" id="r_new">New</button></div><div id="r_out" style="grid-column:1/-1"></div></form></div></div>';
+    $("#r_new").onclick = function(){ $("#r_ver").value = ""; $("#ruleFormTitle").textContent = "New draft rule"; $("#r_id").readOnly = false; };
+    $("#ruleForm").onsubmit = function(ev){ ev.preventDefault();
+      var n = function(id){ var v = $(id).value.trim(); return v === "" ? null : (/^\d+$/.test(v) ? parseInt(v, 10) : v); };
+      var d = {title:$("#r_title").value, month:$("#r_month").value.trim(), audience:$$(".r_aud").filter(function(x){ return x.checked; }).map(function(x){ return x.value; }), min_net_spend:$("#r_min").value.trim() || null, reward_type:$("#r_type").value, gift_sku:$("#r_gift").value.trim() || null,
+        budget:$("#r_budget").value.trim() || null, quantity:n("#r_qty"), unit_cost:$("#r_cost").value.trim() || null, cost_status:$("#r_cstat").value, valid_from:$("#r_from").value.trim() || null, valid_to:$("#r_to").value.trim() || null, combine:$("#r_comb").value};
+      if (d.reward_type === "points") d.points = n("#r_points"); if (/^discount/.test(d.reward_type)) d.discount_value = $("#r_disc").value.trim();
+      if (!d.unit_cost) d.cost_status = "unknown";
+      var ver = $("#r_ver").value; call("POST","/api/rules/" + $("#r_id").value.trim(), {data:d, expected_version: ver === "" ? null : +ver}).then(function(x){ toast("Saved draft v" + x.version + " (" + x.changes.length + " field change" + (x.changes.length === 1 ? "" : "s") + ")."); refresh(); }).catch(function(e){ $("#r_out").innerHTML = '<p class="err" role="alert">' + esc(errMsg(e)) + "</p>"; }); };
+    $$("tr[data-r] [data-act]").forEach(function(b){ b.onclick = function(){ var id = b.closest("tr").dataset.r, x = rules.filter(function(y){ return y.rule_id === id; })[0], a = b.dataset.act;
+      if (a === "edit"){ var d = x.data; $("#r_id").value = id; $("#r_id").readOnly = true; $("#r_ver").value = x.version; $("#ruleFormTitle").textContent = "Edit " + id + " (v" + x.version + ", " + x.state + ")"; $("#r_title").value = d.title || ""; $("#r_month").value = d.month || ""; $$(".r_aud").forEach(function(c){ c.checked = (d.audience || []).indexOf(c.value) >= 0; });
+        $("#r_min").value = d.min_net_spend || ""; $("#r_type").value = d.reward_type; $("#r_gift").value = d.gift_sku || ""; $("#r_points").value = d.points || ""; $("#r_disc").value = d.discount_value || ""; $("#r_budget").value = d.budget || ""; $("#r_qty").value = d.quantity || ""; $("#r_cost").value = d.unit_cost || ""; $("#r_cstat").value = d.cost_status; $("#r_from").value = d.valid_from || ""; $("#r_to").value = d.valid_to || ""; $("#r_comb").value = d.combine; $("#r_title").focus(); return; }
+      if (a === "hist") return call("GET","/api/history?entity=rule&key=" + encodeURIComponent(id)).then(function(h){ $("#ruleHist").innerHTML = "<h3>History · " + esc(id) + "</h3><table><tr><th>v</th><th>State</th><th>By</th><th>Reason</th><th></th></tr>" + h.slice().reverse().map(function(v){ return "<tr><td>" + v.version + "</td><td>" + statusPill(v.state || "-") + "</td><td>" + esc(v.actor) + "</td><td>" + esc(v.reason) + "</td><td>" + (v.version < x.version && can("rollback") ? '<button class="btn ghost small" data-rv="' + v.version + '">Copy v' + v.version + " into new draft</button>" : "") + "</td></tr>"; }).join("") + "</table>";
+        $$("#ruleHist [data-rv]").forEach(function(bb){ bb.onclick = function(){ call("POST","/api/rules/" + id + "/rollback",{to_version:+bb.dataset.rv, expected_version:x.version}).then(function(){ toast("Rolled back into a new draft."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; }); });
+      var body = a === "reserve_sim" ? {qty:1} : {expected_version:x.version};
+      call("POST","/api/rules/" + id + "/" + a, body).then(function(res){ toast(a === "reserve_sim" ? "Simulated use: " + res.used_qty + " used, $" + res.used_usd : id + " is now " + res.state.replace(/_/g, " ") + "."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; });
+  });
+};
+
+/* ---------- Inventory & Fulfillment */
+VIEWS.inventory = function(){
+  return call("GET","/api/products").then(function(prods){
+    $("#view").innerHTML = '<p class="def">Stock entered by you; empty means unknown. No order is routed and no fulfillment setting changes here. Single parcel vs separate Selfnamed shipment is a business decision (F03): the Profit Lab shows both.</p><div class="panel"><table><thead><tr><th>SKU</th><th>Kind</th><th class="num">Stock</th><th>Fulfillment source</th><th>Images</th><th>Cost</th></tr></thead><tbody>' +
+      prods.map(function(p){ return "<tr><td>" + esc(p.sku) + " · " + esc(p.name_ref) + "</td><td>" + esc(p.kind) + '</td><td class="num">' + (p.stock === null ? '<span class="muted">unknown</span>' : p.stock) + "</td><td>Selfnamed (supplier) · mapping not tested (B07)</td><td>" + statusPill(p.image_status) + "</td><td>" + statusPill(p.cost_status) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<div class="panel"><h2 style="margin-top:0">Shipping models to decide</h2><table><tr><th>Model</th><th>What happens</th><th>Risk</th></tr><tr><td>Selfnamed ships products, gift ships separately</td><td>2 parcels when a physical gift is due</td><td>Double shipping cost; customer gets two boxes</td></tr><tr><td>Local single parcel</td><td>Products come to you, you ship one box with card / gift</td><td>Inbound freight, packing time, holding stock</td></tr><tr><td>Hold for manual approval</td><td>Orders that need a card/gift wait for your OK</td><td>Slower delivery; needs a daily check</td></tr></table><p class="muted">No fulfillment decision is applied automatically.</p></div>';
+  });
+};
+
+/* ---------- Media */
+VIEWS.media = function(){
+  return Promise.all([call("GET","/api/media"), call("GET","/api/seo")]).then(function(r){
+    var m = r[0], s = r[1], skus = {};
+    (m.shots || []).forEach(function(x){ (skus[x.sku] = skus[x.sku] || []).push(x); });
+    $("#view").innerHTML = '<p class="def">' + esc(m.target_photo_slots) + " target photo slots (9 SKUs × 8), " + esc(m.applicable) + " applicable, " + esc(m.na) + " N/A on sets. " + esc(m.status_rule) + "</p>" +
+      '<div class="panel"><h2 style="margin-top:0">Shot list</h2><label class="f" style="max-width:320px"><span>SKU</span><select id="mSku">' + Object.keys(skus).map(function(k){ return "<option>" + esc(k) + "</option>"; }).join("") + '</select></label><div id="mTable"></div></div>' +
+      '<div class="panel"><h2 style="margin-top:0">Hero, video, logo and card</h2><table><tr><th>Asset</th><th>What</th><th>Priority</th><th>Status</th></tr>' + (m.extra || []).map(function(x){ return "<tr><td>" + esc(x.asset) + "</td><td>" + esc(x.what) + "</td><td>" + esc(x.priority) + "</td><td>" + statusPill(x.status) + "</td></tr>"; }).join("") + "</table></div>" +
+      '<div class="panel"><h2 style="margin-top:0">Shoot checklist</h2><ul>' + (m.checklist || []).map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
+      '<div class="panel"><h2 style="margin-top:0">SEO drafts (not final)</h2><table><tr><th>SKU</th><th>URL draft</th><th>Title draft</th><th>Meta description draft</th></tr>' + (s.products || []).map(function(x){ return "<tr><td>" + esc(x.sku) + "</td><td>" + esc(x.url_draft) + "</td><td>" + esc(x.title_draft) + "</td><td>" + esc(x.meta_description_draft) + "</td></tr>"; }).join("") + "</table><ul>" + (s.technical || []).map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    function draw(){ var k = $("#mSku").value; $("#mTable").innerHTML = '<table><tr><th>Asset</th><th>Angle</th><th>Light</th><th>Background</th><th>Model / prop</th><th>Size</th><th>Priority</th><th>Status</th><th>Source approval</th></tr>' + skus[k].map(function(x){ return "<tr><td>" + esc(x.asset) + "</td><td>" + esc(x.angle) + "</td><td>" + esc(x.light || "—") + "</td><td>" + esc(x.background || "—") + "</td><td>" + esc(x.model_prop || "—") + "</td><td>" + esc(x.size || "—") + "</td><td>" + esc(x.priority) + "</td><td>" + statusPill(x.status) + "</td><td>" + esc(x.source_approval || "—") + "</td></tr>"; }).join("") + "</table>"; }
+    $("#mSku").onchange = draw; draw();
+  });
+};
+
+/* ---------- Launch Readiness */
+VIEWS.launch = function(){
+  return call("GET","/api/launch").then(function(L){
+    var items = L.items || [];
+    $("#view").innerHTML = '<p class="def">' + esc(L.source) + ". " + esc(L.warning) + "</p>" +
+      '<div class="panel"><div class="row"><label class="f"><span>Priority</span><select id="fP"><option value="">all</option><option>P0</option><option>P1</option><option>P2</option></select></label>' +
+      '<label class="f"><span>Status</span><select id="fS"><option value="">all</option><option value="done">done</option><option value="dev_test">development/test</option><option value="decision_external">decision/external</option><option value="waiting">waiting</option></select></label>' +
+      '<label class="f"><span>Responsible</span><select id="fR"><option value="">all</option><option>Arda</option><option>Claude</option><option>Optik</option></select></label>' +
+      '<label class="f"><span>Integration</span><select id="fI"><option value="">all</option><option value="local">local work</option><option value="real_needed">needs real integration / outside party</option></select></label><span class="muted" id="fCount"></span></div><div id="lTable"></div></div>' +
+      '<div class="split"><div class="panel"><h2 style="margin-top:0">' + esc(L.sunday.title) + '</h2><p class="muted">' + esc(L.sunday.note) + '</p><table><tr><th>SKU</th><th>Supplier name</th><th class="num">Old scenario cost</th><th class="num">Suggested</th><th>Invoice cost</th><th>Status</th></tr>' + L.sunday.skus.map(function(x){ return "<tr><td>" + esc(x.sku) + "</td><td>" + esc(x.supplier_name) + '</td><td class="num">' + esc(x.old_scenario_cost) + '</td><td class="num">' + esc(x.suggested_price) + "</td><td>" + (x.invoice_cost ? esc(x.invoice_cost) : '<span class="muted">empty</span>') + "</td><td>" + statusPill(x.status) + "</td></tr>"; }).join("") + "</table><h3>Questions to decide</h3><ol>" + L.sunday.questions.map(function(q){ return "<li>" + esc(q.q) + ' <span class="pill">' + esc(q.ref) + "</span> — <i>decision pending</i></li>"; }).join("") + "</ol></div>" +
+      '<div class="panel"><h2 style="margin-top:0">' + esc(L.monday.title) + '</h2><table><tr><th>Gate</th><th>State</th><th>Needs</th></tr>' + L.monday.gates.map(function(g){ return "<tr><td>" + esc(g.gate) + "</td><td>" + esc(g.state) + "</td><td>" + esc(g.needs) + "</td></tr>"; }).join("") + "</table><p>Open P0 items: " + esc(L.monday.p0_open.join(", ")) + "</p><p class=\"muted\">A test publish is not a real publish. No connection or store action is enabled without your separate approval.</p></div></div>" +
+      '<div class="panel"><h2 style="margin-top:0">Analytics debugger (mock)</h2><p class="muted">Events stay in this page. Nothing is sent to Google or anyone else. Without consent, events are held back.</p><div class="row"><label class="chk"><input type="checkbox" id="aConsent"> Analytics consent given</label><button class="btn small" data-ev="view_item">view_item</button><button class="btn small" data-ev="add_to_cart">add_to_cart</button><button class="btn small" data-ev="begin_checkout">begin_checkout</button><button class="btn small" data-ev="purchase">purchase T-1001</button><button class="btn small" data-ev="refund">refund T-1001</button><button class="btn ghost small" id="aClear">Clear</button></div><div id="aLog"></div></div>';
+    function draw(){ var fp = $("#fP").value, fs = $("#fS").value, fr = $("#fR").value, fi = $("#fI").value;
+      var rows = items.filter(function(x){ return (!fp || x.priority === fp) && (!fs || x.status === fs) && (!fr || x.responsible.indexOf(fr) >= 0) && (!fi || x.integration === fi); });
+      $("#fCount").textContent = rows.length + " of " + items.length;
+      $("#lTable").innerHTML = '<table><thead><tr><th>ID</th><th>Status</th><th>P</th><th>Work item</th><th>Owner / evidence (master list)</th><th>V8.7 evidence</th><th>Blocker</th><th>Next step</th></tr></thead><tbody>' + rows.map(function(x){ return "<tr><td><b>" + esc(x.id) + "</b></td><td>" + statusPill(x.status) + "</td><td>" + esc(x.priority) + "</td><td>" + esc(x.task) + '</td><td class="muted">' + esc(x.owner_evidence) + "</td><td>" + esc(x.v87_evidence || "—") + '</td><td class="err">' + esc(x.blocker || "") + "</td><td>" + esc(x.next_step || "") + (x.date ? ' <span class="pill">' + esc(x.date) + "</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table>"; }
+    ["#fP","#fS","#fR","#fI"].forEach(function(s){ $(s).onchange = draw; }); draw();
+    var A = window.ArdoraAnalyticsMock;
+    function alog(){ $("#aLog").innerHTML = "<table><tr><th>#</th><th>Event</th><th>Result</th><th>Payload</th></tr>" + A.log().map(function(e, i){ return "<tr><td>" + (i + 1) + "</td><td>" + esc(e.name) + "</td><td>" + statusPill(e.result) + "</td><td><code>" + esc(JSON.stringify(e.params)) + "</code></td></tr>"; }).join("") + "</table>"; }
+    $("#aConsent").onchange = function(){ A.setConsent($("#aConsent").checked); alog(); };
+    $$("[data-ev]").forEach(function(b){ b.onclick = function(){ var item = {item_id:"S0102", item_name:"Radiant Glow Facial Wash", price:32, quantity:1};
+      var p = {view_item:{currency:"USD", value:32, items:[item]}, add_to_cart:{currency:"USD", value:32, items:[item]}, begin_checkout:{currency:"USD", value:32, items:[item]}, purchase:{transaction_id:"T-1001", currency:"USD", value:32, items:[item]}, refund:{transaction_id:"T-1001", currency:"USD", value:32}}[b.dataset.ev];
+      A.track(b.dataset.ev, p); alog(); }; });
+    $("#aClear").onclick = function(){ A.reset(); $("#aConsent").checked = false; alog(); }; alog();
+  });
+};
+
+/* ---------- Audit */
+VIEWS.audit = function(){
+  return call("GET","/api/audit").then(function(rows){
+    $("#view").innerHTML = '<p class="def">Append-only. Refused calls are logged too. Emails, phone numbers and card codes are redacted.</p><div class="panel"><table><thead><tr><th>#</th><th>When (UTC)</th><th>Who</th><th>Action</th><th>Target</th><th>Result</th><th>Detail</th></tr></thead><tbody>' +
+      rows.map(function(a){ return "<tr><td>" + a.id + "</td><td>" + esc(new Date(a.at * 1000).toISOString().slice(0,16).replace("T"," ")) + "</td><td>" + esc(a.actor) + " <span class=\"muted\">" + esc(a.role || "") + "</span></td><td>" + esc(a.action) + "</td><td>" + esc(a.target || "") + "</td><td>" + (a.allowed ? '<span class="pill ok">allowed</span>' : '<span class="pill bad">refused</span>') + "</td><td><code>" + esc(a.detail ? JSON.stringify(a.detail).slice(0, 220) : "") + "</code></td></tr>"; }).join("") + "</tbody></table></div>";
+  });
+};
+
+/* ------------------------------------------------------------ boot */
+function start(){
+  $("#login").classList.add("hide"); $("#app").classList.remove("hide");
+  call("GET","/api/whoami").then(function(w){ ME = w;
+    var who = $("#who");
+    who.innerHTML = "Signed in as <b>" + esc(w.staff_id) + "</b><br>Role: " + esc(w.role) + "<br>" + esc(w.shop);
+    if (MODE === "demo"){ who.innerHTML += '<br><label class="f" style="margin-top:8px;color:#CFC6B8"><span>Demo role (preview only)</span><select id="roleSel" style="color:#1A1A1A"><option>owner</option><option>operator</option><option>viewer</option></select></label><button class="btn ghost small" id="resetDemo" style="margin-top:8px">Reset demo data</button>';
+      $("#roleSel").value = w.role; $("#roleSel").onchange = function(){ api.setRole($("#roleSel").value); start(); }; $("#resetDemo").onclick = function(){ api.reset(); toast("Demo data reset."); start(); }; }
+    $("#modeTag").textContent = MODE === "server" ? "Local server · roles enforced server-side" : "Browser demo · data in this browser only";
+    var h = (location.hash || "").slice(1); go(SECTIONS.some(function(s){ return s[0] === h; }) ? h : "overview");
+  }).catch(function(e){ if (MODE === "server"){ sessionStorage.removeItem("ardora-ops-token"); showLogin(errMsg(e)); } else toast(errMsg(e), true); });
+}
+function showLogin(msg){ $("#app").classList.add("hide"); $("#login").classList.remove("hide"); $("#loginErr").textContent = msg || ""; $("#tokenIn").focus(); }
+$("#menuBtn").onclick = function(){ var o = $("#side").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", String(o)); };
+$("#loginForm").onsubmit = function(ev){ ev.preventDefault(); var t = $("#tokenIn").value.trim(); sessionStorage.setItem("ardora-ops-token", t); api = new ServerBackend(t); start(); };
+window.addEventListener("hashchange", function(){ var h = location.hash.slice(1); if (h !== CURRENT && SECTIONS.some(function(s){ return s[0] === h; }) && ME) go(h); });
+if (MODE === "server"){ var t = sessionStorage.getItem("ardora-ops-token"); if (t){ api = new ServerBackend(t); start(); } else showLogin(); }
+else { api = new DemoBackend(); start(); }
+window.__ardoraPanel = {plInput: plInput, P: P, refresh: refresh};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+{
+ "1_v85_seed": {
+  "liability": {
+   "members": 5,
+   "pending": 395,
+   "available": 605,
+   "owed": 0,
+   "value_usd": null
+  },
+  "inbox": {
+   "pending": 1,
+   "rejected": 0
+  }
+ },
+ "2_v86_upgrade": {
+  "liability": {
+   "members": 5,
+   "pending": 395,
+   "available": 605,
+   "owed": 0,
+   "value_usd": null
+  },
+  "inbox": {
+   "pending": 1,
+   "rejected": 0
+  },
+  "schema": {
+   "club": 2,
+   "club_integrity": 1,
+   "inbox": 2
+  },
+  "consistent": true
+ },
+ "2b_v86_backup": {
+  "path": "club-backup.db",
+  "integrity": "ok",
+  "schema_version": 2,
+  "ledger_rows": 21
+ },
+ "3_v85_rollback_opens_upgraded_db": {
+  "liability": {
+   "members": 5,
+   "pending": 395,
+   "available": 605,
+   "owed": 0,
+   "value_usd": null
+  },
+  "inbox": {
+   "pending": 1,
+   "rejected": 0
+  },
+  "schema": {
+   "club": 2,
+   "club_integrity": 1,
+   "inbox": 2
+  },
+  "consistent_v85": true
+ },
+ "4_v86_restore": {
+  "members": 5,
+  "pending": 395,
+  "available": 605,
+  "owed": 0,
+  "value_usd": null
+ },
+ "same_totals_everywhere": true
+}

@@ -1,0 +1,10 @@
+source_sku,supplier_name,kind,handle_draft,collection,variants,created_by,sku_editable,status_on_import
+S0102,Radiant Glow Facial Wash,single,radiant-glow-facial-wash,signature-collection,1,Selfnamed app only,never,DRAFT
+A5848,Peptide Anti-Aging Serum,single,peptide-anti-aging-serum,signature-collection,1,Selfnamed app only,never,DRAFT
+A5857,Vitamin C Serum,single,vitamin-c-serum,signature-collection,1,Selfnamed app only,never,DRAFT
+A5861,Double Hydration Boost Gel + HA,single,double-hydration-boost-gel-ha,signature-collection,1,Selfnamed app only,never,DRAFT
+S0024,Peptide Ageless AM/PM Cream,single,peptide-ageless-am-pm-cream,signature-collection,1,Selfnamed app only,never,DRAFT
+A5817,Brightening Eye Cream,single,brightening-eye-cream,signature-collection,1,Selfnamed app only,never,DRAFT
+A5876,Pigment Perfecting Serum,single,pigment-perfecting-serum,signature-collection,1,Selfnamed app only,never,DRAFT
+S0143,Anti-Age Peptide Gift Box,set,anti-age-peptide-gift-box,ritual-sets,1,Selfnamed app only,never,DRAFT
+S0012,Dark Spot Routine Duo,set,dark-spot-routine-duo,ritual-sets,1,Selfnamed app only,never,DRAFT

@@ -1,0 +1,112 @@
+{
+ "products": [
+  {
+   "sku": "S0102",
+   "supplier_name": "Radiant Glow Facial Wash",
+   "handle_draft": "radiant-glow-facial-wash",
+   "url_draft": "/products/radiant-glow-facial-wash",
+   "title_draft": "Radiant Glow Facial Wash | Ardora Wellness",
+   "meta_description_draft": "Radiant Glow Facial Wash from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  },
+  {
+   "sku": "A5848",
+   "supplier_name": "Peptide Anti-Aging Serum",
+   "handle_draft": "peptide-anti-aging-serum",
+   "url_draft": "/products/peptide-anti-aging-serum",
+   "title_draft": "Peptide Anti-Aging Serum | Ardora Wellness",
+   "meta_description_draft": "Peptide Anti-Aging Serum from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  },
+  {
+   "sku": "A5857",
+   "supplier_name": "Vitamin C Serum",
+   "handle_draft": "vitamin-c-serum",
+   "url_draft": "/products/vitamin-c-serum",
+   "title_draft": "Vitamin C Serum | Ardora Wellness",
+   "meta_description_draft": "Vitamin C Serum from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  },
+  {
+   "sku": "A5861",
+   "supplier_name": "Double Hydration Boost Gel + HA",
+   "handle_draft": "double-hydration-boost-gel-ha",
+   "url_draft": "/products/double-hydration-boost-gel-ha",
+   "title_draft": "Double Hydration Boost Gel + HA | Ardora Wellness",
+   "meta_description_draft": "Double Hydration Boost Gel + HA from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  },
+  {
+   "sku": "S0024",
+   "supplier_name": "Peptide Ageless AM/PM Cream",
+   "handle_draft": "peptide-ageless-am-pm-cream",
+   "url_draft": "/products/peptide-ageless-am-pm-cream",
+   "title_draft": "Peptide Ageless AM/PM Cream | Ardora Wellness",
+   "meta_description_draft": "Peptide Ageless AM/PM Cream from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  },
+  {
+   "sku": "A5817",
+   "supplier_name": "Brightening Eye Cream",
+   "handle_draft": "brightening-eye-cream",
+   "url_draft": "/products/brightening-eye-cream",
+   "title_draft": "Brightening Eye Cream | Ardora Wellness",
+   "meta_description_draft": "Brightening Eye Cream from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  },
+  {
+   "sku": "A5876",
+   "supplier_name": "Pigment Perfecting Serum",
+   "handle_draft": "pigment-perfecting-serum",
+   "url_draft": "/products/pigment-perfecting-serum",
+   "title_draft": "Pigment Perfecting Serum | Ardora Wellness",
+   "meta_description_draft": "Pigment Perfecting Serum from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  },
+  {
+   "sku": "S0143",
+   "supplier_name": "Anti-Age Peptide Gift Box",
+   "handle_draft": "anti-age-peptide-gift-box",
+   "url_draft": "/products/anti-age-peptide-gift-box",
+   "title_draft": "Anti-Age Peptide Gift Box | Ardora Wellness",
+   "meta_description_draft": "Anti-Age Peptide Gift Box from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  },
+  {
+   "sku": "S0012",
+   "supplier_name": "Dark Spot Routine Duo",
+   "handle_draft": "dark-spot-routine-duo",
+   "url_draft": "/products/dark-spot-routine-duo",
+   "title_draft": "Dark Spot Routine Duo | Ardora Wellness",
+   "meta_description_draft": "Dark Spot Routine Duo from Ardora Wellness for a simple daily skincare ritual. Ingredients, size and directions follow the final product label.",
+   "status": "draft — final product name, label and price not approved",
+   "structured_data": "Product JSON-LD only after price and availability are verified (no Offer before that)"
+  }
+ ],
+ "collections": [
+  {
+   "handle_draft": "signature-collection",
+   "title_draft": "Our Signature Collection | Ardora Wellness",
+   "meta_description_draft": "Ardora Wellness skincare essentials for a daily ritual. Product details follow the final labels."
+  },
+  {
+   "handle_draft": "ritual-sets",
+   "title_draft": "Ritual Sets | Ardora Wellness",
+   "meta_description_draft": "Ardora Wellness sets. Each set lists its real contents from the product label."
+  }
+ ],
+ "technical": [
+  "Shopify generates sitemap.xml and robots.txt; keep store password/noindex until launch approval.",
+  "Canonical: one URL per product (/products/handle); collection-scoped URLs canonicalise to it.",
+  "No Merchant Center feed or Offer markup until price, stock and shipping are verified.",
+  "Do not touch the real store or Google settings without Arda's approval."
+ ]
+}
