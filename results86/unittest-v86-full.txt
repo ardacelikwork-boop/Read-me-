@@ -265,7 +265,7 @@ test_membership_notice_says_no_equity (test_v82.FoundersV82.test_membership_noti
 test_phone_change_rules (test_v82.FoundersV82.test_phone_change_rules) ... ok
 test_production_stock_model_needs_print_key (test_v82.FoundersV82.test_production_stock_model_needs_print_key) ... ok
 test_seal_roundtrip_and_tamper (test_v82.FoundersV82.test_seal_roundtrip_and_tamper) ... ok
-test_unprinted_numbers_are_encrypted_at_rest (test_v82.FoundersV82.test_unprinted_numbers_are_encrypted_at_rest) ... /home/user/v86/server/test_v82.py:78: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp9lx2fp32/fresh.db'>
+test_unprinted_numbers_are_encrypted_at_rest (test_v82.FoundersV82.test_unprinted_numbers_are_encrypted_at_rest) ... /home/user/v86/server/test_v82.py:78: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpez9lluj9/fresh.db'>
   raw = b"".join(open(p, "rb").read() for p in (path, path + "-wal") if os.path.exists(p))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -441,28 +441,25 @@ test_parallel_workers_handle_each_event_once (test_v86.Fencing.test_parallel_wor
 test_retry_dead_and_restart (test_v86.Fencing.test_retry_dead_and_restart) ... ok
 test_stale_failure_while_new_owner_still_works (test_v86.Fencing.test_stale_failure_while_new_owner_still_works) ... ok
 test_every_queued_topic_has_a_handler_except_documented_ones (test_v86.OneFlow.test_every_queued_topic_has_a_handler_except_documented_ones) ... ok
-test_no_random_pick_left_in_rewards (test_v86.OneFlow.test_no_random_pick_left_in_rewards) ... /home/user/v86/server/test_v86.py:560: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/v86/server/rewards.py' mode='r' encoding='utf-8'>
-  src = open(os.path.join(os.path.dirname(__file__), "rewards.py")).read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f3f657157b0>
+test_no_random_pick_left_in_rewards (test_v86.OneFlow.test_no_random_pick_left_in_rewards) ... /usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7efe45f975b0>
   return compile(source, filename, mode, flags,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f3f65715a80>
+/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7efe45f95c60>
   return compile(source, filename, mode, flags,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f3f65715990>
+/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7efe45f95990>
   return compile(source, filename, mode, flags,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f3f657167a0>
+/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7efe45f96b60>
   return compile(source, filename, mode, flags,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f3f65715d50>
+/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7efe45f965c0>
   return compile(source, filename, mode, flags,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f3f65715e40>
+/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7efe45f96980>
   return compile(source, filename, mode, flags,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f3f657158a0>
+/usr/local/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7efe45f963e0>
   return compile(source, filename, mode, flags,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -506,6 +503,6 @@ test_shipping_route_ignores_client_order_and_flag (test_v86.Tenant.test_shipping
 test_write_route_needs_post (test_v86.Tenant.test_write_route_needs_post) ... ok
 
 ----------------------------------------------------------------------
-Ran 473 tests in 14.941s
+Ran 473 tests in 14.754s
 
 OK
