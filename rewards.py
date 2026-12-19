@@ -877,7 +877,7 @@ PLAN_12 = [
     ("06", "free_product", "June Ritual Gift", None),
     ("07", "percent_off", "July Thank You", {"member": 5, "gold": 5, "elite": 5}),
     ("08", "free_shipping", "August Free Shipping", None),
-    ("09", "physical_gift", "September 3D-Printed Atelier Gift", None),
+    ("09", "physical_gift", "September Ritual Collection Gift", None),
     ("10", "mystery_gift", "October Mystery Gift", None),
     ("11", "percent_off", "November Reward (placeholder)", {"member": 5, "gold": 10, "elite": 15}),
     ("12", "physical_gift", "December Atelier Gift (placeholder)", None),
