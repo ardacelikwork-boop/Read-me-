@@ -4,6 +4,8 @@ Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herke
 
 **Güncel sürüm: V8.9 Local Inventory** (Owner Panel'e kendi elimizdeki stok için yeni bölüm; yerel prototip, sahte veri) · Başlangıç: [raporlar/v8.9/00-OKU-BENI.md](raporlar/v8.9/00-OKU-BENI.md) · Kullanım: [LOCAL_INVENTORY_KULLANIM_REHBERI.md](raporlar/v8.9/LOCAL_INVENTORY_KULLANIM_REHBERI.md) · Tüm sürümler: [SURUMLER.md](SURUMLER.md) · Her dosyanın doğrudan bağlantısı: [DOSYA-LISTESI.md](DOSYA-LISTESI.md)
 
+**V9.0 öncesi durum raporu (mimari, testler, bilinen eksikler):** [raporlar/v9.0-hazirlik/V9_0_ONCESI_DURUM_RAPORU.md](raporlar/v9.0-hazirlik/V9_0_ONCESI_DURUM_RAPORU.md)
+
 Önceki: V8.8 (araştırma, denetim ve finans hazırlığı) · [raporlar/v8.8/00-OKU-BENI.md](raporlar/v8.8/00-OKU-BENI.md)
 
 | Klasör | İçerik |

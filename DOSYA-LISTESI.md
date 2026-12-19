@@ -2,6 +2,10 @@
 
 Ham metin bağlantıları (raw) giriş gerektirmez. İkili dosyalar (PNG, ZIP) ayrıca işaretlidir.
 
+## V9.0 hazırlık
+
+- [`raporlar/v9.0-hazirlik/V9_0_ONCESI_DURUM_RAPORU.md`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/raporlar/v9.0-hazirlik/V9_0_ONCESI_DURUM_RAPORU.md)
+
 ## V8.9 Local Inventory (yeni, 19.12.2026)
 
 - [`kaynak/founders-server/admin_server.py`](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/kaynak/founders-server/admin_server.py)
