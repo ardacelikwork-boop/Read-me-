@@ -420,6 +420,45 @@ class Club:
                 out[cid] = new
         return out
 
+    # ------------------------------------------------------------------ backup / restore (local test of the procedure)
+    def backup(self, dest_path):
+        """Consistent online copy (SQLite backup API) + integrity check + schema version of the copy."""
+        src, dst = connect(self.path), sqlite3.connect(dest_path)
+        try:
+            src.backup(dst)
+            ok = dst.execute("PRAGMA integrity_check").fetchone()[0]
+            ver = dst.execute("SELECT MAX(version) FROM schema_migrations WHERE module='club'").fetchone()[0]
+            n = dst.execute("SELECT COUNT(*) FROM club_ledger").fetchone()[0]
+        finally:
+            dst.close()
+            src.close()
+        if ok != "ok":
+            raise RuntimeError("backup failed integrity check")
+        return {"path": dest_path, "integrity": ok, "schema_version": ver, "ledger_rows": n}
+
+    def restore(self, backup_path):
+        """Restore a verified copy (service stopped first). Refuses a damaged copy or one from a NEWER schema."""
+        src = sqlite3.connect(backup_path)
+        try:
+            if src.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise RuntimeError("backup is damaged")
+            ver = src.execute("SELECT MAX(version) FROM schema_migrations WHERE module='club'").fetchone()[0] or 0
+            if ver > len(MIGRATIONS.steps):
+                raise RuntimeError("backup is from a newer schema; deploy the matching code first")
+            dst = sqlite3.connect(self.path)
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+        finally:
+            src.close()
+        db = connect(self.path)
+        try:
+            MIGRATIONS.apply(db, clock=self.clock)   # an older backup is brought up to the current schema
+        finally:
+            db.close()
+        return True
+
     # ------------------------------------------------------------------ owner view
     def liability(self):
         """Outstanding points (pending + available) across all members. The money value stays unknown until the owner

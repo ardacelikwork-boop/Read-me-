@@ -76,7 +76,7 @@ class MemberGateway:
         except Exception as exc:  # never leak internals to the browser
             try:
                 self.f.security_event("gateway_error", "critical", detail={"path": path, "type": type(exc).__name__})
-            except Exception:  # nosec B110 - logging must never turn a 500 into a crash
+            except Exception:  # nosec B110
                 pass
             return 500, {"error": "temporarily_unavailable"}
 

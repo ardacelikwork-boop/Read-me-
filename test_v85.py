@@ -697,3 +697,39 @@ class Console(unittest.TestCase):
             pass
         last = self.c.audit()[-1]
         self.assertEqual((last["actor"], last["action"], last["allowed"]), ("staff:m", "export", 0))
+
+
+# ===================================================================================== backup / restore (G10)
+class BackupRestore(TmpDir):
+    def test_club_backup_restore_round_trip(self):
+        c = C.Club(self.p("club.db"), clock=self.clock)
+        c.order_paid(paid(1, 7, 120.0))
+        info = c.backup(self.p("b.db"))
+        self.assertEqual((info["integrity"], info["schema_version"], info["ledger_rows"]), ("ok", 2, 1))
+        c.order_paid(paid(2, 7, 50.0))                     # change after the backup
+        self.assertEqual(c.balances(7)["lifetime"], 170)
+        c.restore(self.p("b.db"))
+        self.assertEqual(c.balances(7)["lifetime"], 120)
+        self.assertTrue(c.ledger_consistent(7))
+
+    def test_restore_refuses_damaged_and_upgrades_old(self):
+        c = C.Club(self.p("club.db"), clock=self.clock)
+        with open(self.p("bad.db"), "wb") as fh:
+            fh.write(b"SQLite format 3\x00" + b"\x00" * 200)
+        with self.assertRaises(Exception):
+            c.restore(self.p("bad.db"))
+        old = M.connect(self.p("old.db"))
+        C.MIGRATIONS.apply(old, target=1)
+        old.execute("INSERT INTO club_orders VALUES ('o1','7',?,'2026-12',10000,0,'paid',0)", (self.clock.t,))
+        old.close()
+        c.restore(self.p("old.db"))
+        db = M.connect(self.p("club.db"))
+        self.assertEqual(db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 2)
+        db.close()
+
+    def test_founders_backup_restore(self):
+        f = F.Founders(self.p("f.db"), clock=self.clock, config=V81)
+        f.card_batch_generate(OWNER_ACTOR)
+        self.assertEqual(f.backup(self.p("fb.db"))["integrity"], "ok")
+        f.restore(self.p("fb.db"))
+        self.assertEqual(f.card_stock()["stock"], 100)
