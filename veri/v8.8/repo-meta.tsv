@@ -1,0 +1,35 @@
+full_name	license	stars	pushed_at	archived	description
+anthropics/claude-code-action	MIT	10381	2026-12-18	false	
+anthropics/skills	YOK	209820	2026-12-17	false	Public repository for Agent Skills
+anthropics/claude-code-security-review	MIT	7406	2026-02-11	false	An AI-powered security review GitHub Action using Claude to analyze code changes for secur
+obra/superpowers	MIT	340824	2026-12-18	false	An agentic skills framework & software development methodology that works.
+wshobson/agents	MIT	43952	2026-12-14	false	Plugins, agents, skills, and commands for Claude Code, Codex CLI, Cursor, OpenCode, Antigr
+hesreallyhim/awesome-claude-code	NOASSERTION	60349	2026-12-19	false	A hand-picked collection of the finest of resources for the most awesome of agents, Claude
+microsoft/playwright	Apache-2.0	102914	2026-12-19	false	Playwright is a framework for Web Testing and Automation. It allows testing Chromium, Fire
+microsoft/playwright-mcp	Apache-2.0	41235	2026-12-17	false	Playwright MCP server
+dequelabs/axe-core	MPL-2.0	8044	2026-12-17	false	Accessibility engine for automated Web UI testing
+GoogleChrome/lighthouse	Apache-2.0	31399	2026-12-19	false	Automated auditing, performance metrics, and best practices for the web.
+GoogleChrome/lighthouse-ci	Apache-2.0	7195	2026-12-17	false	Automate running Lighthouse for every commit, viewing the changes, and preventing regressi
+Shopify/cli	MIT	789	2026-12-19	false	Build apps, themes, and hydrogen storefronts for Shopify
+Shopify/theme-tools	MIT	249	2026-12-18	false	Everything developer experience for Shopify themes
+Shopify/lighthouse-ci-action	MIT	132	2026-04-13	false	
+PyCQA/bandit	Apache-2.0	8441	2026-12-13	false	Bandit is a tool designed to find common security issues in Python code.
+github/codeql-action	MIT	1692	2026-12-18	false	Actions for running CodeQL analysis
+gitleaks/gitleaks	MIT	31943	2026-12-09	false	Find secrets with Gitleaks 🔑
+trufflesecurity/trufflehog	AGPL-3.0	30225	2026-12-19	false	Find, verify, and analyze leaked credentials
+semgrep/semgrep	LGPL-2.1	18389	2026-12-18	false	Lightweight static analysis for many languages. Find bug variants with patterns that look 
+pa11y/pa11y	LGPL-3.0	4616	2026-12-10	false	Pa11y is your automated accessibility testing pal
+svg/svgo	MIT	22879	2026-12-06	false	SVG Optimizer for Node.js and CLI. ⚙️
+harlan-zw/unlighthouse	MIT	5005	2026-12-19	false	Run Google Lighthouse on your entire site.
+umami-software/umami	MIT	40895	2026-12-19	false	Umami is a privacy-first web and product analytics platform. Traffic, campaigns, behavior,
+plausible/analytics	AGPL-3.0	30157	2026-12-18	false	Open source, privacy-first web analytics. Lightweight, cookie-free Google Analytics altern
+googleapis/release-please	Apache-2.0	7897	2026-12-18	false	generate release PRs based on the conventionalcommits.org spec
+DavidAnson/markdownlint-cli2	MIT	1007	2026-12-19	false	A fast, flexible, configuration-based command-line interface for linting Markdown/CommonMa
+HypothesisWorks/hypothesis	NOASSERTION	9426	2026-12-17	false	The property-based testing library for Python
+unionai-oss/pandera	MIT	4569	2026-12-19	false	A light-weight, flexible, and expressive statistical data testing library
+frictionlessdata/frictionless-py	MIT	864	2026-11-24	false	Data management framework for Python that provides functionality to describe, extract, val
+pre-commit/pre-commit	MIT	15741	2026-12-11	false	A framework for managing and maintaining multi-language pre-commit hooks.
+renovatebot/renovate	AGPL-3.0	23567	2026-12-19	false	Home of the Mend Renovate CLI: Cross-platform Dependency Automation by Mend.io
+ossf/scorecard-action	Apache-2.0	439	2026-12-16	false	Official GitHub Action for OpenSSF Scorecard.
+step-security/harden-runner	Apache-2.0	1323	2026-12-18	false	Harden-Runner is a CI/CD security agent that works like an EDR for GitHub Actions runners.
+gitleaks/gitleaks-action	NOASSERTION	698	2026-12-07	false	Protect your secrets using Gitleaks-Action

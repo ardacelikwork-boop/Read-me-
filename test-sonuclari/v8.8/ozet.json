@@ -1,0 +1,18 @@
+{
+ "python_tests": "536",
+ "python_ok": true,
+ "profit_js": "vectors: 2159 passed, 0 failed",
+ "analytics": "mock: 12 passed, 0 failed",
+ "panel": "panel tests: 79 passed, 0 failed",
+ "bandit_prod_low_med_high": "0/0/0",
+ "bandit_tools_low_med_high": "5/0/0",
+ "exit_codes": {
+  "unittest": 0,
+  "node_profit": 0,
+  "node_analytics": 0,
+  "panel": 0,
+  "bandit_prod": 0,
+  "bandit_tools": 1
+ },
+ "overall": "PASS"
+}

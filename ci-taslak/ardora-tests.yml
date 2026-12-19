@@ -1,0 +1,52 @@
+# TASLAK - ETKİN DEĞİL. Arda onaylamadan .github/workflows/ altına taşınmayacak.
+# Etkinleştirme: bu dosyayı .github/workflows/ardora-tests.yml olarak kopyala (bkz. ci-taslak/README.md).
+# Gizli anahtar kullanmaz, dış servise veri göndermez, yalnızca okuma izni ister.
+# Herkese açık depoda standart GitHub runner'ları ücretsizdir (docs.github.com, 2026-12-19 kontrol).
+name: ardora-tests
+on:
+  push:
+    branches: [main]
+    paths: ["kaynak/**", "ci-taslak/**", ".github/workflows/ardora-tests.yml"]
+  pull_request:
+    paths: ["kaynak/**", "ci-taslak/**"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: ardora-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Test araçları (sabit sürüm)
+        run: |
+          python -m pip install bandit==1.9.4
+          mkdir -p "$RUNNER_TEMP/js" && cd "$RUNNER_TEMP/js"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1
+          npx playwright install --with-deps chromium
+      - name: Testleri çalıştır (başarısızlık gizlenmez)
+        env:
+          PW_PATH: ${{ runner.temp }}/js/node_modules/playwright
+          AXE_PATH: ${{ runner.temp }}/js/node_modules/axe-core
+        run: bash ci-taslak/run-tests.sh kaynak/founders-server test-ciktisi
+      - name: Sonuç özetini iş sayfasına yaz
+        if: always()
+        run: cat test-ciktisi/OZET.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-ciktisi-${{ github.sha }}
+          path: test-ciktisi/
+          retention-days: 30
