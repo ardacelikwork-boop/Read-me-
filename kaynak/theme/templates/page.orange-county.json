@@ -1,0 +1,46 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "hero": {
+      "type": "ardora-page-hero",
+      "settings": {
+        "eyebrow": "Orange County, California",
+        "heading": "Skincare rituals, close to home",
+        "color_theme": "ivory"
+      }
+    },
+    "content": {
+      "type": "ardora-rich-content",
+      "settings": {
+        "source": "page",
+        "draft_notice": true
+      }
+    },
+    "featured": {
+      "type": "ardora-featured-products",
+      "settings": {
+        "eyebrow": "The essentials",
+        "heading": "Begin your ritual",
+        "products": [
+          "radiant-glow-facial-wash",
+          "vitamin-c-serum",
+          "peptide-anti-aging-serum",
+          "peptide-ageless-am-pm-cream"
+        ],
+        "quick_add": true,
+        "button_label_1": "Shop all",
+        "button_link_1": "shopify://collections/all"
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "content",
+    "featured"
+  ]
+}

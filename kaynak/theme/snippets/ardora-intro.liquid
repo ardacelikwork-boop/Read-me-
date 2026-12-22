@@ -2,10 +2,13 @@
   Ardora Wellness: cinematic intro.
   - Rendered from layout/theme.liquid only on the homepage when enabled in Ardora Design Settings.
   - Plays once per browser session (sessionStorage), never during shopping.
-  - Skip button visible from the first frame; Escape and any click also skip.
+  - V9.1: it never holds the page. Skip button from the first frame; a click, a tap, a key, a scroll, a swipe or the mouse
+    wheel ends it at once, and the page underneath already works (scrolling is not locked, links stay in tab order).
+  - V9.1: does not play on links into the page (#section) or in the background of a prerendered page.
+  - V9.1: its images are inside a <template>, so visitors who will not see it do not download them.
   - Hidden for prefers-reduced-motion and when Animation intensity is Off (checked in layout/theme.liquid).
   - The page below loads in parallel; the overlay never delays HTML, images or scripts.
-  - Pure CSS timeline: the overlay hides itself at the end even if JavaScript fails.
+  - Pure CSS timeline: the overlay hides itself at the end. Without JavaScript it is not shown at all.
   Timeline (share of total duration, 4 s default):
     0–17.5%  black + subtle golden light
     17.5–42.5%  emblem reveal
@@ -20,53 +23,73 @@
   assign intro_emblem = settings.ardora_intro_emblem
   assign intro_wordmark = settings.ardora_intro_wordmark | default: shop.name
 -%}
-<div
-  id="ArdoraIntro"
-  class="ardora-intro"
-  style="--ardora-intro-d: {{ intro_duration }}s;"
-  data-total="{{ intro_duration | times: 0.9 }}"
-  data-duration="{{ intro_duration }}"
->
-  <script>
-    (function () {
-      var el = document.getElementById('ArdoraIntro');
-      var seen = false;
-      try { seen = sessionStorage.getItem('ardora_intro_seen') === '1'; } catch (e) {}
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (seen || reduce) { el.parentNode.removeChild(el); return; }
-      try { sessionStorage.setItem('ardora_intro_seen', '1'); } catch (e) {}
-      document.documentElement.classList.add('ardora-intro-playing');
-      document.documentElement.style.setProperty('--ardora-intro-total', el.getAttribute('data-total') + 's');
-      var skip = function () { el.classList.add('is-skipped'); };
-      el.addEventListener('click', skip);
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') skip(); });
-    })();
-  </script>
-  <div class="ardora-intro__light" aria-hidden="true"></div>
-  <div class="ardora-intro__stage" aria-hidden="true">
-    {%- if intro_emblem == blank -%}
-      <div class="ardora-intro__lockup">
-        <img class="ardora-intro__layer ardora-intro__layer--emblem" src="{{ 'ardora-intro-layer-emblem.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
-        <img class="ardora-intro__layer ardora-intro__layer--wordmark" src="{{ 'ardora-intro-layer-wordmark.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
-        <span class="ardora-intro__sweep" style="--ardora-intro-mask: url('{{ 'ardora-intro-layer-wordmark.svg' | asset_url }}');"></span>
-        <img class="ardora-intro__layer ardora-intro__layer--tagline" src="{{ 'ardora-intro-layer-tagline.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
-      </div>
-    {%- else -%}
-      {%- if intro_emblem != blank -%}
-        <div class="ardora-intro__emblem">
-          {{
-            intro_emblem
-            | image_url: width: 360
-            | image_tag: alt: '', loading: 'eager', sizes: '180px', widths: '180, 360'
-          }}
+<template id="ArdoraIntroTemplate">
+  <div
+    id="ArdoraIntro"
+    class="ardora-intro"
+    style="--ardora-intro-d: {{ intro_duration }}s;"
+    data-total="{{ intro_duration | times: 0.9 }}"
+    data-duration="{{ intro_duration }}"
+  >
+    <div class="ardora-intro__light" aria-hidden="true"></div>
+    <div class="ardora-intro__stage" aria-hidden="true">
+      {%- if intro_emblem == blank -%}
+        <div class="ardora-intro__lockup">
+          <img class="ardora-intro__layer ardora-intro__layer--emblem" src="{{ 'ardora-intro-layer-emblem.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
+          <img class="ardora-intro__layer ardora-intro__layer--wordmark" src="{{ 'ardora-intro-layer-wordmark.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
+          <span class="ardora-intro__sweep" style="--ardora-intro-mask: url('{{ 'ardora-intro-layer-wordmark.svg' | asset_url }}');"></span>
+          <img class="ardora-intro__layer ardora-intro__layer--tagline" src="{{ 'ardora-intro-layer-tagline.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
         </div>
+      {%- else -%}
+        {%- if intro_emblem != blank -%}
+          <div class="ardora-intro__emblem">
+            {{
+              intro_emblem
+              | image_url: width: 360
+              | image_tag: alt: '', loading: 'eager', sizes: '180px', widths: '180, 360'
+            }}
+          </div>
+        {%- endif -%}
+        <p class="ardora-intro__wordmark"><span>{{ intro_wordmark | escape }}</span></p>
+        <span class="ardora-intro__rule"></span>
+        {%- if settings.ardora_intro_tagline != blank -%}
+          <p class="ardora-intro__tagline">{{ settings.ardora_intro_tagline | escape }}</p>
+        {%- endif -%}
       {%- endif -%}
-      <p class="ardora-intro__wordmark"><span>{{ intro_wordmark | escape }}</span></p>
-      <span class="ardora-intro__rule"></span>
-      {%- if settings.ardora_intro_tagline != blank -%}
-        <p class="ardora-intro__tagline">{{ settings.ardora_intro_tagline | escape }}</p>
-      {%- endif -%}
-    {%- endif -%}
+    </div>
+    <button type="button" class="ardora-intro__skip" data-ardora-intro-skip>Skip intro</button>
   </div>
-  <button type="button" class="ardora-intro__skip" data-ardora-intro-skip>Skip intro</button>
-</div>
+</template>
+<script>
+  (function () {
+    var tpl = document.getElementById('ArdoraIntroTemplate');
+    var root = document.documentElement;
+    if (!tpl.content || !window.ardoraIntroPlays) return;
+    try { sessionStorage.setItem('ardora_intro_seen', '1'); } catch (e) {}
+    var el = tpl.content.firstElementChild.cloneNode(true);
+    root.classList.add('ardora-intro-playing');
+    root.style.setProperty('--ardora-intro-total', el.getAttribute('data-total') + 's');
+    tpl.parentNode.insertBefore(el, tpl);
+    var done = false;
+    var stops = ['keydown', 'wheel', 'touchmove', 'scroll'];
+    var finish = function () {
+      if (done) return;
+      done = true;
+      stops.forEach(function (n) { window.removeEventListener(n, skip, true); });
+      if (el.parentNode) el.parentNode.removeChild(el);
+      /* "done" keeps the hero animation running instead of restarting it */
+      root.classList.remove('ardora-intro-playing');
+      root.classList.add('ardora-intro-done');
+    };
+    var skip = function () {
+      if (done || el.classList.contains('is-skipped')) return;
+      el.classList.add('is-skipped');
+      root.classList.add('ardora-intro-done');
+      window.setTimeout(finish, 260);
+    };
+    el.addEventListener('click', skip);
+    stops.forEach(function (n) { window.addEventListener(n, skip, { capture: true, passive: true }); });
+    el.addEventListener('animationend', function (e) { if (e.target === el) finish(); });
+    window.setTimeout(finish, (parseFloat(el.getAttribute('data-duration')) || 4) * 1000 + 400);
+  })();
+</script>

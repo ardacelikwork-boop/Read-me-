@@ -467,7 +467,8 @@ class MenuDrawer extends HTMLElement {
       isOpen ? this.closeMenuDrawer(event, summaryElement) : this.openMenuDrawer(summaryElement);
 
       if (window.matchMedia('(max-width: 990px)')) {
-        document.documentElement.style.setProperty('--viewport-height', `${window.innerHeight}px`);
+        // Ardora V9.1: set on the drawer, not on the page root, so opening the menu does not restyle the whole page.
+        this.style.setProperty('--viewport-height', `${window.innerHeight}px`);
       }
     } else {
       setTimeout(() => {
@@ -564,7 +565,7 @@ class HeaderDrawer extends MenuDrawer {
     this.header = this.header || document.querySelector('.section-header');
     this.borderOffset =
       this.borderOffset || this.closest('.header-wrapper').classList.contains('header-wrapper--border-bottom') ? 1 : 0;
-    document.documentElement.style.setProperty(
+    this.style.setProperty(
       '--header-bottom-position',
       `${parseInt(this.header.getBoundingClientRect().bottom - this.borderOffset)}px`
     );
@@ -589,11 +590,11 @@ class HeaderDrawer extends MenuDrawer {
 
   onResize = () => {
     this.header &&
-      document.documentElement.style.setProperty(
+      this.style.setProperty(
         '--header-bottom-position',
         `${parseInt(this.header.getBoundingClientRect().bottom - this.borderOffset)}px`
       );
-    document.documentElement.style.setProperty('--viewport-height', `${window.innerHeight}px`);
+    this.style.setProperty('--viewport-height', `${window.innerHeight}px`);
   };
 }
 

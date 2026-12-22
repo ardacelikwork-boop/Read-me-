@@ -1,0 +1,8 @@
+menu_home v90 median 272 | total/delay/processing 336/10/4  168/6/2  272/12/4  352/11/6  128/13/5
+menu_home v91 median 72 | total/delay/processing 96/6/2  96/7/3  64/8/3  72/6/2  64/6/2
+menu_collection v90 median 176 | total/delay/processing 248/9/4  128/5/3  288/11/5  176/7/3  168/5/2
+menu_collection v91 median 64 | total/delay/processing 56/6/4  64/7/5  48/6/2  72/8/3  64/7/3
+filter v90 median 176 | total/delay/processing 88/9/3  200/22/8  176/16/7  112/7/3  320/24/10
+filter v91 median 104 | total/delay/processing 112/17/8  104/23/12  136/19/10  72/13/6  56/11/5
+intro_tap v90 median 88 | total/delay/processing 120/36/5  88/23/3  56/10/1  80/24/2  88/28/2
+intro_tap v91 median 96 | total/delay/processing 96/27/3  72/17/4  112/25/0  104/22/0  96/18/3

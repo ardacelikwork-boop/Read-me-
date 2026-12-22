@@ -5,6 +5,13 @@
   Founders service from real orders), box opening. No fake scarcity, no equity language. V7: remaining + closed state.
 {%- endcomment -%}
 {%- liquid
+  comment
+    First section of its own page: the title is the page H1. On the homepage it stays H2.
+  endcomment
+  assign own_page = false
+  if request.page_type == 'page' and section.index == 1
+    assign own_page = true
+  endif
   assign s = section.settings
   assign fm = shop.metafields.ardora
   assign claimed = fm.founders_claimed.value
@@ -33,7 +40,7 @@
   <div class="a-container a-founders__grid">
     <div class="a-founders__copy">
       {%- if s.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.eyebrow | escape }}</p>{%- endif -%}
-      <h2 class="a-display a-founders__title" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.heading }}</h2>
+      {%- if own_page -%}<h1 class="a-display a-founders__title" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.heading }}</h1>{%- else -%}<h2 class="a-display a-founders__title" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.heading }}</h2>{%- endif -%}
       {%- if s.text != blank -%}<div class="a-lead a-measure" style="margin-top: 2.4rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.text }}</div>{%- endif -%}
       {%- if show_counter -%}
         {%- liquid

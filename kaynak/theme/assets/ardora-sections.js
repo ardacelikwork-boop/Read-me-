@@ -60,6 +60,12 @@
       window.publish(events().cartUpdate, { source: 'ardora', cartData: data });
     }
   }
+  /* Anonymous custom events for Shopify Customer Events (web pixels). No personal data; consent is applied by Shopify. */
+  function track(name, data) {
+    try {
+      if (window.Shopify && window.Shopify.analytics && window.Shopify.analytics.publish) window.Shopify.analytics.publish('ardora:' + name, data || {});
+    } catch (e) { /* analytics must never break the store */ }
+  }
   window.ArdoraCart = { addItems: addItems, showCart: showCart };
 
   /* ------------------------------------------------------------------ video */
@@ -343,6 +349,7 @@
             .then(function (data) {
               self.inputs.forEach(function (i) { i.checked = false; });
               self.update();
+              track('ritual_added', { item_count: items.length });
               showCart(data);
             })
             .catch(function (err) {

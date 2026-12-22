@@ -1,0 +1,30 @@
+PASS  [seo] sitemap lists home, products, collections and pages  -> 40 URLs
+PASS  [seo] all 44 pages answer with the right status
+PASS  [seo] store in draft: every page has exactly one "noindex, nofollow"
+PASS  [seo] exactly one visible H1 per page
+PASS  [seo] approved-draft titles used, 60 characters or less
+PASS  [seo] one meta description per page, matching the list
+PASS  [seo] no duplicate titles
+PASS  [seo] one canonical link per page
+PASS  [seo] all structured data is valid JSON
+PASS  [seo] mobile: no sideways scrolling at 390 px
+PASS  [seo] no missing translations
+PASS  [seo] every image has an alt attribute
+PASS  [seo] language and mobile viewport are set
+PASS  [seo] product data: name, brand, image, SKU present
+PASS  [seo] product data: NO price while prices are temporary
+PASS  [seo] no rating, review or origin claim anywhere in product data
+PASS  [seo] after launch switch: public pages open, private and empty-value pages stay noindex
+PASS  [seo] product inside a collection path points its canonical to /products/  -> https://localhost:9192/products/vitamin-c-serum
+PASS  [seo] launch switch on: Offer has price, USD, stock and shipping  -> {"price":26,"shipping":6.95}
+PASS  [seo] Orange County page opens only with its own switch
+PASS  [seo] robots.txt has the sitemap line and does not block products
+PASS  [links] 32 different internal links checked, none broken  -> ["not checked here (Shopify's own account pages): 3"]
+PASS  [links] 17 redirects: one 301 step to a working page
+PASS  [links] /: no failed file, no console error  -> []
+PASS  [links] /products/vitamin-c-serum: no failed file, no console error  -> []
+PASS  [links] /collections/all: no failed file, no console error  -> []
+PASS  [links] /cart: no failed file, no console error  -> []
+PASS  [links] /pages/founders-100: no failed file, no console error  -> []
+
+28/28 passed, 0 failed

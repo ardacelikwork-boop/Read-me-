@@ -1,0 +1,6 @@
+theme-v86 {"base warning":9,"base error":2}
+   E ValidSchemaTranslations sections/featured-product.liquid 742 't:sections.main-product.blocks.icon_with_text.settings.content.label' does not have a matching entry in 'locales/en.default.schem
+   E ValidSchemaTranslations sections/featured-product.liquid 743 't:sections.main-product.blocks.icon_with_text.settings.content.info' does not have a matching entry in 'locales/en.default.schema
+theme {"base warning":9,"base error":2}
+   E ValidSchemaTranslations sections/featured-product.liquid 742 't:sections.main-product.blocks.icon_with_text.settings.content.label' does not have a matching entry in 'locales/en.default.schem
+   E ValidSchemaTranslations sections/featured-product.liquid 743 't:sections.main-product.blocks.icon_with_text.settings.content.info' does not have a matching entry in 'locales/en.default.schema

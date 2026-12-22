@@ -1,0 +1,181 @@
+{
+ "environment": "local emulator, not Shopify",
+ "passed": 28,
+ "failed": 0,
+ "interaction": {},
+ "results": [
+  {
+   "group": "seo",
+   "name": "sitemap lists home, products, collections and pages",
+   "ok": true,
+   "detail": "40 URLs"
+  },
+  {
+   "group": "seo",
+   "name": "all 44 pages answer with the right status",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "store in draft: every page has exactly one \"noindex, nofollow\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "exactly one visible H1 per page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "approved-draft titles used, 60 characters or less",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "one meta description per page, matching the list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "no duplicate titles",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "one canonical link per page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "all structured data is valid JSON",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "mobile: no sideways scrolling at 390 px",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "no missing translations",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "every image has an alt attribute",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "language and mobile viewport are set",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "product data: name, brand, image, SKU present",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "product data: NO price while prices are temporary",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "no rating, review or origin claim anywhere in product data",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "after launch switch: public pages open, private and empty-value pages stay noindex",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "product inside a collection path points its canonical to /products/",
+   "ok": true,
+   "detail": "https://localhost:9192/products/vitamin-c-serum"
+  },
+  {
+   "group": "seo",
+   "name": "launch switch on: Offer has price, USD, stock and shipping",
+   "ok": true,
+   "detail": {
+    "price": 26,
+    "shipping": 6.95
+   }
+  },
+  {
+   "group": "seo",
+   "name": "Orange County page opens only with its own switch",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "seo",
+   "name": "robots.txt has the sitemap line and does not block products",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "links",
+   "name": "32 different internal links checked, none broken",
+   "ok": true,
+   "detail": [
+    "not checked here (Shopify's own account pages): 3"
+   ]
+  },
+  {
+   "group": "links",
+   "name": "17 redirects: one 301 step to a working page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "links",
+   "name": "/: no failed file, no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "links",
+   "name": "/products/vitamin-c-serum: no failed file, no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "links",
+   "name": "/collections/all: no failed file, no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "links",
+   "name": "/cart: no failed file, no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "links",
+   "name": "/pages/founders-100: no failed file, no console error",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

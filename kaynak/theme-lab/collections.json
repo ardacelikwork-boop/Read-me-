@@ -1,0 +1,13 @@
+[
+ {"handle":"all","title":"Shop All","tag":"*"},
+ {"handle":"signature","title":"Signature Collection","tag":"signature","template":"signature"},
+ {"handle":"sets","title":"Ritual Sets","tag":"set","template":"sets"},
+ {"handle":"cleansers","title":"Cleansers","tag":"category-cleanser"},
+ {"handle":"serums","title":"Serums","tag":"category-serum"},
+ {"handle":"moisturizers","title":"Moisturizers","tag":"category-moisturizer"},
+ {"handle":"eye-care","title":"Eye Care","tag":"category-eye-care"},
+ {"handle":"concern-fine-lines","title":"Fine Lines","tag":"concern-fine-lines","template":"concern"},
+ {"handle":"concern-dark-spots","title":"Dark Spots and Uneven Tone","tag":"concern-dark-spots","template":"concern"},
+ {"handle":"concern-hydration","title":"Hydration","tag":"concern-hydration","template":"concern"},
+ {"handle":"concern-eye-area","title":"Eye Area","tag":"concern-eye-area","template":"concern"}
+]

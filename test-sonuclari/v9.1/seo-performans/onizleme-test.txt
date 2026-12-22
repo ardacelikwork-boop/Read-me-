@@ -1,0 +1,7 @@
+PASS 41 pages open from disk without missing files, dead links or script errors -> []
+PASS intro plays
+PASS intro ends on tap
+PASS add to bag opens the drawer with the $75 line -> "You are $49.00 away from free standard shipping."
+PASS bag is kept on the cart page -> "You are $49.00 away from free standard shipping."
+PASS three pieces reach free shipping -> "Your order qualifies for free standard shipping."
+6/6 passed

@@ -1,0 +1,41 @@
+{%- comment -%}
+  Ardora V9.1: OnlineStore (Organization) structured data. Only real, filled-in values are printed.
+  - No street address: the owner has not approved publishing one.
+  - The return policy is printed only when a policy page exists AND "Return policy is approved" is on.
+{%- endcomment -%}
+{%- liquid
+  assign links = settings.social_instagram_link | append: '|' | append: settings.social_tiktok_link | append: '|' | append: settings.social_pinterest_link | append: '|' | append: settings.social_facebook_link | append: '|' | append: settings.social_youtube_link | append: '|' | append: settings.social_twitter_link | split: '|'
+  assign same_as = ''
+  for l in links
+    if l != blank
+      assign same_as = same_as | append: '|' | append: l
+    endif
+  endfor
+  assign same_as = same_as | remove_first: '|' | split: '|'
+  assign org_id = request.origin | append: '/#organization'
+-%}
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "OnlineStore",
+    "@id": {{ org_id | json }},
+    "name": {{ shop.name | json }},
+    "url": {{ request.origin | json }},
+    {%- if settings.ardora_logo_source == 'ardora' -%}
+      "logo": {{ 'ardora-favicon-192.png' | asset_url | prepend: 'https:' | json }},
+    {%- elsif settings.logo != blank -%}
+      "logo": {{ settings.logo | image_url: width: 500 | prepend: 'https:' | json }},
+    {%- endif -%}
+    {%- if settings.ardora_schema_returns_approved and shop.refund_policy.url != blank -%}
+      "hasMerchantReturnPolicy": {
+        "@type": "MerchantReturnPolicy",
+        "applicableCountry": "US",
+        "merchantReturnLink": {{ request.origin | append: shop.refund_policy.url | json }}
+      },
+    {%- endif -%}
+    {%- if settings.ardora_local_service_live -%}
+      "areaServed": { "@type": "AdministrativeArea", "name": "Orange County, California" },
+    {%- endif -%}
+    "sameAs": {{ same_as | json }}
+  }
+</script>

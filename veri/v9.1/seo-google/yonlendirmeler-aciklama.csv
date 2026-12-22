@@ -1,0 +1,18 @@
+from,to,why
+/collections/signature-collection,/collections/signature,V8.7 draft handle
+/collections/ritual-sets,/collections/sets,V8.7 draft handle
+/collections/gift-sets,/collections/sets,common guess
+/collections/best-sellers,/collections/signature,"no sales data, so there is no best seller page"
+/collections/cleanser,/collections/cleansers,singular
+/collections/serum,/collections/serums,singular
+/collections/moisturizer,/collections/moisturizers,singular
+/collections/eye-cream,/collections/eye-care,common guess
+/pages/story,/pages/our-story,template name
+/pages/about-us,/pages/about,Shopify default handle
+/pages/contact-us,/pages/contact,common guess
+/pages/founders,/pages/founders-100,short link
+/pages/faqs,/pages/faq,common guess
+/pages/ingredients-guide,/pages/ingredients,common guess
+/pages/shipping-policy,/pages/shipping,common guess
+/pages/return-policy,/pages/returns,common guess
+/products/peptide-age-defying-eye-cream,/products/anti-age-peptide-gift-box,sold only inside the gift box

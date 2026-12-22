@@ -1,0 +1,45 @@
+{
+ "environment": "local emulator, not Shopify",
+ "passed": 5,
+ "failed": 0,
+ "interaction": {},
+ "results": [
+  {
+   "group": "cart",
+   "name": "adding a product opens the bag with the $75 progress line",
+   "ok": true,
+   "detail": {
+    "eligible": 2600,
+    "text": "You are $49.00 away from free standard shipping."
+   }
+  },
+  {
+   "group": "cart",
+   "name": "cart page: the line follows quantity (1, 2, 3 pieces)",
+   "ok": true,
+   "detail": [
+    "You are $49.00 away from free standard shipping.",
+    "You are $23.00 away from free standard shipping.",
+    "Your order qualifies for free standard shipping."
+   ]
+  },
+  {
+   "group": "cart",
+   "name": "$75 reached: message changes to qualifies",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "cart",
+   "name": "emptied cart shows no progress line",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "cart",
+   "name": "no console error in the cart flow",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

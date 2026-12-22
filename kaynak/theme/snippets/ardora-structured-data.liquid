@@ -1,16 +1,23 @@
 {%- comment -%}
   Ardora: BreadcrumbList structured data for product, collection, page and article templates.
-  Product, Article, Organization and WebSite markup already come from Sense (main-product, main-article, header).
+  Product: ardora-product-schema. Store: ardora-organization-schema. Article and WebSite: Sense.
   Switch: Ardora Features > Breadcrumb structured data.
 {%- endcomment -%}
 {%- if settings.ardora_feature_breadcrumbs -%}
   {%- liquid
-    assign crumb_name = blank
+    assign crumb_name = ''
     case request.page_type
       when 'product'
         assign crumb_name = product.title
         if collection
           assign parent = collection
+        else
+          for c in product.collections
+            if c.handle != 'all' and c.handle != 'frontpage' and c.handle != 'signature'
+              assign parent = c
+              break
+            endif
+          endfor
         endif
       when 'collection'
         assign crumb_name = collection.title
@@ -21,7 +28,7 @@
         assign parent_blog = blog
     endcase
   -%}
-  {%- if crumb_name != blank -%}
+  {%- if crumb_name != '' -%}
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

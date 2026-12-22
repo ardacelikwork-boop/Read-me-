@@ -30,7 +30,7 @@
       {%- if section.settings.button_label_1 != blank -%}<a class="a-btn a-btn--link" href="{{ section.settings.button_link_1 | default: routes.all_products_collection_url }}">{{ section.settings.button_label_1 | escape }}</a>{%- endif -%}
     </div>
   {%- endif -%}
-    <div class="{% if s.layout == 'scroller' %}a-scroller a-scroller--desktop-grid{% else %}a-grid{% endif %}" style="--a-cols: {{ s.columns }}; --a-cols-m: 2;" {% if s.layout == 'scroller' %}tabindex="0" role="region" aria-label="{{ s.heading | strip_html | default: 'Featured products' | escape }}"{% endif %}>
+    <div class="{% if s.layout == 'scroller' %}a-scroller a-scroller--desktop-grid{% else %}a-grid{% endif %}" style="--a-cols: {{ s.columns }}; --a-cols-m: 2;" {% if s.layout == 'scroller' %}tabindex="0" role="region" aria-label="{{ s.heading | strip_html | default: 'Featured' | escape }}: products"{% endif %}>
       {%- if s.products != blank and s.products.count > 0 -%}
         {%- for product in s.products -%}
           {%- render 'ardora-product-card', card_product: product, ratio: s.image_ratio, show_quick_add: s.quick_add -%}

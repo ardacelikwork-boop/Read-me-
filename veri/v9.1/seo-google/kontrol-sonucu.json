@@ -1,0 +1,14 @@
+{
+ "seo_rows": 36,
+ "redirects": 17,
+ "feed_products": 9,
+ "format_errors": [],
+ "feed_ready_to_upload": false,
+ "feed_missing_for_every_product": [
+  "GTIN or confirmed MPN",
+  "final price",
+  "product photo (500x500 or larger)",
+  "real domain",
+  "stock status"
+ ]
+}

@@ -5,8 +5,11 @@
   {% render 'cart-drawer' %}
 {% endcomment %}
 
-{{ 'quantity-popover.css' | asset_url | stylesheet_tag }}
-{{ 'component-card.css' | asset_url | stylesheet_tag }}
+{%- comment -%} V9.1: the closed drawer does not need these for the first paint {%- endcomment -%}
+<link rel="stylesheet" href="{{ 'quantity-popover.css' | asset_url }}" media="print" onload="this.media='all'">
+{%- if settings.cart_drawer_collection != blank -%}
+  <link rel="stylesheet" href="{{ 'component-card.css' | asset_url }}" media="print" onload="this.media='all'">
+{%- endif -%}
 
 <script src="{{ 'cart.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'quantity-popover.js' | asset_url }}" defer="defer"></script>
@@ -86,6 +89,7 @@
           method="post"
         >
           <div id="CartDrawer-CartItems" class="drawer__contents js-contents">
+            {%- render 'ardora-shipping-progress', context: 'drawer' -%}
             {%- render 'ardora-gift-progress', context: 'drawer' -%}
             {%- render 'ardora-founders-progress', context: 'drawer' -%}
             {%- if cart != empty -%}

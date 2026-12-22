@@ -170,11 +170,12 @@ html.ardora-js .ardora-motion--subtle.ardora-reveal-on [data-ardora-reveal] { tr
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  touch-action: pan-y; /* swiping scrolls the page underneath and ends the intro */
   color: var(--ardora-gold);
   /* CSS-only end: hides itself even if JavaScript fails */
   animation: ardora-intro-out calc(var(--ardora-intro-d) * 0.14) ease calc(var(--ardora-intro-d) * 0.86) forwards;
 }
-.ardora-intro.is-skipped { animation: ardora-intro-out 0.3s ease forwards; }
+.ardora-intro.is-skipped { animation: ardora-intro-out 0.24s ease forwards; pointer-events: none; }
 .ardora-intro__light {
   position: absolute;
   inset: -20%;
@@ -254,6 +255,7 @@ html.ardora-js .ardora-motion--subtle.ardora-reveal-on [data-ardora-reveal] { tr
 .ardora-intro__layer--emblem {
   transform: scale(0.94);
   filter: blur(6px);
+  will-change: transform, opacity, filter; /* the blur runs on the GPU, not on the main thread */
   animation: ardora-emblem calc(var(--ardora-intro-d) * 0.25) var(--ardora-ease) calc(var(--ardora-intro-d) * 0.175) forwards;
 }
 .ardora-intro__layer--wordmark {

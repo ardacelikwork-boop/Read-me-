@@ -1,0 +1,56 @@
+{%- comment -%}
+  Ardora V9.1: search engine rules, in one place.
+  1. Ardora Launch & Shopping > "Keep the store out of search engines" ON (default): every page is noindex, nofollow.
+     The owner turns it off at launch. Robots.txt is NOT used for this: Google must be able to read the page to see noindex.
+  2. After launch, pages without search value stay noindex, follow: cart, search, account, gift card, 404, private member
+     tools, sorted/filtered/tagged collections, and any page or product with the tag/metafield below.
+  3. The Orange County page stays noindex until "Orange County local service is live" is on, and the Gift Atelier page
+     until the gift promotion is on (it is nearly empty before that).
+{%- endcomment -%}
+{%- liquid
+  assign rule = ''
+  if settings.ardora_draft_noindex
+    assign rule = 'noindex, nofollow'
+  else
+    case request.page_type
+      when 'cart', 'search', '404', 'password', 'gift_card', 'captcha'
+        assign rule = 'noindex, follow'
+    endcase
+    if request.page_type contains 'customers'
+      assign rule = 'noindex, follow'
+    endif
+    if request.page_type == 'collection'
+      if current_tags
+        assign rule = 'noindex, follow'
+      endif
+      if collection.sort_by != blank and collection.sort_by != collection.default_sort_by
+        assign rule = 'noindex, follow'
+      endif
+      for filter in collection.filters
+        if filter.active_values.size > 0 or filter.min_value.value != null or filter.max_value.value != null
+          assign rule = 'noindex, follow'
+        endif
+      endfor
+    endif
+    if request.page_type == 'page'
+      case template.suffix
+        when 'saved', 'activate-card', 'founders-card', 'track-order'
+          assign rule = 'noindex, follow'
+        when 'gift-atelier'
+          unless settings.ardora_gifts_enabled
+            assign rule = 'noindex, follow'
+          endunless
+        when 'orange-county'
+          unless settings.ardora_local_service_live
+            assign rule = 'noindex, follow'
+          endunless
+      endcase
+    endif
+    if product.metafields.ardora.hide_from_search.value or page.metafields.ardora.hide_from_search.value
+      assign rule = 'noindex, follow'
+    endif
+  endif
+-%}
+{%- if rule != '' -%}
+  <meta name="robots" content="{{ rule }}">
+{%- endif %}

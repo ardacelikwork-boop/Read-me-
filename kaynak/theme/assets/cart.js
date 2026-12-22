@@ -141,6 +141,16 @@ class CartItems extends HTMLElement {
         section: document.getElementById('main-cart-footer').dataset.id,
         selector: '.js-contents',
       },
+      // Ardora V9.1: the shipping, gift and Founders bars follow every quantity change.
+      ...(document.getElementById('ArdoraCartProgress')
+        ? [
+            {
+              id: 'ArdoraCartProgress',
+              section: document.getElementById('ArdoraCartProgress').dataset.id,
+              selector: '.ardora-cart-progress',
+            },
+          ]
+        : []),
     ];
   }
 
@@ -153,7 +163,7 @@ class CartItems extends HTMLElement {
     const body = JSON.stringify({
       line,
       quantity,
-      sections: this.getSectionsToRender().map((section) => section.section),
+      sections: [...new Set(this.getSectionsToRender().map((section) => section.section))],
       sections_url: window.location.pathname,
     });
 

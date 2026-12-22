@@ -1,0 +1,3 @@
+checked; problems: 0
+- layout/theme.liquid: mixed and/or (right-to-left!): settings.ardora_brand_fonts or settings.type_header_font.system? and settings.ty
+check2: 1 problems

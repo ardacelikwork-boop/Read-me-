@@ -1,0 +1,24 @@
+{%- comment -%}
+  Ardora V9.1: meta description text (escaped, max 155 characters).
+  Order: the description typed in Shopify admin > product/collection/page own text > homepage default from
+  Ardora Launch & Shopping. Prints nothing when there is no real text: no invented copy.
+{%- endcomment -%}
+{%- liquid
+  assign d = page_description
+  if d == blank
+    case request.page_type
+      when 'index'
+        assign d = settings.ardora_home_meta_description
+      when 'product'
+        assign d = product.metafields.ardora.short_description.value | default: product.description
+      when 'collection'
+        assign d = collection.description
+      when 'page'
+        assign d = page.content
+      when 'article'
+        assign d = article.excerpt_or_content
+    endcase
+  endif
+  assign d = d | strip_html | strip | truncatewords: 30, '' | truncate: 155
+-%}
+{{- d | escape_once -}}

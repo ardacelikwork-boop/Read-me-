@@ -1,0 +1,116 @@
+{
+ "environment": "local emulator, not Shopify",
+ "passed": 18,
+ "failed": 0,
+ "interaction": {},
+ "results": [
+  {
+   "group": "intro",
+   "name": "plays on the first home visit",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "is kept at about 4 s when nobody touches the page (3.6-4.6 s from first paint)",
+   "ok": true,
+   "detail": "4002 ms"
+  },
+  {
+   "group": "intro",
+   "name": "the page is normal afterwards: no scroll lock",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "does not replay in the same session",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "repeat visit does not download intro layers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "no console error",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "intro",
+   "name": "tap ends it within 500 ms",
+   "ok": true,
+   "detail": "32 ms"
+  },
+  {
+   "group": "intro",
+   "name": "Escape ends it within 500 ms",
+   "ok": true,
+   "detail": "26 ms"
+  },
+  {
+   "group": "intro",
+   "name": "Tab ends it within 500 ms",
+   "ok": true,
+   "detail": "26 ms"
+  },
+  {
+   "group": "intro",
+   "name": "mouse wheel ends it within 500 ms",
+   "ok": true,
+   "detail": "33 ms"
+  },
+  {
+   "group": "intro",
+   "name": "the same wheel movement already scrolls the page",
+   "ok": true,
+   "detail": "scrollY 400"
+  },
+  {
+   "group": "intro",
+   "name": "reduced motion: never shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "reduced motion: intro layers not downloaded",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "link to a page part (#) goes straight there",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "not on /products/vitamin-c-serum",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "not on /collections/all",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "not on /cart",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "intro",
+   "name": "without JavaScript the page is readable",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

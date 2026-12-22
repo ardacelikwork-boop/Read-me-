@@ -8,30 +8,7 @@
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var motionOff = body.classList.contains('ardora-motion--off');
 
-  /* ---- Cinematic intro: skip, Escape, cleanup ---- */
-  var intro = document.getElementById('ArdoraIntro');
-  if (intro) {
-    var removeIntro = function () {
-      if (!intro || !intro.parentNode) return;
-      intro.parentNode.removeChild(intro);
-      intro = null;
-      root.classList.remove('ardora-intro-playing');
-      document.removeEventListener('keydown', onKey);
-    };
-    var skip = function () {
-      if (!intro) return;
-      intro.classList.add('is-skipped');
-      window.setTimeout(removeIntro, 320);
-    };
-    var onKey = function (e) { if (e.key === 'Escape') skip(); };
-    document.addEventListener('keydown', onKey);
-    intro.addEventListener('click', skip);
-    intro.addEventListener('animationend', function (e) {
-      if (e.target === intro) removeIntro();
-    });
-    var d = parseFloat(intro.getAttribute('data-duration')) || 4;
-    window.setTimeout(removeIntro, d * 1000 + 400); /* safety net */
-  }
+  /* The cinematic intro is self-contained in snippets/ardora-intro.liquid (V9.1). */
 
   /* ---- Scroll reveal for [data-ardora-reveal] ---- */
   var revealOn = body.classList.contains('ardora-reveal-on') && !reduceMotion && !motionOff;

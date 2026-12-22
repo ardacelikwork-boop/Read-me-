@@ -1,0 +1,38 @@
+{
+ "environment": "local emulator, not Shopify",
+ "passed": 5,
+ "failed": 0,
+ "interaction": {},
+ "results": [
+  {
+   "group": "accessibility",
+   "name": "/: axe finds nothing",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "accessibility",
+   "name": "/products/vitamin-c-serum: axe finds nothing",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "accessibility",
+   "name": "/collections/all: axe finds nothing",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "accessibility",
+   "name": "/cart: axe finds nothing",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "group": "accessibility",
+   "name": "/pages/orange-county: axe finds nothing",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

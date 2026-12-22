@@ -1,0 +1,146 @@
+{
+ "/": {
+  "title": "Ardora Wellness | Everyday Skincare Rituals",
+  "description": "Skincare rituals from Ardora Wellness: a considered collection of cleansers, serums, creams and sets for quiet mornings and evenings."
+ },
+ "/products/radiant-glow-facial-wash": {
+  "title": "Radiant Glow Facial Wash, 145 ml | Ardora Wellness",
+  "description": "A light mousse cleanser with aloe leaf juice and blackberry fruit extract. Lifts away impurities and make-up while skin stays comfortable. 145 ml."
+ },
+ "/products/peptide-anti-aging-serum": {
+  "title": "Peptide Anti-Aging Serum, 30 ml | Ardora Wellness",
+  "description": "A smoothing face serum with 2% Hexapeptide-11 and hyaluronic acid, for plumper-looking skin and the look of fewer fine lines. 30 ml."
+ },
+ "/products/vitamin-c-serum": {
+  "title": "Vitamin C Serum with Ferulic Acid | Ardora Wellness",
+  "description": "A lightweight morning serum with 2% natural vitamin C and 1% ferulic acid, for a brighter, more even-looking tone. 30 ml."
+ },
+ "/products/double-hydration-boost-gel-ha": {
+  "title": "Hyaluronic Acid Hydration Gel | Ardora Wellness",
+  "description": "Double Hydration Boost Gel + HA: a fresh gel with multi-molecular hyaluronic acid, aloe and white tea extract that helps hold moisture in. 30 ml."
+ },
+ "/products/peptide-ageless-am-pm-cream": {
+  "title": "Peptide Ageless AM/PM Cream, 50 ml | Ardora Wellness",
+  "description": "One peptide face cream for morning and night, with hyaluronic acid and vitamins C and E. Balanced hydration and a smoother look. 50 ml."
+ },
+ "/products/brightening-eye-cream": {
+  "title": "Brightening Eye Cream, 15 ml | Ardora Wellness",
+  "description": "An eye cream with horse chestnut, grape leaf and ginkgo extracts, for a rested, refreshed look around the eyes. 15 ml."
+ },
+ "/products/pigment-perfecting-serum": {
+  "title": "Alpha-Arbutin Pigment Serum | Ardora Wellness",
+  "description": "Pigment Perfecting Serum: a lightweight alpha-arbutin serum that targets the look of dark spots for a more even-looking tone. 30 ml."
+ },
+ "/products/anti-age-peptide-gift-box": {
+  "title": "Anti-Age Peptide Gift Box | Ardora Wellness",
+  "description": "A complete peptide ritual in one box: Peptide Anti-Aging Serum 30 ml, Peptide Ageless AM/PM Cream 50 ml and Peptide Age-Defying Eye Cream 15 ml."
+ },
+ "/products/dark-spot-routine-duo": {
+  "title": "Dark Spot Routine Duo | Ardora Wellness",
+  "description": "Two serums, one brightening ritual: Vitamin C Serum 30 ml and Pigment Perfecting Serum 30 ml, for a more even-looking tone."
+ },
+ "/collections/all": {
+  "title": "Shop All Skincare | Ardora Wellness",
+  "description": "Shop the full Ardora Wellness skincare range: cleanser, serums, moisturizer, eye care and ritual sets for morning and evening."
+ },
+ "/collections/signature": {
+  "title": "Signature Skincare Collection | Ardora Wellness",
+  "description": "The Ardora Wellness Signature Collection: the skincare essentials chosen to begin a simple morning and evening ritual."
+ },
+ "/collections/sets": {
+  "title": "Skincare Sets and Gift Boxes | Ardora Wellness",
+  "description": "Skincare sets from Ardora Wellness: a peptide gift box and a serum duo, each put together as one complete ritual."
+ },
+ "/collections/cleansers": {
+  "title": "Face Cleansers | Ardora Wellness",
+  "description": "Face cleansers from Ardora Wellness. Start every ritual with a light mousse that lifts away impurities and make-up."
+ },
+ "/collections/serums": {
+  "title": "Face Serums | Ardora Wellness",
+  "description": "Face serums from Ardora Wellness with vitamin C, peptides and alpha-arbutin. Compare textures, key ingredients and when to use each one."
+ },
+ "/collections/moisturizers": {
+  "title": "Face Moisturizers | Ardora Wellness",
+  "description": "Face moisturizers from Ardora Wellness for morning and night, with peptides, hyaluronic acid and vitamins C and E."
+ },
+ "/collections/eye-care": {
+  "title": "Eye Creams | Ardora Wellness",
+  "description": "Eye care from Ardora Wellness: creams with plant extracts and hyaluronic acid for a rested, refreshed look around the eyes."
+ },
+ "/collections/concern-fine-lines": {
+  "title": "Skincare for the Look of Fine Lines | Ardora Wellness",
+  "description": "Peptide serums, creams and sets from Ardora Wellness, chosen for smoother-looking skin and the look of fewer fine lines."
+ },
+ "/collections/concern-dark-spots": {
+  "title": "Skincare for Uneven-Looking Tone | Ardora Wellness",
+  "description": "Vitamin C and alpha-arbutin skincare from Ardora Wellness, chosen for the look of dark spots and a more even-looking tone."
+ },
+ "/collections/concern-hydration": {
+  "title": "Hydrating Skincare | Ardora Wellness",
+  "description": "Hydrating skincare from Ardora Wellness with hyaluronic acid, aloe and sodium PCA, for skin that looks and feels comfortable."
+ },
+ "/collections/concern-eye-area": {
+  "title": "Skincare for the Eye Area | Ardora Wellness",
+  "description": "Ardora Wellness care for the delicate eye area, for a rested and refreshed look, morning and evening."
+ },
+ "/pages/our-story": {
+  "title": "Our Story | Ardora Wellness",
+  "description": "The story behind Ardora Wellness, and why we believe a few quiet minutes of skincare can make every day a ritual."
+ },
+ "/pages/about": {
+  "title": "About Us | Ardora Wellness",
+  "description": "About Ardora Wellness: who we are, how we choose our formulas, and what you can expect from every order."
+ },
+ "/pages/contact": {
+  "title": "Contact Us | Ardora Wellness",
+  "description": "Contact Ardora Wellness with a question about a product, an order or your membership. We are here to help."
+ },
+ "/pages/faq": {
+  "title": "Frequently Asked Questions | Ardora Wellness",
+  "description": "Answers about Ardora Wellness products, orders, shipping, returns, membership and rewards, all in one place."
+ },
+ "/pages/ingredients": {
+  "title": "Skincare Ingredients Guide | Ardora Wellness",
+  "description": "A plain-language guide to the key ingredients in Ardora Wellness skincare: peptides, vitamin C, hyaluronic acid, alpha-arbutin and more."
+ },
+ "/pages/ritual-guide": {
+  "title": "Morning and Evening Ritual Guide | Ardora Wellness",
+  "description": "Build a simple morning and evening skincare ritual with Ardora Wellness: which product comes first, and when to use it."
+ },
+ "/pages/founders-100": {
+  "title": "Founders 100 | Ardora Wellness",
+  "description": "Founders 100 by Ardora Wellness: one hundred numbered founding memberships. See how to qualify and what is included."
+ },
+ "/pages/gift-atelier": {
+  "title": "Gift Atelier | Ardora Wellness",
+  "description": "The Gift Atelier by Ardora Wellness: skincare sets and gift ideas for someone who deserves a quiet moment of care."
+ },
+ "/pages/rewards": {
+  "title": "Rewards | Ardora Wellness",
+  "description": "How Ardora Wellness rewards work: earn points on eligible orders and use them toward a future skincare ritual."
+ },
+ "/pages/shipping": {
+  "title": "Shipping | Ardora Wellness",
+  "description": "Ardora Wellness shipping information: where we ship, how rates work and how to follow your order."
+ },
+ "/pages/returns": {
+  "title": "Returns | Ardora Wellness",
+  "description": "How returns work at Ardora Wellness: what can be returned, how to start a return and how refunds are handled."
+ },
+ "/pages/journal": {
+  "title": "Journal | Ardora Wellness",
+  "description": "The Ardora Wellness Journal: skincare ritual ideas, ingredient notes and simple guides for morning and evening."
+ },
+ "/pages/support": {
+  "title": "Customer Support | Ardora Wellness",
+  "description": "Get help from Ardora Wellness with an order, a return, a product question or your member account."
+ },
+ "/pages/legal": {
+  "title": "Legal Information | Ardora Wellness",
+  "description": "Ardora Wellness legal information: terms of service, privacy, refund policy and program terms."
+ },
+ "/pages/orange-county": {
+  "title": "Skincare in Orange County, CA | Ardora Wellness",
+  "description": "Ardora Wellness skincare in Orange County, California. See which local delivery options are open and shop the full range online."
+ }
+}

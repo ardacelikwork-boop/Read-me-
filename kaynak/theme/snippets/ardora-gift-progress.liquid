@@ -80,11 +80,5 @@
         <p class="a-caption">Gift {% case i %}{% when 1 %}I{% when 2 %}II{% else %}III{% endcase %} is temporarily unavailable.</p>
       {%- endif -%}
     {%- endfor -%}
-    {%- if settings.ardora_free_shipping_threshold != blank -%}
-      {%- assign fs = settings.ardora_free_shipping_threshold | times: 100 -%}
-      <p class="a-caption a-giftbar__ship">
-        {%- if cart.total_price >= fs -%}Free shipping unlocked{%- else -%}{{ fs | minus: cart.total_price | money }} away from free shipping{%- endif -%}
-      </p>
-    {%- endif -%}
   </div>
 {%- endif -%}

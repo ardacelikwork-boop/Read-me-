@@ -1,0 +1,82 @@
+[
+ {
+  "page": "cart",
+  "view": "mobile",
+  "height_v90": 1922,
+  "height_v91": 1993,
+  "changed_percent": 16.423,
+  "first_changed_row": 21
+ },
+ {
+  "page": "collection",
+  "view": "mobile",
+  "height_v90": 2915,
+  "height_v91": 2915,
+  "changed_percent": 0.001,
+  "first_changed_row": 21
+ },
+ {
+  "page": "signature",
+  "view": "mobile",
+  "height_v90": 3111,
+  "height_v91": 3111,
+  "changed_percent": 0.001,
+  "first_changed_row": 21
+ },
+ {
+  "page": "home",
+  "view": "mobile",
+  "height_v90": 7339,
+  "height_v91": 7339,
+  "changed_percent": 0,
+  "first_changed_row": 6738
+ },
+ {
+  "page": "product",
+  "view": "mobile",
+  "height_v90": 4317,
+  "height_v91": 4317,
+  "changed_percent": 0,
+  "first_changed_row": 21
+ },
+ {
+  "page": "product",
+  "view": "desktop",
+  "height_v90": 3658,
+  "height_v91": 3658,
+  "changed_percent": 0,
+  "first_changed_row": 33
+ },
+ {
+  "page": "home",
+  "view": "desktop",
+  "height_v90": 7641,
+  "height_v91": 7641,
+  "changed_percent": 0,
+  "first_changed_row": -1
+ },
+ {
+  "page": "cart",
+  "view": "desktop",
+  "height_v90": 1675,
+  "height_v91": 1746,
+  "changed_percent": 9.467,
+  "first_changed_row": 33
+ },
+ {
+  "page": "signature",
+  "view": "desktop",
+  "height_v90": 3297,
+  "height_v91": 3297,
+  "changed_percent": 0,
+  "first_changed_row": 33
+ },
+ {
+  "page": "collection",
+  "view": "desktop",
+  "height_v90": 2671,
+  "height_v91": 2671,
+  "changed_percent": 0,
+  "first_changed_row": 33
+ }
+]

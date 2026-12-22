@@ -1,7 +1,9 @@
 <link rel="stylesheet" href="{{ 'component-list-menu.css' | asset_url }}" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="{{ 'component-search.css' | asset_url }}" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="{{ 'component-menu-drawer.css' | asset_url }}" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="{{ 'component-cart-notification.css' | asset_url }}" media="print" onload="this.media='all'">
+{%- if settings.cart_type == 'notification' -%}
+  <link rel="stylesheet" href="{{ 'component-cart-notification.css' | asset_url }}" media="print" onload="this.media='all'">
+{%- endif -%}
 
 {%- if settings.predictive_search_enabled -%}
   <link rel="stylesheet" href="{{ 'component-price.css' | asset_url }}" media="print" onload="this.media='all'">
@@ -96,7 +98,9 @@
   }
 {%- endstyle -%}
 
-<script src="{{ 'cart-notification.js' | asset_url }}" defer="defer"></script>
+{%- if settings.cart_type == 'notification' -%}
+  <script src="{{ 'cart-notification.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
 
 {%- liquid
   for block in section.blocks
@@ -108,6 +112,15 @@
 
 {% liquid
   assign header_tag = 'div'
+  comment
+    V9.1: only the logo colour that is visible at load is fetched first, the other one loads when it is shown
+  endcomment
+  assign logo_dark_first = false
+  assign logo_light_first = true
+  if template.name == 'index' and settings.ardora_header_style == 'transparent'
+    assign logo_dark_first = true
+    assign logo_light_first = false
+  endif
 
   if section.settings.sticky_header_type != 'none'
     assign header_tag = 'sticky-header'
@@ -140,14 +153,15 @@
 
     {%- if section.settings.logo_position != 'middle-center' -%}
       {%- if request.page_type == 'index' -%}
-        <h1 class="header__heading">
+        {%- comment -%} V9.1: the hero headline is the page's only H1 {%- endcomment -%}
+        <div class="header__heading">
       {%- endif -%}
           <a href="{{ routes.root_url }}" class="header__heading-link link link--text focus-inset">
             {%- if settings.ardora_logo_source == 'ardora' -%}
               <div class="header__heading-logo-wrapper ardora-header-logo-wrapper">
                 {%- if settings.ardora_header_logo_color == 'auto' -%}
-                  {%- render 'ardora-logo', kind: 'wordmark', color: 'gold', width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo ardora-header-logo--on-dark', alt: shop.name, eager: true -%}
-                  {%- render 'ardora-logo', kind: 'wordmark', color: 'black', width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo ardora-header-logo--on-light', alt: shop.name, eager: true -%}
+                  {%- render 'ardora-logo', kind: 'wordmark', color: 'gold', width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo ardora-header-logo--on-dark', alt: shop.name, eager: logo_dark_first -%}
+                  {%- render 'ardora-logo', kind: 'wordmark', color: 'black', width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo ardora-header-logo--on-light', alt: shop.name, eager: logo_light_first -%}
                 {%- else -%}
                   {%- render 'ardora-logo', kind: 'wordmark', color: settings.ardora_header_logo_color, width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo', alt: shop.name, eager: true -%}
                 {%- endif -%}
@@ -173,7 +187,7 @@
             {%- endif -%}
           </a>
       {%- if request.page_type == 'index' -%}
-        </h1>
+        </div>
       {%- endif -%}
     {%- endif -%}
 
@@ -189,14 +203,15 @@
 
     {%- if section.settings.logo_position == 'middle-center' -%}
       {%- if request.page_type == 'index' -%}
-        <h1 class="header__heading">
+        {%- comment -%} V9.1: the hero headline is the page's only H1 {%- endcomment -%}
+        <div class="header__heading">
       {%- endif -%}
           <a href="{{ routes.root_url }}" class="header__heading-link link link--text focus-inset">
             {%- if settings.ardora_logo_source == 'ardora' -%}
               <div class="header__heading-logo-wrapper ardora-header-logo-wrapper">
                 {%- if settings.ardora_header_logo_color == 'auto' -%}
-                  {%- render 'ardora-logo', kind: 'wordmark', color: 'gold', width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo ardora-header-logo--on-dark', alt: shop.name, eager: true -%}
-                  {%- render 'ardora-logo', kind: 'wordmark', color: 'black', width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo ardora-header-logo--on-light', alt: shop.name, eager: true -%}
+                  {%- render 'ardora-logo', kind: 'wordmark', color: 'gold', width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo ardora-header-logo--on-dark', alt: shop.name, eager: logo_dark_first -%}
+                  {%- render 'ardora-logo', kind: 'wordmark', color: 'black', width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo ardora-header-logo--on-light', alt: shop.name, eager: logo_light_first -%}
                 {%- else -%}
                   {%- render 'ardora-logo', kind: 'wordmark', color: settings.ardora_header_logo_color, width: settings.ardora_logo_width_desktop, class: 'header__heading-logo ardora-header-logo', alt: shop.name, eager: true -%}
                 {%- endif -%}
@@ -222,7 +237,7 @@
             {%- endif -%}
           </a>
       {%- if request.page_type == 'index' -%}
-        </h1>
+        </div>
       {%- endif -%}
     {%- endif -%}
 
@@ -307,6 +322,10 @@
     </div>
   </header>
 </{{ header_tag }}>
+<script>
+  /* V9.1: header height is known before the first paint, so the transparent header no longer shifts the hero */
+  (function () { var h = document.querySelector('.section-header'); if (h) document.documentElement.style.setProperty('--header-height', h.offsetHeight + 'px'); })();
+</script>
 
 {%- if settings.cart_type == "notification" -%}
   {%- render 'cart-notification', color_scheme: section.settings.color_scheme, desktop_menu_type: section.settings.menu_type_desktop -%}
@@ -424,28 +443,7 @@
   customElements.define('sticky-header', StickyHeader);
 {% endjavascript %}
 
-<script type="application/ld+json">
-  {
-    "@context": "http://schema.org",
-    "@type": "Organization",
-    "name": {{ shop.name | json }},
-    {% if settings.logo %}
-      "logo": {{ settings.logo | image_url: width: 500 | prepend: "https:" | json }},
-    {% endif %}
-    "sameAs": [
-      {{ settings.social_twitter_link | json }},
-      {{ settings.social_facebook_link | json }},
-      {{ settings.social_pinterest_link | json }},
-      {{ settings.social_instagram_link | json }},
-      {{ settings.social_tiktok_link | json }},
-      {{ settings.social_tumblr_link | json }},
-      {{ settings.social_snapchat_link | json }},
-      {{ settings.social_youtube_link | json }},
-      {{ settings.social_vimeo_link | json }}
-    ],
-    "url": {{ request.origin | append: page.url | json }}
-  }
-</script>
+{%- render 'ardora-organization-schema' -%}
 
 {%- if request.page_type == 'index' -%}
   {% assign potential_action_target = request.origin | append: routes.search_url | append: "?q={search_term_string}" %}

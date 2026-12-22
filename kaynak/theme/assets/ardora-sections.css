@@ -43,6 +43,7 @@
 .a-hero--center .a-hero__copy, .a-hero--bottom-center .a-hero__copy { margin-inline: auto; }
 .a-hero--center .a-btn-row, .a-hero--bottom-center .a-btn-row { justify-content: center; }
 .a-hero__copy { max-width: 76rem; }
+.a-hero__title .a-hero__line { display: block; } /* V9.1: inline text cannot move; as a block the headline is one stable element */
 .a-hero__title em { font-style: italic; color: var(--ardora-gold); }
 .a-hero__text { margin-top: 2rem; max-width: 46rem; color: rgba(var(--ardora-ivory-rgb), 0.82); }
 .a-hero .a-eyebrow { color: var(--ardora-gold); }
@@ -58,10 +59,13 @@
     animation: a-rise 1.1s var(--ardora-ease) both;
     animation-delay: calc(var(--d, 0) * 0.14s + 0.15s);
   }
-  html.ardora-intro-playing .a-hero__line { animation-delay: calc(var(--d, 0) * 0.14s + var(--ardora-intro-total, 3.6s)); }
+  /* V9.1: behind the intro the headline is already painted (only its position animates), so it is never late or missing */
+  html.ardora-intro-playing .a-hero__line, html.ardora-intro-done .a-hero__line { animation-name: a-rise-soft; animation-delay: calc(var(--d, 0) * 0.14s + var(--ardora-intro-total, 3.6s)); }
+  html.ardora-intro-done .a-hero__line { animation-delay: calc(var(--d, 0) * 0.08s); }
   .ardora-motion--medium .a-hero__media img { animation: a-slowzoom 14s ease-out both; }
 }
 @keyframes a-rise { from { opacity: 0; transform: translateY(2.4rem); } to { opacity: 1; transform: none; } }
+@keyframes a-rise-soft { from { transform: translateY(2.4rem); } to { transform: none; } }
 @keyframes a-slowzoom { from { transform: scale(1.06); } to { transform: none; } }
 
 /* ---------- Manifesto ---------- */

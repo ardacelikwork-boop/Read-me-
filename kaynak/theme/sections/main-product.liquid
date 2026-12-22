@@ -10,11 +10,15 @@
   {% endif %}
 >
   {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
-  {{ 'component-accordion.css' | asset_url | stylesheet_tag }}
+  {%- comment -%} V9.1: styles load only for the blocks and media in use {%- endcomment -%}
+  {%- assign tab_blocks = section.blocks | where: 'type', 'collapsible_tab' -%}
+  {%- assign rating_blocks = section.blocks | where: 'type', 'rating' -%}
+  {%- assign photo_media = product.media | where: 'media_type', 'image' -%}
+  {%- if tab_blocks.size > 0 -%}{{ 'component-accordion.css' | asset_url | stylesheet_tag }}{%- endif -%}
   {{ 'component-price.css' | asset_url | stylesheet_tag }}
   {{ 'component-slider.css' | asset_url | stylesheet_tag }}
-  {{ 'component-rating.css' | asset_url | stylesheet_tag }}
-  {{ 'component-deferred-media.css' | asset_url | stylesheet_tag }}
+  {%- if rating_blocks.size > 0 -%}{{ 'component-rating.css' | asset_url | stylesheet_tag }}{%- endif -%}
+  {%- if photo_media.size < product.media.size -%}{{ 'component-deferred-media.css' | asset_url | stylesheet_tag }}{%- endif -%}
 
   {% unless product.has_only_default_variant %}
     {{ 'component-product-variant-picker.css' | asset_url | stylesheet_tag }}
@@ -280,6 +284,7 @@
                         type="number"
                         name="quantity"
                         id="Quantity-{{ section.id }}"
+                        aria-labelledby="quantity-label-{{ section.id }}"
                         data-cart-quantity="{{ cart_qty }}"
                         data-min="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
                         min="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
@@ -736,9 +741,7 @@
       endif
     -%}
 
-    <script type="application/ld+json">
-      {{ product | structured_data }}
-    </script>
+    {%- render 'ardora-product-schema', product: product -%}
   </div>
 </product-info>
 

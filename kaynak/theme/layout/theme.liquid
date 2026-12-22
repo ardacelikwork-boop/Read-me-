@@ -4,27 +4,23 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    {%- if settings.ardora_draft_noindex -%}
-      {%- comment -%} V8 launch safety: draft store stays out of search engines until the owner approves launch {%- endcomment -%}
-      <meta name="robots" content="noindex, nofollow">
-    {%- endif -%}
+    {%- render 'ardora-robots-meta' -%}
     {%- if settings.ardora_google_site_verification != blank -%}
       {%- comment -%} V8.3: Google Search Console ownership (HTML tag method). Only the content value is stored. {%- endcomment -%}
       <meta name="google-site-verification" content="{{ settings.ardora_google_site_verification | strip | remove: '"' | remove: '<' | remove: '>' | escape }}">
     {%- endif -%}
-    <meta name="theme-color" content="">
+    <meta name="theme-color" content="{{ settings.ardora_color_obsidian | default: '#0E0D0C' }}">
     <link rel="canonical" href="{{ canonical_url }}">
 
     {%- if settings.favicon != blank -%}
       <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 32, height: 32 }}">
     {%- elsif settings.ardora_favicon_bundled -%}
-      <link rel="icon" type="image/svg+xml" href="{{ 'ardora-favicon.svg' | asset_url }}">
       <link rel="icon" type="image/png" sizes="32x32" href="{{ 'ardora-favicon-32.png' | asset_url }}">
       <link rel="icon" type="image/png" sizes="192x192" href="{{ 'ardora-favicon-192.png' | asset_url }}">
       <link rel="apple-touch-icon" sizes="180x180" href="{{ 'ardora-apple-touch-icon.png' | asset_url }}">
     {%- endif -%}
 
-    {%- unless settings.type_header_font.system? and settings.type_body_font.system? -%}
+    {%- unless settings.ardora_brand_fonts or settings.type_header_font.system? and settings.type_body_font.system? -%}
       <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
     {%- endunless -%}
 
@@ -35,11 +31,12 @@
       {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
     </title>
 
-    {% if page_description %}
-      <meta name="description" content="{{ page_description | escape }}">
-    {% endif %}
+    {%- capture ardora_description -%}{%- render 'ardora-meta-description' -%}{%- endcapture -%}
+    {%- if ardora_description != blank -%}
+      <meta name="description" content="{{ ardora_description }}">
+    {%- endif -%}
 
-    {% render 'meta-tags' %}
+    {% render 'meta-tags', fallback_description: ardora_description %}
 
     <script src="{{ 'constants.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'pubsub.js' | asset_url }}" defer="defer"></script>
@@ -52,6 +49,10 @@
       <script src="{{ 'animations.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
 
+    {%- if template.name == 'index' and settings.ardora_intro_enabled and settings.ardora_motion_intensity != 'off' -%}
+      {%- render 'ardora-intro-start' -%}
+    {%- endif -%}
+
     {{ content_for_header }}
 
     {%- liquid
@@ -61,11 +62,14 @@
     %}
 
     {% style %}
-      {{ settings.type_body_font | font_face: font_display: 'swap' }}
-      {{ body_font_bold | font_face: font_display: 'swap' }}
-      {{ body_font_italic | font_face: font_display: 'swap' }}
-      {{ body_font_bold_italic | font_face: font_display: 'swap' }}
-      {{ settings.type_header_font | font_face: font_display: 'swap' }}
+      {%- comment -%} V9.1: the Sense fonts are declared only when the Ardora brand fonts are off {%- endcomment -%}
+      {%- unless settings.ardora_brand_fonts -%}
+        {{ settings.type_body_font | font_face: font_display: 'swap' }}
+        {{ body_font_bold | font_face: font_display: 'swap' }}
+        {{ body_font_italic | font_face: font_display: 'swap' }}
+        {{ body_font_bold_italic | font_face: font_display: 'swap' }}
+        {{ settings.type_header_font | font_face: font_display: 'swap' }}
+      {%- endunless -%}
 
       {% for scheme in settings.color_schemes -%}
         {% assign scheme_classes = scheme_classes | append: ', .color-' | append: scheme.id %}
@@ -269,22 +273,40 @@
     {% endstyle %}
 
     {{ 'base.css' | asset_url | stylesheet_tag }}
+    {%- comment -%} V9.1: page styles start with the first request instead of being found later in the page body {%- endcomment -%}
+    {%- case template.name -%}
+      {%- when 'collection' -%}
+        {{ 'template-collection.css' | asset_url | stylesheet_tag }}
+        {{ 'component-card.css' | asset_url | stylesheet_tag }}
+        {{ 'component-price.css' | asset_url | stylesheet_tag }}
+        {{ 'component-facets.css' | asset_url | stylesheet_tag }}
+      {%- when 'product' -%}
+        {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
+        {{ 'component-price.css' | asset_url | stylesheet_tag }}
+        {{ 'component-slider.css' | asset_url | stylesheet_tag }}
+      {%- when 'cart' -%}
+        {{ 'component-cart.css' | asset_url | stylesheet_tag }}
+        {{ 'component-cart-items.css' | asset_url | stylesheet_tag }}
+        {{ 'component-totals.css' | asset_url | stylesheet_tag }}
+        {{ 'component-price.css' | asset_url | stylesheet_tag }}
+    {%- endcase -%}
     <link rel="stylesheet" href="{{ 'component-cart-items.css' | asset_url }}" media="print" onload="this.media='all'">
 
     {%- if settings.cart_type == 'drawer' -%}
       {{ 'component-cart-drawer.css' | asset_url | stylesheet_tag }}
-      {{ 'component-cart.css' | asset_url | stylesheet_tag }}
-      {{ 'component-totals.css' | asset_url | stylesheet_tag }}
-      {{ 'component-price.css' | asset_url | stylesheet_tag }}
-      {{ 'component-discounts.css' | asset_url | stylesheet_tag }}
+      {%- comment -%} V9.1: drawer details load without blocking the first paint; cart, product and collection pages still load what they need themselves {%- endcomment -%}
+      <link rel="stylesheet" href="{{ 'component-cart.css' | asset_url }}" media="print" onload="this.media='all'">
+      <link rel="stylesheet" href="{{ 'component-totals.css' | asset_url }}" media="print" onload="this.media='all'">
+      <link rel="stylesheet" href="{{ 'component-price.css' | asset_url }}" media="print" onload="this.media='all'">
+      <link rel="stylesheet" href="{{ 'component-discounts.css' | asset_url }}" media="print" onload="this.media='all'">
     {%- endif -%}
 
-    {%- unless settings.type_body_font.system? -%}
+    {%- unless settings.ardora_brand_fonts or settings.type_body_font.system? -%}
       {% comment %}theme-check-disable AssetPreload{% endcomment %}
       <link rel="preload" as="font" href="{{ settings.type_body_font | font_url }}" type="font/woff2" crossorigin>
       {% comment %}theme-check-enable AssetPreload{% endcomment %}
     {%- endunless -%}
-    {%- unless settings.type_header_font.system? -%}
+    {%- unless settings.ardora_brand_fonts or settings.type_header_font.system? -%}
       {% comment %}theme-check-disable AssetPreload{% endcomment %}
       <link rel="preload" as="font" href="{{ settings.type_header_font | font_url }}" type="font/woff2" crossorigin>
       {% comment %}theme-check-enable AssetPreload{% endcomment %}

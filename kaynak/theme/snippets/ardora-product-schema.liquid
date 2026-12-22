@@ -1,0 +1,63 @@
+{%- comment -%}
+  Ardora V9.1: Product structured data (replaces the theme default so nothing unverified is published).
+  - Price and availability (Offer) only when "Prices and stock are final" is on.
+  - Barcode is printed as GTIN only when it has 8, 12, 13 or 14 digits.
+  - Shipping data only when the standard rate is filled in; it follows the approved free shipping threshold.
+  - No rating, review, origin, certification or medical claim is ever printed here.
+  Accepts: product
+{%- endcomment -%}
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+  assign m = product.metafields.ardora
+  assign product_url = request.origin | append: product.url
+  assign desc = product.description | strip_html | strip | default: m.short_description.value
+  assign code = v.barcode | strip
+  assign gtin = false
+  if code.size == 8 or code.size == 12 or code.size == 13 or code.size == 14
+    assign digits = code | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9'
+    if digits == ''
+      assign gtin = true
+    endif
+  endif
+  assign free_from = settings.ardora_free_shipping_threshold | times: 100
+-%}
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": {{ product_url | append: '#product' | json }},
+    "name": {{ product.title | json }},
+    "url": {{ product_url | json }},
+    "description": {{ desc | json }},
+    {%- if product.images.size > 0 -%}
+      "image": [
+        {%- for image in product.images limit: 5 -%}
+          {{ image | image_url: width: 1500 | prepend: 'https:' | json }}{%- unless forloop.last -%},{%- endunless -%}
+        {%- endfor -%}
+      ],
+    {%- endif -%}
+    {%- if v.sku != blank -%}"sku": {{ v.sku | json }},{%- endif -%}
+    {%- if gtin -%}"gtin": {{ code | json }},{%- endif -%}
+    {%- if m.size.value != blank -%}"size": {{ m.size.value | json }},{%- endif -%}
+    {%- if product.type != blank -%}"category": {{ product.type | json }},{%- endif -%}
+    {%- if settings.ardora_schema_offers_live and v.price > 0 -%}
+      "offers": {
+        "@type": "Offer",
+        "url": {{ product_url | json }},
+        "price": {{ v.price | divided_by: 100.0 | json }},
+        "priceCurrency": {{ cart.currency.iso_code | json }},
+        "availability": "https://schema.org/{% if v.available %}InStock{% else %}OutOfStock{% endif %}",
+        "itemCondition": "https://schema.org/NewCondition",
+        {%- if settings.ardora_schema_shipping_rate != blank -%}
+          "shippingDetails": {
+            "@type": "OfferShippingDetails",
+            "shippingRate": { "@type": "MonetaryAmount", "currency": "USD", "value": {% if free_from > 0 and v.price >= free_from %}0{% else %}{{ settings.ardora_schema_shipping_rate }}{% endif %} },
+            "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "US" }
+          },
+        {%- endif -%}
+        "seller": { "@id": {{ request.origin | append: '/#organization' | json }} }
+      },
+    {%- endif -%}
+    "brand": { "@type": "Brand", "name": {{ product.vendor | default: shop.name | json }} }
+  }
+</script>

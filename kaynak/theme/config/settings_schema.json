@@ -517,7 +517,7 @@
         "type": "number",
         "id": "ardora_free_shipping_threshold",
         "label": "Free shipping threshold (display only)",
-        "info": "Shows a progress line in the cart. Must match your Shopify shipping rates; the theme does not change shipping prices."
+        "info": "Approved rule: $75 and up, standard online orders. Shows a progress line in the cart. Must match your Shopify shipping rates; the theme does not change shipping prices."
       }
     ]
   },
@@ -582,6 +582,44 @@
         "id": "ardora_google_site_verification",
         "label": "Google Search Console verification code",
         "info": "HTML tag method: paste only the content value (the long code), not the whole tag. Verification works while draft mode is on; pages are indexed only after draft mode is turned off."
+      },
+      {
+        "type": "textarea",
+        "id": "ardora_home_meta_description",
+        "label": "Homepage search description",
+        "default": "Cleansers, serums and creams from Ardora Wellness, chosen for a calm daily skincare ritual, morning and evening.",
+        "info": "Used only when Online Store > Preferences has no homepage meta description. Up to 155 characters."
+      },
+      {
+        "type": "header",
+        "content": "Search data for Google (off until confirmed)"
+      },
+      {
+        "type": "checkbox",
+        "id": "ardora_schema_offers_live",
+        "label": "Prices and stock are final",
+        "default": false,
+        "info": "Adds price and availability to the product data Google reads. Keep off while prices are temporary."
+      },
+      {
+        "type": "checkbox",
+        "id": "ardora_schema_returns_approved",
+        "label": "Return policy is approved",
+        "default": false,
+        "info": "Links the published refund policy in the store data Google reads."
+      },
+      {
+        "type": "number",
+        "id": "ardora_schema_shipping_rate",
+        "label": "Standard US shipping rate below the free shipping threshold",
+        "info": "Leave empty until the rate is set in Shopify. Used only in the data Google reads; must match Shopify."
+      },
+      {
+        "type": "checkbox",
+        "id": "ardora_local_service_live",
+        "label": "Orange County local service is live",
+        "default": false,
+        "info": "On: the Orange County page can be indexed and the store data names the service area. Keep off until local delivery is approved."
       },
       {
         "type": "header",

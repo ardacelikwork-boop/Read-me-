@@ -8,6 +8,10 @@
   if live == false and request.design_mode == false
     assign hide = true
   endif
+  assign own_page = false
+  if request.page_type == 'page' and section.index == 1
+    assign own_page = true
+  endif
 -%}
 {%- unless hide -%}
 <section
@@ -21,7 +25,7 @@
     <div class="a-head{% if section.settings.heading_alignment == 'center' %} a-head--center{% endif %}">
       <div>
         {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
-        {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.heading != blank -%}{%- if own_page -%}<h1 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h1>{%- else -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}{%- endif -%}
         {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
       </div>
       
@@ -66,6 +70,12 @@
   </div>
 </section>
 {%- endunless -%}
+{%- if hide and own_page -%}
+  {%- comment -%} Promotion off: the page still needs its title. {%- endcomment -%}
+  <div class="a-section a-theme-{{ section.settings.color_theme }}" style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: 0px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: 0px;">
+    <div class="a-container"><h1 class="a-h1">{{ page.title | escape }}</h1></div>
+  </div>
+{%- endif -%}
 
 {% schema %}
 {

@@ -1,0 +1,141 @@
+{
+ "environment": "local emulator, not Shopify",
+ "passed": 4,
+ "failed": 0,
+ "interaction": {
+  "v90": {
+   "home": {
+    "worst": 344,
+    "runs": [
+     192,
+     280,
+     344
+    ],
+    "error": null
+   },
+   "product": {
+    "worst": 88,
+    "runs": [
+     88,
+     72,
+     80
+    ],
+    "error": null
+   },
+   "collection": {
+    "worst": 200,
+    "runs": [
+     184,
+     200,
+     144
+    ],
+    "error": null
+   },
+   "cart": {
+    "worst": 56,
+    "runs": [
+     32,
+     56,
+     48
+    ],
+    "error": null
+   }
+  },
+  "v91": {
+   "home": {
+    "worst": 120,
+    "runs": [
+     120,
+     112,
+     104
+    ],
+    "error": null
+   },
+   "product": {
+    "worst": 88,
+    "runs": [
+     88,
+     72,
+     72
+    ],
+    "error": null
+   },
+   "collection": {
+    "worst": 120,
+    "runs": [
+     120,
+     112,
+     80
+    ],
+    "error": null
+   },
+   "cart": {
+    "worst": 48,
+    "runs": [
+     48,
+     48,
+     48
+    ],
+    "error": null
+   }
+  }
+ },
+ "results": [
+  {
+   "group": "interaction (lab, 4x slower CPU)",
+   "name": "home: slowest tap or click 200 ms or less",
+   "ok": true,
+   "detail": {
+    "v90": 344,
+    "v91": 120,
+    "runs": [
+     120,
+     112,
+     104
+    ]
+   }
+  },
+  {
+   "group": "interaction (lab, 4x slower CPU)",
+   "name": "product: slowest tap or click 200 ms or less",
+   "ok": true,
+   "detail": {
+    "v90": 88,
+    "v91": 88,
+    "runs": [
+     88,
+     72,
+     72
+    ]
+   }
+  },
+  {
+   "group": "interaction (lab, 4x slower CPU)",
+   "name": "collection: slowest tap or click 200 ms or less",
+   "ok": true,
+   "detail": {
+    "v90": 200,
+    "v91": 120,
+    "runs": [
+     120,
+     112,
+     80
+    ]
+   }
+  },
+  {
+   "group": "interaction (lab, 4x slower CPU)",
+   "name": "cart: slowest tap or click 200 ms or less",
+   "ok": true,
+   "detail": {
+    "v90": 56,
+    "v91": 48,
+    "runs": [
+     48,
+     48,
+     48
+    ]
+   }
+  }
+ ]
+}

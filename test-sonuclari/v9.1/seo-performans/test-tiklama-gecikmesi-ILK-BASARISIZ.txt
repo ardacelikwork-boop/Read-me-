@@ -1,0 +1,6 @@
+FAIL  [interaction (lab, 4x slower CPU)] home: slowest tap or click 200 ms or less  -> {"v90":192,"v91":376,"runs":[288,376,256]}
+PASS  [interaction (lab, 4x slower CPU)] product: slowest tap or click 200 ms or less  -> {"v90":184,"v91":96,"runs":[88,72,96]}
+FAIL  [interaction (lab, 4x slower CPU)] collection: slowest tap or click 200 ms or less  -> {"v90":240,"v91":352,"runs":[280,160,352]}
+PASS  [interaction (lab, 4x slower CPU)] cart: slowest tap or click 200 ms or less  -> {"v90":32,"v91":48,"runs":[24,40,48]}
+
+2/4 passed, 2 failed

@@ -12,9 +12,26 @@
   {% render 'facets', results: collection, enable_filtering: true, enable_sorting: true, filter_type: 'vertical', paginate: paginate %}
 {% endcomment %}
 
-{{ 'component-show-more.css' | asset_url | stylesheet_tag }}
-{{ 'component-swatch-input.css' | asset_url | stylesheet_tag }}
-{{ 'component-swatch.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  comment
+    V9.1: filter styles load only when a filter needs them
+  endcomment
+  assign has_swatch_filter = false
+  assign has_long_filter = false
+  for filter in results.filters
+    if filter.presentation == 'swatch' or filter.presentation == 'image'
+      assign has_swatch_filter = true
+    endif
+    if filter.values.size > 10
+      assign has_long_filter = true
+    endif
+  endfor
+-%}
+{%- if has_long_filter -%}{{ 'component-show-more.css' | asset_url | stylesheet_tag }}{%- endif -%}
+{%- if has_swatch_filter -%}
+  {{ 'component-swatch-input.css' | asset_url | stylesheet_tag }}
+  {{ 'component-swatch.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
 
 {%- liquid
   assign sort_by = results.sort_by | default: results.default_sort_by

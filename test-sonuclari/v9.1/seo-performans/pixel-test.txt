@@ -1,0 +1,7 @@
+PASS empty ID sends nothing
+PASS no consent sends nothing
+PASS consent withdrawn sends nothing
+PASS consent given later sends the event
+PASS wrong or manipulated data is refused
+PASS page view is off and only the one Ardora event is subscribed
+6/6 passed

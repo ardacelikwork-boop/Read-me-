@@ -1,0 +1,20 @@
+PASS  [intro] plays on the first home visit
+PASS  [intro] is kept at about 4 s when nobody touches the page (3.6-4.6 s from first paint)  -> 4002 ms
+PASS  [intro] the page is normal afterwards: no scroll lock
+PASS  [intro] does not replay in the same session
+PASS  [intro] repeat visit does not download intro layers
+PASS  [intro] no console error  -> []
+PASS  [intro] tap ends it within 500 ms  -> 32 ms
+PASS  [intro] Escape ends it within 500 ms  -> 26 ms
+PASS  [intro] Tab ends it within 500 ms  -> 26 ms
+PASS  [intro] mouse wheel ends it within 500 ms  -> 33 ms
+PASS  [intro] the same wheel movement already scrolls the page  -> scrollY 400
+PASS  [intro] reduced motion: never shown
+PASS  [intro] reduced motion: intro layers not downloaded
+PASS  [intro] link to a page part (#) goes straight there
+PASS  [intro] not on /products/vitamin-c-serum
+PASS  [intro] not on /collections/all
+PASS  [intro] not on /cart
+PASS  [intro] without JavaScript the page is readable
+
+18/18 passed, 0 failed

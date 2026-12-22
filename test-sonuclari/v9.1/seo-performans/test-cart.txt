@@ -1,0 +1,7 @@
+PASS  [cart] adding a product opens the bag with the $75 progress line  -> {"eligible":2600,"text":"You are $49.00 away from free standard shipping."}
+PASS  [cart] cart page: the line follows quantity (1, 2, 3 pieces)  -> ["You are $49.00 away from free standard shipping.","You are $23.00 away from free standard shipping.","Your order qualifies for free standard shipping."]
+PASS  [cart] $75 reached: message changes to qualifies
+PASS  [cart] emptied cart shows no progress line
+PASS  [cart] no console error in the cart flow  -> []
+
+5/5 passed, 0 failed

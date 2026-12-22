@@ -48,8 +48,13 @@
       {%- endif -%}
     </div>
 
-    {%- render 'ardora-gift-progress', context: 'cart' -%}
-    {%- render 'ardora-founders-progress', context: 'cart' -%}
+    <div id="ArdoraCartProgress" data-id="{{ section.id }}">
+      <div class="ardora-cart-progress">
+        {%- render 'ardora-shipping-progress', context: 'cart' -%}
+        {%- render 'ardora-gift-progress', context: 'cart' -%}
+        {%- render 'ardora-founders-progress', context: 'cart' -%}
+      </div>
+    </div>
 
     <form action="{{ routes.cart_url }}" class="cart__contents critical-hidden" method="post" id="cart">
       <div class="cart__items" id="main-cart-items" data-id="{{ section.id }}">
@@ -98,7 +103,11 @@
                             src="{{ item.image | image_url: width: 300 }}"
                             class="cart-item__image {% if item.parent_relationship.parent != null %}global-media-settings{% endif %}"
                             alt="{{ item.image.alt | escape }}"
-                            loading="lazy"
+                            {% if item.index < 2 %}
+                              loading="eager" fetchpriority="high"
+                            {% else %}
+                              loading="lazy"
+                            {% endif %}
                             width="150"
                             height="{{ 150 | divided_by: item.image.aspect_ratio | ceil }}"
                           >

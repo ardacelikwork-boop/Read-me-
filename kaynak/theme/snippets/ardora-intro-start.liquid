@@ -1,0 +1,16 @@
+{%- comment -%}
+  Ardora V9.1: decides in <head>, before the stylesheets, if the cinematic intro will play in this visit, and only then
+  starts loading its three logo layers. Everybody else downloads nothing. The markup is in snippets/ardora-intro.liquid.
+{%- endcomment -%}
+<script>
+  (function () {
+    var seen = false;
+    try { seen = sessionStorage.getItem('ardora_intro_seen') === '1'; } catch (e) {}
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (seen || reduce || document.prerendering || location.hash.length > 1) return;
+    window.ardoraIntroPlays = true;
+    {%- if settings.ardora_intro_emblem == blank %}
+      [{{ 'ardora-intro-layer-emblem.svg' | asset_url | json }}, {{ 'ardora-intro-layer-wordmark.svg' | asset_url | json }}, {{ 'ardora-intro-layer-tagline.svg' | asset_url | json }}].forEach(function (src) { var img = new Image(); img.fetchPriority = 'high'; img.src = src; });
+    {%- endif %}
+  })();
+</script>

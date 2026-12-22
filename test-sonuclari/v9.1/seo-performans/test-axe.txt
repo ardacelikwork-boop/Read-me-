@@ -1,0 +1,7 @@
+PASS  [accessibility] /: axe finds nothing  -> []
+PASS  [accessibility] /products/vitamin-c-serum: axe finds nothing  -> []
+PASS  [accessibility] /collections/all: axe finds nothing  -> []
+PASS  [accessibility] /cart: axe finds nothing  -> []
+PASS  [accessibility] /pages/orange-county: axe finds nothing  -> []
+
+5/5 passed, 0 failed

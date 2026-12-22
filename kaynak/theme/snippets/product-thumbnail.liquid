@@ -26,9 +26,16 @@
 {% endcomment %}
 
 {%- liquid
+  assign media_priority = 'auto'
   unless lazy_load == false
     assign lazy = 'lazy'
   endunless
+  if lazy_load == false and position == 1
+    comment
+      V9.1: the main product photo is the largest element on screen (LCP), so it is requested first
+    endcomment
+    assign media_priority = 'high'
+  endif
 
   assign desktop_columns = 1
   if desktop_layout == 'columns' and media_count > 1
@@ -84,6 +91,7 @@
         | image_tag:
           class: image_class,
           loading: lazy,
+          fetchpriority: media_priority,
           sizes: sizes,
           widths: '246, 493, 600, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946'
       }}

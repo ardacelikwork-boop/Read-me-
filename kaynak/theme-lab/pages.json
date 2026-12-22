@@ -1,0 +1,97 @@
+[
+ {
+  "handle": "our-story",
+  "title": "Our Story",
+  "template": "story"
+ },
+ {
+  "handle": "about",
+  "title": "About",
+  "template": "about"
+ },
+ {
+  "handle": "contact",
+  "title": "Contact",
+  "template": "contact"
+ },
+ {
+  "handle": "faq",
+  "title": "FAQ",
+  "template": "faq"
+ },
+ {
+  "handle": "ingredients",
+  "title": "Ingredients Guide",
+  "template": "ingredients"
+ },
+ {
+  "handle": "ritual-guide",
+  "title": "Ritual Guide",
+  "template": "ritual-guide"
+ },
+ {
+  "handle": "founders-100",
+  "title": "Founders 100",
+  "template": "founders-100"
+ },
+ {
+  "handle": "gift-atelier",
+  "title": "Gift Atelier",
+  "template": "gift-atelier"
+ },
+ {
+  "handle": "rewards",
+  "title": "Rewards",
+  "template": "rewards"
+ },
+ {
+  "handle": "track-order",
+  "title": "Track Order",
+  "template": "track-order"
+ },
+ {
+  "handle": "shipping",
+  "title": "Shipping",
+  "template": "shipping"
+ },
+ {
+  "handle": "returns",
+  "title": "Returns",
+  "template": "returns"
+ },
+ {
+  "handle": "journal",
+  "title": "Journal",
+  "template": "journal-landing"
+ },
+ {
+  "handle": "support",
+  "title": "Support",
+  "template": "support"
+ },
+ {
+  "handle": "saved",
+  "title": "Saved",
+  "template": "saved"
+ },
+ {
+  "handle": "activate-card",
+  "title": "Activate Card",
+  "template": "activate-card"
+ },
+ {
+  "handle": "founders-card",
+  "title": "Founders Card",
+  "template": "founders-card"
+ },
+ {
+  "handle": "legal",
+  "title": "Legal",
+  "template": "legal"
+ },
+ {
+  "handle": "orange-county",
+  "title": "Orange County",
+  "template": "orange-county"
+ }
+]
