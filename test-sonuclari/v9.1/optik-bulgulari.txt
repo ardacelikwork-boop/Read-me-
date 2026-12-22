@@ -1,0 +1,12 @@
+F01  not reproduced  Dec 19 stock value before / after the next day's purchase: $162.90 / $162.90
+F02  not reproduced  stock value added by the return / product cost reversed in profit: $18.10 / $18.10
+F03  not reproduced  one request sent twice -> sales, units left of 9: ['LS-000001', 'LS-000001'], 8
+F03  not reproduced  a sale without any request id: refused: request_id_required
+F04  not reproduced  encrypted backup restored to an empty folder, sales + stock + movements identical: True
+F05  not reproduced  tax in the day report: {'collected': '2.50', 'refunded': '0.00', 'net': '2.50'}
+F06  not reproduced  two promises of 9 units with 9 on hand: ['reserved', 'refused: insufficient_stock']
+F07  not reproduced  refund reason stored: True
+F07  not reproduced  by-product revenue after a full refund / total net revenue: $0.00 / $0.00
+F08  not reproduced  owner token after 365 days: refused: unauthorized
+
+0 of 10 checks reproduce a finding in founders-server

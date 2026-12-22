@@ -112,8 +112,8 @@ class OwnerConsole:
             alerts.append({"level": "warning", "what": "card_stock_low", "count": stock.get("stock", 0)})
         if liab["owed"]:
             alerts.append({"level": "info", "what": "points_owed_after_refunds", "points": liab["owed"]})
-        if liab["pending"] + liab["available"] and liab["value_usd"] is None:
-            alerts.append({"level": "info", "what": "points_value_not_approved"})
+        if liab["pending"] + liab["available"]:
+            alerts.append({"level": "info", "what": "points_liability", "usd": liab["value_usd"], "redemption": "off"})
         out = {"data": "local simulation", "founders": base["founders"], "cards": stock, "points": liab, "webhooks": qs,
                "rewards": base.get("rewards"), "alerts": alerts, "pending_approvals": self.pending()}
         if self.roles.get(actor) == "support":

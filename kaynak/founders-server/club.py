@@ -39,6 +39,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
+import rules
 from migrations import Migrator, connect
 
 DAY = 86400
@@ -833,8 +834,8 @@ class Club:
 
     # ------------------------------------------------------------------ owner view
     def liability(self):
-        """Outstanding points (pending + available) across all members. The money value stays unknown until the owner
-        approves a rate; value_usd is None then."""
+        """Outstanding points (pending + available) across all members and what they would cost at the approved rate
+        (V9.1: 100 points = $2). Redemption itself stays off until the owner decides how points are spent."""
         def q(db):
             cids = [r[0] for r in db.execute("SELECT DISTINCT customer_id FROM club_orders WHERE state='paid'")]
             tot = {"members": len(cids), "pending": 0, "available": 0, "owed": 0}
@@ -843,7 +844,7 @@ class Club:
                 tot["pending"] += b["pending"]
                 tot["available"] += b["available"]
                 tot["owed"] += b["owed"]
-            tot["value_usd"] = None
+            tot["value_usd"] = "%.2f" % (rules.points_value_cents(tot["pending"] + tot["available"]) / 100)
             return tot
         return self._read(q)
 

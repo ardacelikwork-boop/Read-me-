@@ -106,7 +106,8 @@ def _v1(db):
         db.execute(t)
 
 
-MIGRATIONS = Migrator("opsadmin", [(1, "V8.7 owner operations store", _v1), (2, "V9.0 sessions, key expiry, second step", SA.SCHEMA)])
+MIGRATIONS = Migrator("opsadmin", [(1, "V8.7 owner operations store", _v1), (2, "V9.0 sessions, key expiry, second step", SA.SCHEMA),
+                                  (3, "V9.1 known sign-in addresses", SA.SCHEMA_V91)])
 AUTH_AUDIT_MAX = 20                          # audit rows for rejected tokens per 15 minutes, so a flood can't fill the disk
 
 

@@ -1,4 +1,4 @@
-// Local Inventory core (V9.0): web/localinv.js must give the same results as localinv.py.
+// Local Inventory core (V9.1): web/localinv.js must give the same results as localinv.py.
 // node tests_js/localinv.test.js   (runs python3 tools/local_parity.py; RANDOM=n to change the random scenario count)
 const path = require("path"), { execFileSync } = require("child_process");
 const ROOT = path.join(__dirname, "..");
@@ -43,6 +43,10 @@ function runJS(ops) {
         case "items": r = core.items(); break;
         case "movements": r = core.movements(a.sku || null, a.limit || 200); break;
         case "sales": r = core.sales(a.status || null, a.limit || 100); break;
+        case "lots": r = core.lots(); break;
+        case "trace": r = core.trace(a.sku, a.lot); break;
+        case "recall": r = core.recall(a.sku, a.body); break;
+        case "set_budget": r = core.setBudget(a.body); break;
         default: throw new Error("op " + op.op);
       }
       out.push({ ok: JSON.parse(JSON.stringify(r)) });

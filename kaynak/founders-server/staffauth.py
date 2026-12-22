@@ -8,7 +8,13 @@
     logout, or when the owner ends it. The role is read from the staff row on every call;
   * failed sign-ins are counted in the database per person + address, per person and per address. Once blocked, further
     tries are refused without checking the key and without writing anything.
-"""
+V9.1:
+  * a stranger who keeps guessing can't lock a real person out: the per-person limit does not count for an address that person
+    signed in from during the last 30 days (the limits per address and per person + address still do);
+  * in production operators need the second step too;
+  * a sign-in from a new address is written to the audit log as auth.new_address;
+  * recover_owner() is the emergency way back in after a lost phone and key. It works only on the server itself
+    (tools/owner_recovery.py), needs the server's secret key, ends all sessions of that person and is audited."""
 import base64
 import hashlib
 import hmac
@@ -21,6 +27,8 @@ import vault as V
 KEY_DAYS = 90
 IDLE, ABSOLUTE = 30 * 60, 12 * 3600
 MFA_ROLES = ("owner",)
+MFA_ROLES_LIVE = ("owner", "operator")      # V9.1 production: whoever can change stock, sales or members needs the second step
+KNOWN_DAYS = 30                             # V9.1 an address this person signed in from lately
 WINDOW = 15 * 60
 LIMITS = {"pair": 5, "staff": 20, "ip": 20}
 SESSION_PREFIX, KEY_PREFIX = "ses_", "key_"
@@ -38,6 +46,7 @@ CREATE TABLE ops_recovery (shop TEXT NOT NULL, staff_id TEXT NOT NULL, code_hash
   PRIMARY KEY (shop, staff_id, code_hash));
 CREATE TABLE ops_login_fails (shop TEXT NOT NULL, bucket TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX ops_login_fails_bucket ON ops_login_fails(shop, bucket, at)"""
+SCHEMA_V91 = "CREATE TABLE ops_known (shop TEXT NOT NULL, bucket TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (shop, bucket))"
 
 
 def digest(kind, value):
@@ -69,7 +78,11 @@ class StaffAuth:
 
     def _blocked(self, db, buckets):
         now = self.s._now()
+        known = db.execute("SELECT 1 FROM ops_known WHERE shop=? AND bucket=? AND at>?",
+                           (self.s.shop, buckets["pair"], now - KNOWN_DAYS * 86400)).fetchone()
         for kind, b in buckets.items():
+            if kind == "staff" and known:
+                continue
             rows = [r[0] for r in db.execute("SELECT at FROM ops_login_fails WHERE shop=? AND bucket=? AND at>? ORDER BY at DESC LIMIT ?",
                                              (self.s.shop, b, now - WINDOW, LIMITS[kind]))]
             if len(rows) == LIMITS[kind]:
@@ -128,7 +141,7 @@ class StaffAuth:
             if expires <= self.s._now():
                 return fail(db, "key_expired")
             out = {"status": "signed_in"}
-            if role in MFA_ROLES or confirmed:
+            if role in (MFA_ROLES_LIVE if self.s.env == "production" else MFA_ROLES) or confirmed:
                 if sealed is None:
                     if self.key is None:
                         raise V.VaultError("ARDORA_SECRET_KEY is needed for the second sign-in step")
@@ -152,6 +165,10 @@ class StaffAuth:
                     out["recovery_codes"] = codes
                     self.s._audit(db, (sid, role), "auth.mfa_setup", sid, True)
             db.execute("DELETE FROM ops_login_fails WHERE shop=? AND bucket=?", (self.s.shop, buckets["pair"]))
+            if not db.execute("SELECT 1 FROM ops_known WHERE shop=? AND bucket=?", (self.s.shop, buckets["pair"])).fetchone():
+                self.s._audit(db, (sid, role), "auth.new_address", sid, True)
+            db.execute("DELETE FROM ops_known WHERE at<?", (self.s._now() - KNOWN_DAYS * 86400,))
+            db.execute("INSERT OR REPLACE INTO ops_known(shop,bucket,at) VALUES (?,?,?)", (self.s.shop, buckets["pair"], self.s._now()))
             self.s._audit(db, (sid, role), "auth.login", sid, True)
             out.update({"session": self._open(db, sid), "expires_at": self.s._now() + ABSOLUTE})
             return out
@@ -182,6 +199,29 @@ class StaffAuth:
             self.s._audit(db, who, "auth.logout", who[0], True)
         self.s._tx(tx)
         return {"status": "signed_out"}
+
+    def recover_owner(self, staff_id):
+        """Server console only: new key, second step set up again, every session of this owner ended. Returns the key once."""
+        from opsadmin import NotFound
+        if self.key is None:
+            raise V.VaultError("ARDORA_SECRET_KEY is needed")
+
+        def tx(db):
+            r = db.execute("SELECT mfa_secret FROM ops_staff WHERE shop=? AND staff_id=? AND role='owner'", (self.s.shop, staff_id)).fetchone()
+            if not r:
+                raise NotFound("not_found", "no such owner")
+            if r[0] is not None:
+                V.unseal(self.key, r[0], self._label(staff_id))      # proves this is the server's own key, not any key
+            key = KEY_PREFIX + secrets.token_urlsafe(32)
+            db.execute("UPDATE ops_staff SET token_hash=?, key_expires_at=?, active=1, mfa_secret=NULL, mfa_confirmed=0 WHERE shop=? AND staff_id=?",
+                       (self.s.key_hash(key), self.s._now() + KEY_DAYS * 86400, self.s.shop, staff_id))
+            db.execute("DELETE FROM ops_recovery WHERE shop=? AND staff_id=?", (self.s.shop, staff_id))
+            db.execute("DELETE FROM ops_known WHERE shop=?", (self.s.shop,))
+            db.execute("DELETE FROM ops_login_fails WHERE shop=?", (self.s.shop,))
+            ended = self._end(db, staff_id)
+            self.s._audit(db, ("server-console", "owner"), "auth.owner_recovered", staff_id, True, {"sessions_ended": ended})
+            return key
+        return self.s._tx(tx)
 
     # ------------------------------------------------------------------ staff administration (owner)
     def staff(self, token):

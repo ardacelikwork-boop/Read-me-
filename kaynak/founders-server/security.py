@@ -39,7 +39,8 @@ LIMITS = {   # (requests, seconds) per key kind; drafts, tune after real traffic
     "customer_write": (10, 60),
 }
 MAX_SKEW = 300
-WRITE_PATHS = {"/apps/club/redeem", "/apps/club/drop/reveal", "/apps/club/drop/shipping"}
+WRITE_PATHS = {"/apps/club/redeem", "/apps/club/drop/reveal", "/apps/club/drop/shipping",
+               "/apps/club/member-code", "/apps/club/claim"}
 PROXY_PREFIXES = {"/apps/club", "/apps/ardora"}   # the app proxy prefixes configured for this app
 SINGLE = ("shop", "timestamp", "path_prefix", "logged_in_customer_id", "signature")
 
@@ -76,12 +77,13 @@ def safe_log_detail(detail):
 
 class MemberGateway:
     def __init__(self, founders, club, app_secret, limiter, legacy=None, drops=None, clock=time.time, max_skew=MAX_SKEW,
-                 shop_domain=None):
+                 shop_domain=None, local=None):
         if not app_secret or len(app_secret) < 16:
             raise ValueError("app secret missing or too short (SHOPIFY_API_SECRET)")
         self.shop = (shop_domain or os.environ.get("SHOP_DOMAIN") or "").strip().lower() or None
         self.f, self.club, self.secret, self.rl = founders, club, app_secret, limiter
         self.legacy, self.drops, self.clock, self.max_skew = legacy, drops, clock, max_skew
+        self.local = local            # V9.1 localinv.LocalInventory: member code and claim code
 
     def _deny(self, kind, detail, code=401, error="unauthorized"):
         self.f.security_event(kind, "warning", detail=safe_log_detail(detail))
@@ -152,6 +154,10 @@ class MemberGateway:
                 if not 8 <= len(key) <= 64:
                     return 400, {"error": "bad_request"}
                 return 200, self.club.redeem(cid, str(data.get("reward_id") or ""), "%s:%s" % (cid, key))
+            if path == "/apps/club/member-code" and self.local:
+                return 200, self.local.member_code(cid)
+            if path == "/apps/club/claim" and self.local:
+                return 200, self.local.claim(cid, data.get("code"))
             if path == "/apps/club/drop" and self.drops:
                 return 200, self.drops.panel(cid)
             if path == "/apps/club/drop/reveal" and self.drops:
@@ -165,7 +171,7 @@ class MemberGateway:
             return 400, {"error": e.code}
         except Exception as e:
             if hasattr(e, "code") and hasattr(e, "message"):
-                return 400, {"error": e.code}
+                return 429 if getattr(e, "status", 0) == 429 else 400, {"error": e.code}
             raise
         return 404, {"error": "not_found"}
 

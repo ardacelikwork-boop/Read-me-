@@ -1,10 +1,10 @@
 """Backup, disaster and rollback drill with synthetic data, through the same commands an operator types.
 
-  python3 tools/restore_drill.py [--v89 <V8.9 server folder>]     exit 0 = every step passed
+  python3 tools/restore_drill.py [--v89 <V8.9 server folder>] [--v90 <V9.0 server folder>]     exit 0 = every step passed
 
 Part 1: owner, member, club and inbox databases -> encrypted backup -> databases deleted -> restore into an empty folder
         -> every table compared -> the panel server started on the restored file.
-Part 2: V8.9 database -> backup -> V9.0 upgrades it and sells -> rollback = restore the backup -> the V8.9 code opens it."""
+Part 2: database of an older version -> backup -> V9.1 upgrades it -> rollback = restore the backup -> the older code opens it."""
 import argparse
 import json
 import os
@@ -123,7 +123,7 @@ def disaster(work):
          {k: r2[k] for k in ("orders", "net_revenue", "net_profit")} | {"tax": r2["tax"]["net"]})
 
 
-def rollback(work, old_code):
+def rollback(work, old_code, name):
     backup, env = os.path.join(SRV, "backup.py"), {"ARDORA_BACKUP_KEY": V.new_key()}
     path = os.path.join(work, "v89.db")
     db = sqlite3.connect(path)
@@ -132,30 +132,32 @@ def rollback(work, old_code):
     db.close()
     r, _ = run("-c", OLD_REPORT, old_code, path)
     first = r.stdout.strip()
-    step("V8.9 code reads its own database", r.returncode == 0, first)
+    step(name + " code reads its own database", r.returncode == 0, first)
     r, _ = run(backup, "create", os.path.join(work, "before-upgrade"), "owner=" + path, env=env)
     step("backup before the upgrade", r.returncode == 0, r.stderr.strip())
     made = json.loads(r.stdout)["path"]
     L.LocalInventory(O.OpsStore(path, SHOP))
     db = sqlite3.connect(path)
-    cols = {c[1] for c in db.execute("PRAGMA table_info(li_movements)")}
+    lots = db.execute("SELECT SUM(qty) FROM li_lots").fetchone()[0] == db.execute("SELECT SUM(on_hand) FROM li_items").fetchone()[0]
     db.close()
-    step("V9.0 upgraded the database", "value_delta" in cols)
+    step(f"V9.1 upgraded the {name} database, every unit is in a lot", lots)
     back = os.path.join(work, "rolled-back")
     r, sec = run(backup, "restore", made, back, env=env)
     step("rollback: restore the backup", r.returncode == 0, f"{sec} s")
     r, _ = run("-c", OLD_REPORT, old_code, os.path.join(back, "owner.db"))
-    step("V8.9 code opens it with the same report", r.stdout.strip() == first and first != "", r.stdout.strip() or r.stderr[-300:])
+    step(name + " code opens it with the same report", r.stdout.strip() == first and first != "", r.stdout.strip() or r.stderr[-300:])
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--v89", help="V8.9 server folder, for the rollback part")
+    ap.add_argument("--v90", help="V9.0 server folder, for the rollback part")
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as t:
         disaster(t)
-    if a.v89:
-        with tempfile.TemporaryDirectory() as t:
-            rollback(t, os.path.abspath(a.v89))
+    for name, folder in (("V8.9", a.v89), ("V9.0", a.v90)):
+        if folder:
+            with tempfile.TemporaryDirectory() as t:
+                rollback(t, os.path.abspath(folder), name)
     print(f"\n{len(failed)} steps failed")
     sys.exit(1 if failed else 0)

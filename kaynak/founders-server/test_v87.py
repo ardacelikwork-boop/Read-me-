@@ -428,7 +428,7 @@ class Cards(Base):
         c = self.s.card_advance(self.op, 1, c["version"])
         self.s.card_advance(self.op, 1, c["version"])
         with self.assertRaises(O.Forbidden):
-            session = prod.auth.login("operator-one", self.op)["session"]   # V9.0: production takes sessions only
+            session = prod._tx(lambda db: prod.auth._open(db, "operator-one"))   # V9.0: production takes sessions only (V9.1: with a second step, test_v91)
             prod.card_activate(session, 1, "CUST-1", O.synthetic_code(1))
 
     def test_refs_masked_for_non_owner(self):

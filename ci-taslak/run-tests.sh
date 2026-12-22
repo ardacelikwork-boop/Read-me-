@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Ardora test runner (V9.0). Used both locally and by the draft GitHub Actions workflow.
-# usage: run-tests.sh <server_dir> <results_dir>      optional: V89=<V8.9 server folder> adds the rollback drill
+# Ardora test runner (V9.1). Used both locally and by the draft GitHub Actions workflow.
+# usage: run-tests.sh <server_dir> <results_dir>      optional: V89= / V90=<older server folder> add the rollback drills
 # Runs every suite even if one fails, keeps raw outputs and exit codes, writes OZET.md + ozet.json, exits 1 if anything failed.
 set -u
 SRV="$(cd "$1" && pwd)"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
@@ -24,8 +24,11 @@ finish localinv-python-js node-profit node-analytics bandit-prod bandit-tools op
 # timing-sensitive suites run on their own
 start panel-playwright-axe env VERBOSE=1 node tests_js/panel.test.js
 finish panel-playwright-axe
-start geri-yukleme-provasi python3 tools/restore_drill.py ${V89:+--v89 "$V89"}
-finish geri-yukleme-provasi
+start geri-yukleme-provasi python3 tools/restore_drill.py ${V89:+--v89 "$V89"} ${V90:+--v90 "$V90"}
+start felaket-senaryolari python3 tools/dr_scenarios.py
+finish geri-yukleme-provasi felaket-senaryolari
+start yonlendirme-simulasyonu python3 tools/routing_sim.py --out "$OUT/yonlendirme-simulasyonu.json"
+finish yonlendirme-simulasyonu
 
 python3 - "$OUT" "${GITHUB_SHA:-local}" $(for k in "${!RC[@]}"; do echo "$k=${RC[$k]}"; done) <<'PY'
 import json, re, sys, time
@@ -44,6 +47,8 @@ rows = [("unittest", "Python unittest (tümü)", last("unittest", r"Ran \d+ test
         ("panel-playwright-axe", "Panel (Playwright + axe, tüm seviyeler)", last("panel-playwright-axe", r"\d+ passed, \d+ failed")),
         ("optik-bulgulari", "Optik F01-F08 tekrar betiği", last("optik-bulgulari", r"\d+ of \d+ checks reproduce")),
         ("geri-yukleme-provasi", "Yedekten dönme provası", last("geri-yukleme-provasi", r"\d+ steps failed")),
+        ("felaket-senaryolari", "Felaket senaryoları", last("felaket-senaryolari", r"\d+ steps failed")),
+        ("yonlendirme-simulasyonu", "Selfnamed yönlendirme ve karma satış günü", last("yonlendirme-simulasyonu", r"\d+ scenarios, \d+ scenarios failed")),
         ("bandit-prod", "Bandit, üretim modülleri", bandit("bandit-prod")),
         ("bandit-tools", "Bandit, geliştirici araçları (bilgi amaçlı)", bandit("bandit-tools"))]
 bad = [k for k, _, _ in rows if rc[k] and k != "bandit-tools"]

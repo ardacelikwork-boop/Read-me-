@@ -546,7 +546,10 @@ class Founders:
 
     def _outbox(self, db, action, payload, key=None):
         """Queue a call to Shopify / SMS / fulfilment. With a key the call is queued at most once (idempotent):
-        the worker sends the same key to the provider, so a retry can never apply it twice. Returns True if queued."""
+        the worker sends the same key to the provider, so a retry can never apply it twice. Returns True if queued.
+        V9.1: a card or gift of a local sale (LS-...) has no parcel to go into; it is marked for handover in person."""
+        if str(payload.get("order_id")).startswith("LS-"):
+            payload = dict({k: v for k, v in payload.items() if k != "ship_with_order"}, channel="local_handover")
         return db.execute("INSERT OR IGNORE INTO outbox(at,action,payload,idempotency_key,next_try_at) VALUES (?,?,?,?,?)",
                           (self._now(), action, json.dumps(payload), key, self._now())).rowcount == 1
 
@@ -781,6 +784,8 @@ class Founders:
         cid = str(cid) if cid not in (None, "") else None
         total, current = self._amounts(order)
         fin = order.get("financial_status")
+        # V9.1: a local sale can be linked days later; its month stays the month it was paid
+        paid_at = min(int(order["_paid_at"]), self._now()) if oid.startswith("LS-") and order.get("_paid_at") else self._now()
 
         def tx(db):
             if self._seen(db, event_id, "orders/paid"):
@@ -792,7 +797,7 @@ class Founders:
                        "WHEN current_total IS NULL THEN ? ELSE MIN(current_total, ?) END, "
                        "cancelled = cancelled OR ?, financial_status=COALESCE(?, financial_status), paid_processed=1, "
                        "paid_at=COALESCE(paid_at, ?), test=?, min_applied=COALESCE(min_applied, ?) WHERE order_id=?",
-                       (cid, total, current, current, current, int(bool(order.get("cancelled_at"))), fin, self._now(),
+                       (cid, total, current, current, current, int(bool(order.get("cancelled_at"))), fin, paid_at,
                         int(bool(order.get("test"))), self._min(db), oid))
             if processed:  # same order again under another event id (retry, orders/paid replay, manual resend)
                 self._log(db, "duplicate_order", cid, None, {"order": oid})
@@ -1103,7 +1108,9 @@ class Founders:
             flow = self.CARD_FLOW
             if new_status not in flow or flow.index(new_status) != flow.index(row[0]) + 1:
                 raise Rejected("bad_step", "A card moves preparing > packed > shipped > delivered, one step at a time.")
-            if new_status == "shipped" and not (carrier and tracking_number):
+            by_hand = carrier == "hand" and db.execute(      # V9.1: only for a member whose Founders order was a local sale
+                "SELECT 1 FROM members WHERE seat_no=? AND order_id LIKE 'LS-%'", (row[1],)).fetchone()
+            if new_status == "shipped" and not by_hand and not (carrier and carrier != "hand" and tracking_number):
                 raise Rejected("tracking_required", "Carrier and tracking number are required to mark a card as shipped.")
             if new_status == "shipped":
                 db.execute("UPDATE cards SET carrier=?, tracking_number=? WHERE serial=?", (carrier, tracking_number, serial))

@@ -35,5 +35,5 @@ def build(out):
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "dist", "ardora-v9.0-owner-panel.html")
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "dist", "ardora-v9.1-owner-panel.html")
     print(out, build(out), "bytes")

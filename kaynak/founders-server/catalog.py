@@ -55,6 +55,29 @@ class SelfnamedTestAdapter:
         out["unknown"] = sorted(s for s in by_sku if s and s not in CATALOG and not str(s).startswith(OWN_ITEMS))
         return out
 
+    def route(self, order):
+        """V9.1 routing decision for one paid order. Selfnamed only ever gets its own SKUs from an ONLINE order.
+        supplier = all lines are Selfnamed's (own extras are packed by Ardora); local = our own shelf; hold = the owner decides."""
+        lines = [li for li in order.get("line_items") or [] if isinstance(li, dict)]
+        skus = [str(li.get("sku") or "").strip().upper() for li in lines]
+        paid = order.get("financial_status") == "paid" and not order.get("cancelled_at") and not order.get("test")
+        base = {"supplier_lines": [], "sent": False}
+        if str(order.get("id")).startswith("LS-") or order.get("source_name") == "ardora-local":
+            return dict(base, route="local", reason="local sale")
+        if not paid:
+            return dict(base, route="none", reason="not paid, cancelled or test order")
+        if not lines:
+            return dict(base, route="hold", reason="no lines")
+        shelf = [s for s in skus if s.startswith("L-")]
+        unknown = [s for s in skus if s not in CATALOG and not s.startswith(OWN_ITEMS + ("L-",))]
+        if unknown:
+            return dict(base, route="hold", reason="unknown SKU")
+        if shelf:
+            whole = all(s.startswith(OWN_ITEMS + ("L-",)) for s in skus)
+            return dict(base, route="local" if whole else "hold", reason="local stock" if whole else "local and supplier products in one order")
+        out = [{"sku": s, "quantity": int(li.get("quantity", 1))} for s, li in zip(skus, lines) if s in CATALOG]
+        return dict(base, route="supplier" if out else "own", supplier_lines=out, reason="Selfnamed products" if out else "Ardora items only")
+
     def dry_run_order(self, order):
         lines = order.get("line_items") or []
         supplier = [{"sku": li["sku"], "quantity": int(li.get("quantity", 1))} for li in lines if li.get("sku") in CATALOG]

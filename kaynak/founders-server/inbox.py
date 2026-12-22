@@ -103,7 +103,7 @@ class Inbox:
                 return self._reject(db, "wrong_shop", topic)
             if topic not in TOPICS:
                 return self._reject(db, "unknown_topic", topic)
-            if not wid or len(wid) > 100:
+            if not wid or len(wid) > 100 or wid.startswith("local:"):     # local: ids belong to enqueue_local()
                 return self._reject(db, "missing_webhook_id", topic)
             try:
                 data = json.loads(raw_body)
@@ -117,6 +117,24 @@ class Inbox:
                              (wid, topic, _order_key(topic, data), raw_body.decode(), self._now(), "pending", self._now(), seq))
             db.execute("COMMIT")
             return {"http": 200, "status": "queued" if cur.rowcount else "duplicate"}
+        finally:
+            db.close()
+
+    def enqueue_local(self, event_id, topic, body):
+        """V9.1: a local sale or refund from our own database (localmember.relay). Not reachable over HTTP. Same table, order
+        rule and worker as a Shopify event, so the shared modules see one stream; the same event id is stored once."""
+        data = json.loads(body)
+        oid = str(data.get("order_id") if topic == "refunds/create" else data.get("id"))
+        if topic not in ("orders/paid", "refunds/create") or not event_id.startswith("local:LS-") or not oid.startswith("LS-"):
+            raise ValueError("not a local sale event")
+        db = connect(self.path)
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            seq = db.execute("SELECT COALESCE(MAX(seq),0)+1 FROM inbox").fetchone()[0]
+            cur = db.execute("INSERT OR IGNORE INTO inbox(webhook_id,topic,order_key,body,received_at,status,next_try_at,seq) VALUES (?,?,?,?,?,?,?,?)",
+                             (event_id, topic, _order_key(topic, data), body, self._now(), "pending", self._now(), seq))
+            db.execute("COMMIT")
+            return cur.rowcount == 1
         finally:
             db.close()
 

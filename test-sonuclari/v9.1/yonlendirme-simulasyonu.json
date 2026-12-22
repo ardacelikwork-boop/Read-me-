@@ -1,0 +1,491 @@
+{
+ "note": "synthetic orders, our own server; Shopify and Selfnamed not involved",
+ "rows": [
+  {
+   "scenario": "route: online order, Selfnamed product",
+   "expected": [
+    "supplier",
+    [
+     {
+      "sku": "A5857",
+      "quantity": 1
+     }
+    ],
+    false
+   ],
+   "seen": [
+    "supplier",
+    [
+     {
+      "sku": "A5857",
+      "quantity": 1
+     }
+    ],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: online order with an Ardora card: only the product goes to the supplier",
+   "expected": [
+    "supplier",
+    [
+     {
+      "sku": "A5857",
+      "quantity": 1
+     }
+    ],
+    false
+   ],
+   "seen": [
+    "supplier",
+    [
+     {
+      "sku": "A5857",
+      "quantity": 1
+     }
+    ],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: Ardora items only",
+   "expected": [
+    "own",
+    [],
+    false
+   ],
+   "seen": [
+    "own",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: local sale from the panel",
+   "expected": [
+    "local",
+    [],
+    false
+   ],
+   "seen": [
+    "local",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: local sale typed with a Selfnamed SKU",
+   "expected": [
+    "local",
+    [],
+    false
+   ],
+   "seen": [
+    "local",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: local SKU sold in Shopify",
+   "expected": [
+    "local",
+    [],
+    false
+   ],
+   "seen": [
+    "local",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: local and supplier products in one order",
+   "expected": [
+    "hold",
+    [],
+    false
+   ],
+   "seen": [
+    "hold",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: unknown SKU",
+   "expected": [
+    "hold",
+    [],
+    false
+   ],
+   "seen": [
+    "hold",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: SKU missing",
+   "expected": [
+    "hold",
+    [],
+    false
+   ],
+   "seen": [
+    "hold",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: payment pending",
+   "expected": [
+    "none",
+    [],
+    false
+   ],
+   "seen": [
+    "none",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: cancelled before routing",
+   "expected": [
+    "none",
+    [],
+    false
+   ],
+   "seen": [
+    "none",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: fully refunded",
+   "expected": [
+    "none",
+    [],
+    false
+   ],
+   "seen": [
+    "none",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "route: Shopify test order",
+   "expected": [
+    "none",
+    [],
+    false
+   ],
+   "seen": [
+    "none",
+    [],
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "a real supplier order is refused by the code",
+   "expected": "refused",
+   "seen": "refused",
+   "passed": true
+  },
+  {
+   "scenario": "payment failed: no orders/paid arrives, nothing is booked",
+   "expected": [
+    0,
+    false
+   ],
+   "seen": [
+    0,
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "100 net but phone not verified yet: points, number waits",
+   "expected": [
+    100,
+    false,
+    true
+   ],
+   "seen": [
+    100,
+    false,
+    true
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "paid online order accepted",
+   "expected": [
+    200,
+    "queued"
+   ],
+   "seen": [
+    200,
+    "queued"
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "online order: points and Founders number, local shelf untouched",
+   "expected": [
+    100,
+    true,
+    9
+   ],
+   "seen": [
+    100,
+    true,
+    9
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "Shopify sends the same webhook again",
+   "expected": [
+    200,
+    "duplicate"
+   ],
+   "seen": [
+    200,
+    "duplicate"
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "same order under a new webhook id counts once",
+   "expected": 100,
+   "seen": 100,
+   "passed": true
+  },
+  {
+   "scenario": "forged webhook",
+   "expected": 401,
+   "seen": 401,
+   "passed": true
+  },
+  {
+   "scenario": "online order cancelled: points and number taken back",
+   "expected": [
+    0,
+    false
+   ],
+   "seen": [
+    0,
+    false
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "local sale of 3 (108.00): same rights, shelf -3",
+   "expected": [
+    108,
+    true,
+    6
+   ],
+   "seen": [
+    108,
+    true,
+    6
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "local refund of 1: points -36, below 100 so no number, shelf +1",
+   "expected": [
+    72,
+    false,
+    7
+   ],
+   "seen": [
+    72,
+    false,
+    7
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "online member buys locally too: points add up, still one number",
+   "expected": [
+    208,
+    true
+   ],
+   "seen": [
+    208,
+    true
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "120 webhooks at once for 40 orders: all answered 200, 40 queued",
+   "expected": [
+    120,
+    40
+   ],
+   "seen": [
+    120,
+    40
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "each of the 40 customers has 50 points",
+   "expected": [
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+   ],
+   "seen": [
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "more local buyers than units, at the same time: only the units there are get sold",
+   "expected": [
+    4,
+    12,
+    0
+   ],
+   "seen": [
+    4,
+    12,
+    0
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "sold out locally: an online order still goes through",
+   "expected": [
+    200,
+    "queued"
+   ],
+   "seen": [
+    200,
+    "queued"
+   ],
+   "passed": true
+  },
+  {
+   "scenario": "stock, lots and ledger agree",
+   "expected": true,
+   "seen": true,
+   "passed": true
+  },
+  {
+   "scenario": "Founders and club books agree",
+   "expected": {
+    "founders_only": [],
+    "club_only": []
+   },
+   "seen": {
+    "founders_only": [],
+    "club_only": []
+   },
+   "passed": true
+  },
+  {
+   "scenario": "no local sale would reach Selfnamed",
+   "expected": 0,
+   "seen": 0,
+   "passed": true
+  }
+ ]
+}

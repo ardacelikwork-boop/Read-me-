@@ -5,10 +5,10 @@ const path = require("path"), crypto = require("crypto"), fs = require("fs"), os
 const { chromium } = require(process.env.PW_PATH || "/opt/node22/lib/node_modules/playwright");
 const AXE = fs.readFileSync(path.join(process.env.AXE_PATH || "/tmp/axe/node_modules/axe-core", "axe.min.js"), "utf8");
 const ROOT = path.join(__dirname, "..");
-const PANEL = path.join(ROOT, "dist", "ardora-v9.0-owner-panel.html");
+const PANEL = path.join(ROOT, "dist", "ardora-v9.1-owner-panel.html");
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; if (process.env.VERBOSE) console.log("ok  ", m); } else { fail++; console.log("FAIL", m); } };
-const OUT = path.join(ROOT, "results90"); fs.mkdirSync(OUT, { recursive: true });
+const OUT = path.join(ROOT, "results91"); fs.mkdirSync(OUT, { recursive: true });
 const SECTIONS = ["overview", "catalog", "profit", "founders", "club", "rewards", "inventory", "local", "media", "launch", "audit"];
 
 async function axe(page, label) {
@@ -23,6 +23,46 @@ async function nav(page, id) {
   await page.click(`#nav button[data-go="${id}"]`); await page.waitForFunction(() => !document.querySelector("#view").textContent.startsWith("Loading")); }
 
 
+// V9.1: lots with expiry, recall with its sales list, claim code and (demo only) the customer's side
+async function lotsAndMembers(page, label) {
+  const toastAfter = async fn => { const old = await page.textContent("#status"); await fn(); await page.waitForFunction(o => document.getElementById("status").textContent !== o, old); return page.textContent("#status"); };
+  await page.click('#liItems tr[data-sku="L-S0024"] button[data-act="receive"]');
+  await page.fill("#aQty", "2"); await page.fill("#aBatch", "early-7"); await page.fill("#aExp", "2027-13");
+  let t = await toastAfter(() => page.click('#aForm button[type="submit"]'));
+  ok(/YYYY-MM/.test(t), label + " lots: impossible expiry refused " + t);
+  await page.fill("#aExp", "2027-10");
+  await page.click('#aForm button[type="submit"]'); await page.waitForSelector('#liLots tr[data-lot="EARLY-7"]');
+  ok(/2027-10-31/.test(await page.textContent('#liLots tr[data-lot="EARLY-7"]')), label + " lots: month expiry becomes its last day");
+  ok((await page.$eval('#liLots tr[data-sku="L-S0024"]', r => r.dataset.lot)) === "EARLY-7", label + " lots: expires first is listed first");
+  const last = await page.$eval("#liSales tbody tr", r => r.dataset.id);
+  await page.selectOption(".liLs", "L-S0024"); await page.fill("#liPref", "POS-77"); await page.click('#liSale button[type="submit"]');
+  await page.waitForFunction(o => { const r = document.querySelector("#liSales tbody tr"); return r && r.dataset.id !== o; }, last);
+  const id = await page.$eval("#liSales tbody tr", r => r.dataset.id), row = `#liSales tr[data-id="${id}"]`;
+  await page.click(row + ' [data-ma="claim"]'); await page.waitForSelector("#liClaim");
+  const code = (/[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}/.exec(await page.textContent("#liClaim")) || [""])[0];
+  ok(code.length === 14, label + " member: claim code shown once");
+  await page.click(row + ' [data-ma="link"]'); await page.fill("#liMc", "2222-2222");
+  t = await toastAfter(() => page.click('#liMf button[type="submit"]'));
+  ok(/not valid/.test(t), label + " member: wrong member code refused");
+  if (label === "demo") {
+    await page.fill("#dmClaim", code); await page.click("#dmGo"); await page.waitForSelector(row + ' [data-ma="rights"]');
+    ok(/1001/.test(await page.textContent(row + ' [data-ma="rights"]')), "demo member: the customer added the purchase, last 4 digits only");
+    await page.click("#dmCode"); await page.waitForSelector("#dmShown");
+    const mc = await page.textContent("#dmShown");
+    await page.selectOption(".liLs", "L-A5857"); await page.fill(".liLq", "3"); await page.fill("#liMem", mc); await page.click('#liSale button[type="submit"]');
+    await page.waitForFunction(o => document.querySelector("#liSales tbody tr").dataset.id !== o, id);
+    await page.click('#liSales tbody tr:first-child [data-ma="rights"]'); await page.waitForSelector("#liRights");
+    const rt = await page.textContent("#liRights");
+    ok(/Ritual Points: 1\d\d waiting/.test(rt) && /001\/100/.test(rt), "demo member: points and Founders number " + rt);
+    ok(!(await page.$('#liSales tbody tr:first-child [data-ma="link"]')), "demo member: a linked sale can't be linked again");
+  }
+  await page.click('#liLots tr[data-lot="EARLY-7"] [data-la="recall"]'); await page.fill("#liLr", "supplier notice");
+  await page.click('#liLf button[type="submit"]'); await page.waitForSelector("#liTrace");
+  ok((await page.textContent("#liTrace")).includes(id) && (await page.textContent("#liTrace")).includes("POS-77"), label + " recall: lists the sale and its receipt number");
+  ok(/recalled/.test(await page.textContent('#liLots tr[data-lot="EARLY-7"]')) && /1 blocked/.test(await page.textContent('#liItems tr[data-sku="L-S0024"]')), label + " recall: lot blocked at once");
+  ok(/recalled, can't be sold/.test(await page.textContent("#liLotAlerts")), label + " recall: alert at the top");
+  ok((await page.$eval('#liLots [data-la="release"]', b => b.disabled)) === !/Role: owner/.test(await page.textContent("body")), label + " recall: undo follows the role");
+}
 // V8.9 Local Inventory: same flow in demo mode (browser engine) and server mode (localinv.py)
 async function localFlow(page, label) {
   await nav(page, "local");
@@ -97,6 +137,7 @@ async function localFlow(page, label) {
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#liCsv")]);
   const csv = fs.readFileSync(await dl.path(), "utf8");
   ok(/tax_net,2\.64/.test(csv) && /all,true/.test(csv) && /LS-000002/.test(csv), label + " local: CSV has tax entries and reconciliation");
+  await lotsAndMembers(page, label);
   await axe(page, label + " local after flows");
 }
 

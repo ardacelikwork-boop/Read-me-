@@ -1,4 +1,4 @@
-"""V9.0 Local Inventory (local simulation, development only).
+"""V9.1 Local Inventory (local simulation, development only).
 
 Ardora's OWN physical stock in Orange County (products bought in bulk and held locally), managed by hand from the
 owner panel. Same rules as web/localinv.js (browser demo); fixtures/local_vectors.json runs through both.
@@ -22,19 +22,28 @@ V9.0 (independent audit F01, F02, F03, F05, F06, F07):
     payment and day, stock value roll-forward, and a reconciliation block that checks that all of them agree;
   * refunds keep who, when and the (redacted) reason; Shopify orders are unique by order id.
 
-Not built yet: lot / expiry / recall tracking per unit (batch text on receipts only), delivery before payment.
+V9.1:
+  * lots: every unit belongs to a lot (lot number + expiry). Sales take the lot that expires first; expired and recalled lots
+    can't be sold or promised; a recall blocks a lot at once and lists the sales it went to; refunds go back to their lot.
+    Cost stays the weighted average of the product, so lots never change a profit figure;
+  * a sale can belong to a member (localmember.py) and then earns the same rights as an online order;
+  * a stock budget shows how much of the approved starting amount is spent (it warns, it does not block).
+
+Not built yet: delivery before payment.
 
 Money is integer cents, rounding half away from zero (profit.div_round).
 """
 import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import profit as PF
+from localerrors import Conflict, E, NeedsOwner  # noqa: F401 - re-exported for callers and tests
+from localmember import LocalMember
 from migrations import Migrator
-from opsadmin import Forbidden, Invalid, NotFound, OpsError, Stale, redact
+from opsadmin import OpsError, redact
 
 SKU_RE = re.compile(r"^L-[A-Z0-9][A-Z0-9-]{1,19}$")
 REF_RE = re.compile(r"^[A-Z0-9]{3,12}$")
@@ -42,7 +51,7 @@ SALE_REF_RE = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
 METHODS = ("pickup", "hand", "uber")
 PAYMENTS = {"cash": (0, 0), "card": (2600, 10), "link": (2900, 30)}   # milli-percent, fixed cents (Shopify Basic US 2026)
 MILE_TENTH_MILLICENTS = 725                                         # IRS 2026: 72.5 cents per mile
-DECREASE_REASONS = ("damaged", "tester", "lost", "expired", "gift", "other")
+DECREASE_REASONS = ("damaged", "tester", "lost", "expired", "recalled", "gift", "other")
 CHOSEN_REASONS = ("tester", "gift", "other")                        # a free choice, so never out of units promised to a customer
 MAX_QTY, MAX_LINES, DEFAULT_LOW, DEFAULT_PACKAGING = 10000, 20, 3, "1.50"
 DEFAULT_HOLD, MAX_HOLD = 48, 168                                    # reservation hours (draft, owner decision)
@@ -50,6 +59,9 @@ REQUEST_RE = re.compile(r"^[A-Za-z0-9._:-]{8,80}$")
 SOLD = ("completed", "partially_refunded", "refunded")
 LEDGER = {"receive": "received", "sale": "sold", "return": "returned", "decrease": "written_off", "correct": "corrected",
           "revalue": "revalued", "price": "revalued"}
+EXPIRY_WARN_DAYS = 60                                               # "expiring soon" (draft, owner decision)
+STOCK_BUDGET = "500.00"                                             # approved starting stock plan (2026-12-22)
+NO_LOT = ""                                                         # units whose lot number was not recorded
 PROFIT_NOTE = ("Order contribution: sales minus product cost, payment fees, packaging and delivery. Fixed costs, marketing, labour, "
                "rewards and stock written off are not in it.")
 TZ = ZoneInfo("America/Los_Angeles")
@@ -172,30 +184,43 @@ def upgrade_v89_sale(s):
     return s
 
 
+V3 = """
+CREATE TABLE li_lots (shop TEXT NOT NULL, sku TEXT NOT NULL CHECK (sku LIKE 'L-%'), lot TEXT NOT NULL, expiry TEXT,
+  status TEXT NOT NULL DEFAULT 'ok' CHECK (status IN ('ok','recalled')), qty INTEGER NOT NULL CHECK (qty >= 0),
+  received_at INTEGER NOT NULL, recalled_at INTEGER, recall_reason TEXT, PRIMARY KEY (shop, sku, lot));
+CREATE TABLE li_settings (shop TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (shop, key));
+CREATE TABLE li_codes (shop TEXT NOT NULL, code_hash TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('member','claim')),
+  customer_id TEXT, sale_id TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER, used_for TEXT,
+  PRIMARY KEY (shop, code_hash));
+CREATE TABLE li_code_fails (shop TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE li_events (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, event_id TEXT NOT NULL UNIQUE, topic TEXT NOT NULL,
+  body TEXT, created_at INTEGER NOT NULL, delivered_at INTEGER);
+ALTER TABLE li_movements ADD COLUMN lots TEXT;
+ALTER TABLE li_sales ADD COLUMN customer_id TEXT;
+CREATE INDEX li_sales_customer ON li_sales(shop, customer_id) WHERE customer_id IS NOT NULL"""
+
+
+def _v3(db):
+    """V9.1: lots, member link, events. Older stock gets one lot per product: its batch when every receipt named the same
+    one, otherwise "not recorded". Older sales keep an empty lot list (a recall report says so instead of guessing)."""
+    for stmt in V3.split(";"):
+        db.execute(stmt)
+    for shop, sku, qty, at in db.execute("SELECT shop,sku,on_hand,updated_at FROM li_items WHERE on_hand>0").fetchall():
+        names = {(r[0] or "").strip().upper() for r in db.execute(
+            "SELECT batch FROM li_movements WHERE shop=? AND sku=? AND kind='receive'", (shop, sku))}
+        db.execute("INSERT INTO li_lots(shop,sku,lot,qty,received_at) VALUES (?,?,?,?,?)",
+                   (shop, sku, names.pop() if len(names) == 1 else NO_LOT, qty, at))
+    for shop, sid, raw in db.execute("SELECT shop,sale_id,data FROM li_sales").fetchall():
+        s = json.loads(raw)
+        s.update({"customer": None, "linked_at": None, "linked_by": None})
+        for ln in s["lines"]:
+            ln["lots"] = []
+        db.execute("UPDATE li_sales SET data=? WHERE shop=? AND sale_id=?", (json.dumps(s, sort_keys=True), shop, sid))
+
+
 MIGRATIONS = Migrator("localinv", [(1, "V8.9 local inventory (own stock, separate from Selfnamed)", _v1),
-                                   (2, "V9.0 value ledger, sale states, reservations, request ids", _v2)])
-
-
-class Conflict(OpsError):
-    status = 409
-
-
-class NeedsOwner(Exception):
-    """A verified Shopify event that must not be guessed at: the inbox dead-letters it at once with a critical alert."""
-    permanent = True
-
-    def __init__(self, code):
-        super().__init__(code)
-        self.code = code
-
-
-def E(code, msg, status=422, fields=None):
-    cls = {403: Forbidden, 404: NotFound, 409: Conflict}.get(status, Invalid)
-    if status == 409 and code == "stale":
-        cls = Stale
-    e = cls(code, msg, fields or {})
-    e.status = status
-    return e
+                                   (2, "V9.0 value ledger, sale states, reservations, request ids", _v2),
+                                   (3, "V9.1 lots, recall, member link, events for the shared modules", _v3)])
 
 
 def div_round(n, d):
@@ -223,6 +248,19 @@ def valid_key(key):
         return True
     days = [31, 29 if y % 4 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
     return 1 <= int(key[8:10]) <= days
+
+
+def parse_expiry(v):
+    """YYYY-MM-DD, or YYYY-MM as printed on most cosmetics (good until the last day of that month)."""
+    if _blank(v):
+        return None
+    if not isinstance(v, str) or not re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", v.strip()) or not valid_key(v.strip()):
+        raise E("invalid_value", "expiry: YYYY-MM or YYYY-MM-DD", 422, {"expiry": "YYYY-MM or YYYY-MM-DD"})
+    v = v.strip()
+    if len(v) == 7:
+        y, m = int(v[:4]), int(v[5:7])
+        v += "-" + str([31, 29 if y % 4 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1])
+    return v
 
 
 def _blank(v):
@@ -288,7 +326,7 @@ def out_value(it, q):
     return it["value"] if q == it["on_hand"] else div_round(it["value"] * q, it["on_hand"])
 
 
-class LocalInventory:
+class LocalInventory(LocalMember):
     """Local stock over an opsadmin.OpsStore (same database file, same staff tokens, roles and audit log)."""
 
     def __init__(self, store):
@@ -338,6 +376,60 @@ class LocalInventory:
         return {"sku": r[0], "name": r[1], "ref_sku": r[2], "unit_cost": r[3], "price": r[4], "low_stock": r[5],
                 "on_hand": r[6], "active": bool(r[7]), "version": r[8], "value": r[9], "created_at": r[10]}
 
+    # ------------------------------------------------------------------ lots
+    def _today(self):
+        return local_date(self._now())
+
+    def _lots(self, db, sku):
+        """All lots of a product, the one that expires first at the top, unknown expiry last."""
+        keys = ("sku", "lot", "expiry", "status", "qty", "received_at", "recalled_at", "recall_reason")
+        return [dict(zip(keys, r)) for r in db.execute(
+            "SELECT sku,lot,expiry,status,qty,received_at,recalled_at,recall_reason FROM li_lots WHERE shop=? AND sku=? "
+            "ORDER BY expiry IS NULL, expiry, rowid", (self.shop, sku))]
+
+    def _sellable(self, lot):
+        return lot["status"] == "ok" and (lot["expiry"] is None or lot["expiry"] >= self._today())
+
+    def _good(self, db, sku):
+        """Units that may be sold: not expired, not recalled."""
+        return sum(x["qty"] for x in self._lots(db, sku) if self._sellable(x))
+
+    def _put(self, db, sku, lot, qty):
+        """Units into a lot (created when it is new)."""
+        db.execute("INSERT INTO li_lots(shop,sku,lot,qty,received_at) VALUES (?,?,?,?,?) ON CONFLICT(shop,sku,lot) DO UPDATE SET "
+                   "qty=qty+excluded.qty", (self.shop, sku, lot, qty, self._now()))
+        return [{"lot": lot, "qty": qty}]
+
+    def _take(self, db, lots, qty):
+        """Units out of the given lots, in that order. The caller has checked that there are enough."""
+        out = []
+        for x in lots:
+            n = min(qty, x["qty"])
+            if n:
+                db.execute("UPDATE li_lots SET qty=qty-? WHERE shop=? AND sku=? AND lot=?", (n, self.shop, x["sku"], x["lot"]))
+                out.append({"lot": x["lot"], "qty": n})
+                qty -= n
+        if qty:
+            raise RuntimeError("lots do not cover the stock")     # rolls the whole change back
+        return out
+
+    def _receive_lot(self, db, sku, lot, expiry, qty):
+        """A delivery into a lot. The same lot number can't have two expiry dates, and a recalled lot takes nothing in."""
+        if expiry is not None:
+            if lot == NO_LOT:
+                raise E("invalid_value", "an expiry date needs its lot number", 422, {"batch": "required with an expiry date"})
+            if expiry < self._today():
+                raise E("expired_lot", "this lot has already expired", 422, {"expiry": "in the past"})
+        old = next((x for x in self._lots(db, sku) if x["lot"] == lot), None)
+        if old and old["status"] == "recalled":
+            raise E("lot_recalled", "this lot is recalled", 409, {"batch": "recalled"})
+        if old and expiry is not None and old["expiry"] not in (None, expiry):
+            raise E("lot_mismatch", "lot " + lot + " is recorded with expiry " + old["expiry"], 409, {"expiry": "differs"})
+        got = self._put(db, sku, lot, qty)
+        if expiry is not None:
+            db.execute("UPDATE li_lots SET expiry=? WHERE shop=? AND sku=? AND lot=?", (expiry, self.shop, sku, lot))
+        return got
+
     def _items(self, db):
         rows = db.execute("SELECT sku FROM li_items WHERE shop=? ORDER BY pos", (self.shop,)).fetchall()
         return [self._item(db, r[0]) for r in rows]
@@ -347,7 +439,7 @@ class LocalInventory:
                    "WHERE shop=? AND sku=?", (it["name"], it["unit_cost"], it["price"], it["low_stock"], it["on_hand"],
                                               1 if it["active"] else 0, it["version"], it["value"], self._now(), self.shop, it["sku"]))
 
-    def _move(self, db, who, it, kind, qty, delta, unit_cost=None, batch=None, reason=None, ref=None):
+    def _move(self, db, who, it, kind, qty, delta, unit_cost=None, batch=None, reason=None, ref=None, lots=()):
         """Change stock and its book value together and write the matching ledger row (the item is saved by the caller)."""
         it["on_hand"] += qty
         it["value"] += delta
@@ -356,9 +448,9 @@ class LocalInventory:
         t = self._now()
         row = {"sku": it["sku"], "kind": kind, "qty": qty, "on_hand_after": it["on_hand"], "unit_cost": unit_cost, "batch": batch,
                "reason": reason, "ref": ref, "actor": who[0], "at": t, "local_date": local_date(t), "value_delta": delta,
-               "value_after": it["value"], "price": it["price"], "estimated": 0}
+               "value_after": it["value"], "price": it["price"], "estimated": 0, "lots": json.dumps(list(lots)) if lots else None}
         cur = db.execute("INSERT INTO li_movements(shop,sku,kind,qty,on_hand_after,unit_cost,batch,reason,ref,actor,at,local_date,"
-                         "value_delta,value_after,price,estimated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         "value_delta,value_after,price,estimated,lots) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                          (self.shop,) + tuple(row.values()))
         return self._move_view(dict(row, id=cur.lastrowid))
 
@@ -367,6 +459,7 @@ class LocalInventory:
         for k in ("unit_cost", "value_delta", "value_after", "price"):
             m[k] = fmt(m[k])
         m["estimated"] = bool(m["estimated"])
+        m["lots"] = json.loads(m["lots"]) if m["lots"] else []
         return m
 
     def _reserved(self, db, skip=None):
@@ -382,13 +475,12 @@ class LocalInventory:
     def _holds(s, now):
         return s["status"] == "reserved" and (s["reserved_until"] is None or s["reserved_until"] > now)
 
-    @staticmethod
-    def _item_view(it, reserved):
-        r = reserved.get(it["sku"], 0)
+    def _item_view(self, db, it, reserved):
+        r, good = reserved.get(it["sku"], 0), self._good(db, it["sku"])
         return {"sku": it["sku"], "name": it["name"], "ref_sku": it["ref_sku"], "unit_cost": fmt(it["unit_cost"]),
                 "price": fmt(it["price"]), "low_stock": it["low_stock"], "on_hand": it["on_hand"], "reserved": r,
-                "available": it["on_hand"] - r, "active": it["active"],
-                "version": it["version"], "low": it["active"] and it["on_hand"] <= it["low_stock"],
+                "blocked": it["on_hand"] - good, "available": good - r, "active": it["active"],
+                "version": it["version"], "low": it["active"] and good <= it["low_stock"],
                 "stock_value_cost": fmt(it["value"]), "stock_value_retail": fmt(it["on_hand"] * it["price"]),
                 "unit_margin": fmt(it["price"] - it["unit_cost"])}
 
@@ -446,16 +538,17 @@ class LocalInventory:
             if price <= 0:
                 raise E("invalid_value", "price must be above 0", 422, {"price": "above 0"})
             q = 0 if _blank(d.get("initial_qty")) else qty_of(d.get("initial_qty"), "initial_qty", 0)
-            batch = text(d.get("batch"), "batch", 40) or None
+            batch, expiry = text(d.get("batch"), "batch", 40) or None, parse_expiry(d.get("expiry"))
             pos = db.execute("SELECT COALESCE(MAX(pos),0)+1 FROM li_items WHERE shop=?", (self.shop,)).fetchone()[0]
             db.execute("INSERT INTO li_items(shop,sku,name,ref_sku,unit_cost,price,low_stock,on_hand,active,version,created_at,updated_at,pos) "
                        "VALUES (?,?,?,?,?,?,?,0,1,1,?,?,?)", (self.shop, sku, name, ref, cost, price, low, self._now(), self._now(), pos))
             it = self._item(db, sku)
             if q > 0:
-                self._move(db, who, it, "receive", q, q * cost, unit_cost=cost, batch=batch, reason="opening stock")
+                self._move(db, who, it, "receive", q, q * cost, unit_cost=cost, batch=batch, reason="opening stock",
+                           lots=self._receive_lot(db, sku, (batch or NO_LOT).upper(), expiry, q))
                 self._save_item(db, it)
             self.s._audit(db, who, "local.item.create", sku, True, {"initial_qty": q})
-            return self._item_view(it, {})
+            return self._item_view(db, it, {})
         return self._write(who, "local.item.create", d.get("sku"), rid, d, tx)
 
     def update_item(self, token, sku, changes, expected_version, request_id=None):
@@ -498,7 +591,7 @@ class LocalInventory:
             it["version"] += 1
             self._save_item(db, it)
             self.s._audit(db, who, "local.item.update", it["sku"], True, {"fields": fields})
-            return self._item_view(it, self._reserved(db))
+            return self._item_view(db, it, self._reserved(db))
         return self._write(who, "local.item.update", sku, request_id, {"changes": changes, "expected_version": expected_version}, tx)
 
     def adjust(self, token, sku, b):
@@ -514,35 +607,53 @@ class LocalInventory:
             it = self._item(db, self._sku(db, sku, "sku"))
             self._version(it, b.get("expected_version"))
             batch = text(b.get("batch"), "batch", 40) or None
-            held = self._reserved(db)
+            lot, held, lots = (batch or NO_LOT).upper(), self._reserved(db), self._lots(db, it["sku"])
+            named = [x for x in lots if batch is None or x["lot"] == lot]        # one lot, or all of them
             if kind == "receive":
                 q = qty_of(b.get("qty"), "qty")
                 cost = None if _blank(b.get("unit_cost")) else money(b.get("unit_cost"), "unit_cost")
                 why = red(text(b.get("reason"), "reason", 120)) or None
                 m = self._move(db, who, it, "receive", q, q * (it["unit_cost"] if cost is None else cost), unit_cost=cost,
-                               batch=batch, reason=why)
+                               batch=batch, reason=why, lots=self._receive_lot(db, it["sku"], lot, parse_expiry(b.get("expiry")), q))
             elif kind == "decrease":
-                q = qty_of(b.get("qty"), "qty")
-                if b.get("reason") not in DECREASE_REASONS:
+                q, reason = qty_of(b.get("qty"), "qty"), b.get("reason")
+                if reason not in DECREASE_REASONS:
                     raise E("invalid_value", "reason: " + ", ".join(DECREASE_REASONS), 422, {"reason": ", ".join(DECREASE_REASONS)})
-                free = it["on_hand"] - (held.get(it["sku"], 0) if b["reason"] in CHOSEN_REASONS else 0)
+                good, bad = [x for x in named if self._sellable(x)], [x for x in named if not self._sellable(x)]
+                if reason in CHOSEN_REASONS:        # testers and gifts: good units that nobody was promised
+                    named = good
+                    free = min(sum(x["qty"] for x in good), self._good(db, it["sku"]) - held.get(it["sku"], 0))
+                else:
+                    if reason == "recalled":
+                        named = [x for x in bad if x["status"] == "recalled"]
+                    else:
+                        named = bad + good if reason == "expired" else good + bad
+                    free = sum(x["qty"] for x in named)
                 if q > free:
                     raise E("insufficient_stock", f"only {free} free", 409, {"qty": f"only {free} free"})
                 note = red(text(b.get("note"), "note", 120))
                 m = self._move(db, who, it, "decrease", -q, -out_value(it, q), batch=batch,
-                               reason=b["reason"] + (": " + note if note else ""))
+                               reason=reason + (": " + note if note else ""), lots=self._take(db, named, q))
             else:
                 counted = qty_of(b.get("counted"), "counted", 0)
                 why = red(text(b.get("reason"), "reason", 120, True))
                 if counted == it["on_hand"]:
                     raise E("no_change", "count equals stock", 422)
                 delta = counted - it["on_hand"]
+                if delta > 0:       # found units: the named lot, the only lot in stock, or "not recorded"
+                    stocked = [x["lot"] for x in lots if x["qty"]]
+                    moved = self._put(db, it["sku"], lot if batch else stocked[0] if len(stocked) == 1 else NO_LOT, delta)
+                else:
+                    free = sum(x["qty"] for x in named)
+                    if -delta > free:
+                        raise E("insufficient_stock", f"only {free} in this lot", 409, {"batch": f"only {free} in this lot"})
+                    moved = self._take(db, named, -delta)
                 m = self._move(db, who, it, "correct", delta, delta * it["unit_cost"] if delta > 0 else -out_value(it, -delta),
-                               batch=batch, reason=why)
+                               batch=batch, reason=why, lots=moved)
             it["version"] += 1
             self._save_item(db, it)
             self.s._audit(db, who, action, it["sku"], True, {"qty": m["qty"], "on_hand": it["on_hand"]})
-            return {"item": self._item_view(it, held), "movement": m}
+            return {"item": self._item_view(db, it, held), "movement": m}
         return self._write(who, action, sku, rid, b, tx)
 
     # ------------------------------------------------------------------ sales
@@ -599,7 +710,7 @@ class LocalInventory:
             q = qty_of(ln.get("qty"), f + ".qty")
             price = it["price"] if _blank(ln.get("unit_price")) else money(ln.get("unit_price"), f + ".unit_price")
             out.append({"sku": sku, "name": it["name"], "qty": q, "unit_price": price, "unit_cost": None, "cost_total": None,
-                        "refunded_qty": 0})
+                        "refunded_qty": 0, "lots": []})
             subtotal += q * price
         discount = money(b.get("discount"), "discount", "0")
         if discount > subtotal:
@@ -614,7 +725,8 @@ class LocalInventory:
              "payment": {"method": pay, "fee": None, "status": "unpaid", "paid_at": None, "ref": self._parse_ref(b, "payment_ref")},
              "packaging": money(b.get("packaging"), "packaging", DEFAULT_PACKAGING), "tax": money(b.get("tax"), "tax", "0"),
              "note": red(text(b.get("note"), "note", 200)) or None, "status": "open", "version": 1, "completed_at": None,
-             "local_date": None, "reserved_until": None, "cancel": None, "shopify_order_id": None, "refunds": []}
+             "local_date": None, "reserved_until": None, "cancel": None, "shopify_order_id": None, "refunds": [],
+             "customer": None, "linked_at": None, "linked_by": None}
         share_discount(s)
         return s
 
@@ -638,7 +750,8 @@ class LocalInventory:
         v = {"id": s["id"], "ref": s["ref"], "status": s["status"], "version": s["version"],
              "lines": [{"sku": ln["sku"], "name": ln["name"], "qty": ln["qty"], "unit_price": fmt(ln["unit_price"]),
                         "unit_cost": fmt(ln["unit_cost"]), "line_total": fmt(ln["qty"] * ln["unit_price"]), "net": fmt(ln["net"]),
-                        "cost_total": fmt(ln["cost_total"]), "refunded_qty": ln["refunded_qty"]} for ln in s["lines"]],
+                        "cost_total": fmt(ln["cost_total"]), "refunded_qty": ln["refunded_qty"],
+                        "lots": [{"lot": x["lot"], "qty": x["qty"]} for x in ln["lots"]]} for ln in s["lines"]],
              "subtotal": fmt(s["subtotal"]), "discount": fmt(s["discount"]), "items_net": fmt(s["items_net"]),
              "delivery": {"method": s["delivery"]["method"], "fee": fmt(s["delivery"]["fee"]), "cost": fmt(s["delivery"]["cost"]),
                           "miles": None if mt is None else f"{mt // 10}.{mt % 10}", "ref": s["delivery"]["ref"]},
@@ -647,7 +760,8 @@ class LocalInventory:
              "net_profit": None, "note": s["note"], "created_at": s["created_at"], "completed_at": s["completed_at"],
              "local_date": s["local_date"], "reserved_until": s["reserved_until"],
              "reservation_active": now is not None and self._holds(s, now), "shopify_order_id": s["shopify_order_id"],
-             "cancel": None, "refunds": []}
+             "cancel": None, "refunds": [],
+             "member": None if s["customer"] is None else {"ref": "removed" if s["customer"] == "redacted" else "…" + s["customer"][-4:], "linked_at": s["linked_at"], "how": s["linked_by"]}}
         if s["cancel"]:
             v["cancel"] = dict(s["cancel"], fee_lost=fmt(s["cancel"]["fee_lost"]))
         if s["status"] in SOLD:
@@ -675,19 +789,19 @@ class LocalInventory:
 
     def _store_sale(self, db, s, new=False):
         if new:
-            db.execute("INSERT INTO li_sales(shop,sale_id,seq,ref,status,version,data,shopify_order_id) VALUES (?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO li_sales(shop,sale_id,seq,ref,status,version,data,shopify_order_id,customer_id) VALUES (?,?,?,?,?,?,?,?,?)",
                        (self.shop, s["id"], int(s["id"][3:]), s["ref"], s["status"], s["version"], json.dumps(s, sort_keys=True),
-                        s["shopify_order_id"]))
+                        s["shopify_order_id"], s["customer"]))
         else:
-            db.execute("UPDATE li_sales SET status=?, version=?, data=? WHERE shop=? AND sale_id=?",
-                       (s["status"], s["version"], json.dumps(s, sort_keys=True), self.shop, s["id"]))
+            db.execute("UPDATE li_sales SET status=?, version=?, data=?, customer_id=? WHERE shop=? AND sale_id=?",
+                       (s["status"], s["version"], json.dumps(s, sort_keys=True), s["customer"], self.shop, s["id"]))
 
     def _need_stock(self, db, s):
-        """All lines must be free: on hand minus what other customers were promised."""
+        """All lines must be free: good units (not expired, not recalled) minus what other customers were promised."""
         held, short = self._reserved(db, s.get("id")), {}
         for i, ln in enumerate(s["lines"]):
             it = self._item(db, ln["sku"])
-            free = it["on_hand"] - held.get(ln["sku"], 0)
+            free = self._good(db, ln["sku"]) - held.get(ln["sku"], 0)
             if not it["active"]:
                 short[f"lines.{i}.sku"] = "inactive"
             elif free < ln["qty"]:
@@ -715,13 +829,17 @@ class LocalInventory:
         for ln in s["lines"]:
             it = self._item(db, ln["sku"])
             cost = out_value(it, ln["qty"])
-            self._move(db, who, it, "sale", -ln["qty"], -cost, ref=s["id"])
+            took = self._take(db, [x for x in self._lots(db, ln["sku"]) if self._sellable(x)], ln["qty"])     # expires first, leaves first
+            self._move(db, who, it, "sale", -ln["qty"], -cost, ref=s["id"], lots=took)
+            ln["lots"] = [dict(x, back=0) for x in took]
             it["version"] += 1
             self._save_item(db, it)
             ln["cost_total"], ln["unit_cost"] = cost, div_round(cost, ln["qty"])
         s["status"] = "completed"
         s["completed_at"] = self._now()
         s["local_date"] = local_date(s["completed_at"])
+        if s["customer"] is not None:
+            self._emit_paid(db, s)
 
     def _new_id(self, db):
         seq = db.execute("SELECT COALESCE(MAX(seq),0)+1 FROM li_sales WHERE shop=?", (self.shop,)).fetchone()[0]
@@ -736,6 +854,8 @@ class LocalInventory:
             if s["ref"] is not None and db.execute("SELECT 1 FROM li_sales WHERE shop=? AND ref=?", (self.shop, s["ref"])).fetchone():
                 raise E("duplicate_ref", "a sale with this ref exists", 409, {"ref": "exists"})
             s.update({"id": self._new_id(db), "created_at": self._now()})
+            if not _blank(b.get("member_code")):
+                self._link(db, s, self._use_code(db, "member", b.get("member_code"), s["id"])[0], "member_code")
             if b.get("complete") is True:
                 self._complete(db, who, s)
             elif b.get("reserve") is True:
@@ -743,7 +863,9 @@ class LocalInventory:
             self._store_sale(db, s, new=True)
             self.s._audit(db, who, "local.sale.create", s["id"], True, {"status": s["status"], "method": s["delivery"]["method"]})
             return self._sale_view(s, self._now())
-        return self._write(who, "local.sale.create", None, rid, b, tx)
+        if _blank(b.get("member_code")):
+            return self._write(who, "local.sale.create", None, rid, b, tx)
+        return self._guarded("staff:" + who[0], lambda: self._write(who, "local.sale.create", None, rid, b, tx))
 
     def _refund(self, db, who, s, b):
         why = red(text(b.get("reason"), "reason", 120, True))
@@ -764,7 +886,7 @@ class LocalInventory:
                 raise E("invalid_value", f + ".qty: more than was sold", 422, {f + ".qty": "more than was sold"})
             if not isinstance(back, bool):
                 raise E("invalid_value", "restock: true (unopened, back to stock) or false (written off)", 422, {"restock": "true/false"})
-            rows.append({"sku": ln["sku"], "qty": q, "restocked": back, "amount": part(ln["net"], ln["refunded_qty"], q, ln["qty"]),
+            rows.append({"sku": ln["sku"], "qty": q, "restocked": back, "lots": self._lots_back(ln, q, a.get("lot"), f), "amount": part(ln["net"], ln["refunded_qty"], q, ln["qty"]),
                          "cost": part(ln["cost_total"], ln["refunded_qty"], q, ln["qty"])})
         fee_back = b.get("refund_delivery_fee", whole)
         if not isinstance(fee_back, bool):
@@ -788,7 +910,10 @@ class LocalInventory:
             by_sku[x["sku"]]["refunded_qty"] += x["qty"]
             if x["restocked"]:      # back at the cost it left with: stock value and reversed product cost are the same number
                 it = self._item(db, x["sku"])
-                self._move(db, who, it, "return", x["qty"], x["cost"], unit_cost=div_round(x["cost"], x["qty"]), ref=r["id"], reason=why)
+                for y in x["lots"]:     # an expired or recalled lot takes them back too, but they stay blocked
+                    self._put(db, x["sku"], y["lot"], y["qty"])
+                self._move(db, who, it, "return", x["qty"], x["cost"], unit_cost=div_round(x["cost"], x["qty"]), ref=r["id"], reason=why,
+                           lots=x["lots"])
                 it["version"] += 1
                 self._save_item(db, it)
         everything = all(ln["refunded_qty"] == ln["qty"] for ln in s["lines"])
@@ -796,6 +921,24 @@ class LocalInventory:
         r["tax"] = (div_round(s["tax"] * back, base) if base else (s["tax"] if everything else 0)) - used("tax")
         s["refunds"].append(r)
         s["status"] = "refunded" if everything else "partially_refunded"
+        if s["customer"] is not None:
+            self._emit_refund(db, s, r)
+
+    @staticmethod
+    def _lots_back(ln, qty, lot, f):
+        """Which lots the returned units belong to: the one read from the box, otherwise in the order they were sold."""
+        out, rows = [], [x for x in ln["lots"] if _blank(lot) or x["lot"] == str(lot).strip().upper()]
+        if not ln["lots"]:                      # sold before V9.1: the lot was never recorded
+            return [{"lot": NO_LOT, "qty": qty}]
+        if qty > sum(x["qty"] - x["back"] for x in rows):
+            raise E("invalid_value", f + ".lot: not that many sold from this lot", 422, {f + ".lot": "not that many sold from this lot"})
+        for x in rows:
+            n = min(qty, x["qty"] - x["back"])
+            if n:
+                x["back"] += n
+                qty -= n
+                out.append({"lot": x["lot"], "qty": n})
+        return out
 
     def sale_action(self, token, sid, act, b=None):
         b, rid = self._split(b)
@@ -866,7 +1009,7 @@ class LocalInventory:
                 it = self._item(db, ln["sku"])
                 ln["cost_total"] = out_value(it, ln["qty"]) if 0 < ln["qty"] <= it["on_hand"] else ln["qty"] * it["unit_cost"]
                 ln["unit_cost"] = div_round(ln["cost_total"], ln["qty"])
-                enough = enough and it["on_hand"] - held.get(ln["sku"], 0) >= ln["qty"]
+                enough = enough and self._good(db, ln["sku"]) - held.get(ln["sku"], 0) >= ln["qty"]
             s["payment"]["fee"] = self._pay_fee(s)
             s.update({"id": None, "status": "completed", "created_at": None})
             return dict(self._sale_view(s), status="quote", stock_ok=enough)
@@ -917,13 +1060,96 @@ class LocalInventory:
             raise NeedsOwner("local_sale_needs_owner_action")
         return {"status": "nothing_local"}
 
+    # ------------------------------------------------------------------ lots: overview, recall, budget
+    def _lot_view(self, x):
+        left = None if x["expiry"] is None else (date.fromisoformat(x["expiry"]) - date.fromisoformat(self._today())).days
+        state = "recalled" if x["status"] == "recalled" else "ok" if left is None or left > EXPIRY_WARN_DAYS else \
+            "expired" if left < 0 else "expiring"
+        return {"sku": x["sku"], "lot": x["lot"], "expiry": x["expiry"], "days_left": left, "state": state, "qty": x["qty"],
+                "recalled_at": x["recalled_at"], "recall_reason": x["recall_reason"]}
+
+    def _all_lots(self, db):
+        return [self._lot_view(x) for i in self._items(db) for x in self._lots(db, i["sku"])]
+
+    def lots(self, token):
+        self._who(token, "view", "local.lots", None)
+        return self.s._read(self._all_lots)
+
+    def _trace(self, db, sku, lot):
+        """Where every unit of a lot is: in stock, sold (with the sales), returned."""
+        x = next((x for x in self._lots(db, sku) if x["lot"] == lot), None)
+        if x is None:
+            raise E("not_found", "unknown lot", 404)
+        rows, unknown = [], 0
+        for s in self._sales(db):
+            for ln in s["lines"]:
+                if ln["sku"] != sku or s["status"] not in SOLD:
+                    continue
+                if not ln["lots"]:
+                    unknown += ln["qty"] - ln["refunded_qty"]
+                rows += [{"sale": s["id"], "date": s["local_date"], "ref": s["ref"], "payment_ref": s["payment"]["ref"], "qty": y["qty"],
+                          "returned": y["back"], "with_customer": y["qty"] - y["back"], "member": s["customer"] is not None}
+                         for y in ln["lots"] if y["lot"] == lot]
+        return {"lot": self._lot_view(x), "sales": rows, "with_customers": sum(r["with_customer"] for r in rows),
+                "sold_without_lot_record": unknown}
+
+    def trace(self, token, sku, lot):
+        self._who(token, "view", "local.lot.trace", sku)
+        return self.s._read(lambda db: self._trace(db, self._sku(db, sku, "sku"), str(lot or "").strip().upper()))
+
+    def recall(self, token, sku, b):
+        """on=True blocks a lot at once (operator or owner); on=False puts it back on sale (owner). Nobody is contacted here."""
+        b, rid = self._split(b)
+        on = b.get("on")
+        if not isinstance(on, bool):
+            self.s.authenticate(token)
+            raise E("invalid_value", "on: true/false", 422, {"on": "true/false"})
+        action = "local.lot.recall" if on else "local.lot.release"
+        who = self._who(token, "local" if on else "local_owner", action, sku)
+
+        def tx(db):
+            it = self._item(db, self._sku(db, sku, "sku"))
+            lot = text(b.get("lot"), "lot", 40).upper()
+            why = red(text(b.get("reason"), "reason", 120, True))
+            x = next((x for x in self._lots(db, it["sku"]) if x["lot"] == lot), None)
+            if x is None:
+                raise E("not_found", "unknown lot", 404)
+            if (x["status"] == "recalled") == on:
+                raise E("no_change", "nothing changed", 422)
+            db.execute("UPDATE li_lots SET status=?, recalled_at=?, recall_reason=? WHERE shop=? AND sku=? AND lot=?",
+                       ("recalled" if on else "ok", self._now() if on else None, why if on else None, self.shop, it["sku"], lot))
+            it["version"] += 1
+            self._save_item(db, it)
+            out = self._trace(db, it["sku"], lot)
+            self.s._audit(db, who, action, it["sku"], True, {"lot": lot, "reason": why, "in_stock": x["qty"], "with_customers": out["with_customers"]})
+            return out
+        return self._write(who, action, sku, rid, b, tx)
+
+    def _budget(self, db):
+        r = db.execute("SELECT value FROM li_settings WHERE shop=? AND key='stock_budget'", (self.shop,)).fetchone()
+        limit = PF.money(r[0] if r else STOCK_BUDGET, "budget")
+        spent = db.execute("SELECT COALESCE(SUM(value_delta),0) FROM li_movements WHERE shop=? AND kind='receive'", (self.shop,)).fetchone()[0]
+        return {"limit": fmt(limit), "received": fmt(spent), "left": fmt(limit - spent), "over": spent > limit}
+
+    def set_budget(self, token, b):
+        b, rid = self._split(b)
+        who = self._who(token, "local_owner", "local.budget", None)
+
+        def tx(db):
+            v = fmt(money(b.get("limit"), "limit"))
+            db.execute("INSERT INTO li_settings(shop,key,value) VALUES (?,'stock_budget',?) ON CONFLICT(shop,key) DO UPDATE SET value=excluded.value",
+                       (self.shop, v))
+            self.s._audit(db, who, "local.budget", None, True, {"limit": v})
+            return self._budget(db)
+        return self._write(who, "local.budget", None, rid, b, tx)
+
     # ------------------------------------------------------------------ reads and reports
     def items(self, token):
         self._who(token, "view", "local.items", None)
 
         def q(db):
             held = self._reserved(db)
-            return [self._item_view(i, held) for i in self._items(db)]
+            return [self._item_view(db, i, held) for i in self._items(db)]
         return self.s._read(q)
 
     @staticmethod
@@ -936,9 +1162,9 @@ class LocalInventory:
     def movements(self, token, sku=None, limit=200):
         self._who(token, "view", "local.movements", sku)
         keys = ("id", "sku", "kind", "qty", "on_hand_after", "unit_cost", "batch", "reason", "ref", "actor", "at", "local_date",
-                "value_delta", "value_after", "price", "estimated")
+                "value_delta", "value_after", "price", "estimated", "lots")
         return self.s._read(lambda db: [self._move_view(dict(zip(keys, r))) for r in db.execute(
-            "SELECT id,sku,kind,qty,on_hand_after,unit_cost,batch,reason,ref,actor,at,local_date,value_delta,value_after,price,estimated "
+            "SELECT id,sku,kind,qty,on_hand_after,unit_cost,batch,reason,ref,actor,at,local_date,value_delta,value_after,price,estimated,lots "
             "FROM li_movements WHERE shop=? AND (? IS NULL OR sku=?) ORDER BY id DESC LIMIT ?",
             (self.shop, sku or None, sku or None, self._limit(limit, 200)))])
 
@@ -1077,7 +1303,7 @@ class LocalInventory:
 
         def q(db):
             raw, held, now = self._items(db), self._reserved(db), self._now()
-            items = [self._item_view(i, held) for i in raw]
+            items = [self._item_view(db, i, held) for i in raw]
             today = local_date(now)
             d, m = self._report(db, "day", today), self._report(db, "month", today[:7])
             res = self._sales(db, "reserved")
@@ -1087,7 +1313,9 @@ class LocalInventory:
                                "reserved": sum(i["reserved"] for i in items), "available": sum(i["available"] for i in items),
                                "value_cost": fmt(sum(i["value"] for i in raw)),
                                "value_retail": fmt(sum(i["on_hand"] * i["price"] for i in raw))},
-                    "low_stock": [{"sku": x["sku"], "on_hand": x["on_hand"], "low_stock": x["low_stock"]} for x in items if x["low"]],
+                    "low_stock": [{"sku": x["sku"], "on_hand": x["on_hand"] - x["blocked"], "low_stock": x["low_stock"]} for x in items if x["low"]],
+                    "budget": self._budget(db),
+                    "lot_alerts": [x for x in self._all_lots(db) if x["qty"] and (x["state"] != "ok" or x["lot"] == NO_LOT)],
                     "over_promised": [{"sku": x["sku"], "short": -x["available"]} for x in items if x["available"] < 0],
                     "open_sales": len(self._sales(db, "open")), "reserved_sales": sum(1 for s in res if self._holds(s, now)),
                     "expired_reservations": sum(1 for s in res if not self._holds(s, now)),
@@ -1111,9 +1339,11 @@ class LocalInventory:
             sums = {r[0]: r[1:] for r in db.execute("SELECT sku, SUM(qty), SUM(value_delta) FROM li_movements WHERE shop=? GROUP BY sku",
                                                     (self.shop,))}
             off = [i["sku"] for i in items if sums.get(i["sku"], (0, 0)) != (i["on_hand"], i["value"])]
+            in_lots = dict(db.execute("SELECT sku, SUM(qty) FROM li_lots WHERE shop=? GROUP BY sku", (self.shop,)).fetchall())
+            lots_off = [i["sku"] for i in items if in_lots.get(i["sku"], 0) != i["on_hand"]]
             return {"separate": not bad and not overlap and not line_bad, "local_skus": len(skus), "non_prefixed": bad,
                     "overlap_with_selfnamed": overlap, "sale_lines_not_local": line_bad, "selfnamed_skus_known": len(sn),
-                    "ledger_ok": not off, "ledger_mismatch": off,
+                    "ledger_ok": not off, "ledger_mismatch": off, "lots_ok": not lots_off, "lots_mismatch": lots_off,
                     "rules": ["Local SKUs start with L-; Selfnamed SKUs are refused.",
                               "Local stock has its own tables; Selfnamed catalog stock is never read or written here.",
                               "Nothing here creates a Shopify or Selfnamed order."]}
@@ -1123,7 +1353,8 @@ class LocalInventory:
     def seed_demo(self, token):
         """Synthetic opening stock from the local stock plan (3 SKUs, 25 units; landed draft costs). Not real purchases."""
         return [self.create_item(token, {"sku": sku, "ref_sku": ref, "name": name, "unit_cost": cost, "price": price, "low_stock": 3,
-                                         "initial_qty": qty, "batch": "DEMO-BATCH-1", "request_id": "demo-seed-" + sku})
+                                         "initial_qty": qty, "batch": "DEMO-LOT-1",
+                                         "expiry": "2028-06", "request_id": "demo-seed-" + sku})
                 for sku, ref, name, cost, price, qty in DEMO_ITEMS]
 
 

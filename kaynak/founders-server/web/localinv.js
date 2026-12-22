@@ -1,4 +1,4 @@
-/* Ardora Local Inventory core (V9.0, local simulation).
+/* Ardora Local Inventory core (V9.1, local simulation).
  *
  * Manages ONLY stock that Ardora bought and physically holds in Orange County. It is kept apart from Selfnamed:
  *   - every local SKU starts with "L-"; a Selfnamed catalog SKU (or any non "L-" SKU) is refused everywhere,
@@ -17,12 +17,14 @@
   var METHODS = ["pickup", "hand", "uber"];
   var PAYMENTS = { cash: [0, 0], card: [2600, 10], link: [2900, 30] };   // milli-percent, fixed cents (Shopify Basic US 2026)
   var MILE_TENTH_MILLICENTS = 725;                                       // IRS 2026: 72.5 cents per mile
-  var DECREASE_REASONS = ["damaged", "tester", "lost", "expired", "gift", "other"];
+  var DECREASE_REASONS = ["damaged", "tester", "lost", "expired", "recalled", "gift", "other"];
   var CHOSEN_REASONS = ["tester", "gift", "other"];                      // a free choice, so never out of units promised to a customer
   var MAX_QTY = 10000, MAX_LINES = 20, DEFAULT_LOW = 3, DEFAULT_PACKAGING = "1.50", DEFAULT_HOLD = 48, MAX_HOLD = 168;
   var REQUEST_RE = /^[A-Za-z0-9._:-]{8,80}$/;
   var SOLD = ["completed", "partially_refunded", "refunded"];
   var LEDGER = { receive: "received", sale: "sold", "return": "returned", decrease: "written_off", correct: "corrected", revalue: "revalued", price: "revalued" };
+  var EXPIRY_WARN_DAYS = 60, STOCK_BUDGET = "500.00", NO_LOT = "", LINK_DAYS = 30;
+  var LINKABLE = ["open", "reserved", "completed", "partially_refunded"];
   var PROFIT_NOTE = "Order contribution: sales minus product cost, payment fees, packaging and delivery. Fixed costs, marketing, labour, rewards and stock written off are not in it.";
   var TZ = "America/Los_Angeles";
   var CAN = { view: ["owner", "operator", "viewer"], local: ["owner", "operator"], local_owner: ["owner"] };
@@ -56,9 +58,24 @@
     var p = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(sec * 1000));
     var o = {}; p.forEach(function (x) { o[x.type] = x.value; }); return o.year + "-" + o.month + "-" + o.day;
   }
+  function validKey(key) { // real calendar date or month, years 2000-2099 (same rule as localinv.py)
+    var y = +key.slice(0, 4), m = +key.slice(5, 7);
+    if (!(y >= 2000 && y <= 2099 && m >= 1 && m <= 12)) return false;
+    if (key.length === 7) return true;
+    var d = +key.slice(8, 10);
+    return d >= 1 && d <= monthDays(y, m);
+  }
+  function monthDays(y, m) { return [31, y % 4 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]; }
+  /* YYYY-MM-DD, or YYYY-MM as printed on most cosmetics (good until the last day of that month). */
+  function parseExpiry(v) {
+    if (blank(v)) return null;
+    if (typeof v !== "string" || !/^\d{4}-\d{2}(-\d{2})?$/.test(v.trim()) || !validKey(v.trim())) throw E("invalid_value", "expiry: YYYY-MM or YYYY-MM-DD", 422, { expiry: "YYYY-MM or YYYY-MM-DD" });
+    v = v.trim();
+    return v.length === 7 ? v + "-" + monthDays(+v.slice(0, 4), +v.slice(5, 7)) : v;
+  }
   function bp(n, d) { return d > 0 ? fmt(divRound(n * 10000, d)) : null; }
 
-  function fresh() { return { items: {}, order: [], movements: [], sales: [], requests: {}, mseq: 0 }; }
+  function fresh() { return { items: {}, order: [], movements: [], sales: [], requests: {}, mseq: 0, lots: [], budget: STOCK_BUDGET }; }
 
   /* Net revenue per line: the order discount is spread by line value with cumulative rounding, so lines always add up. */
   function shareDiscount(s) {
@@ -98,12 +115,12 @@
           audit(action, target, true, { replayed: true });
           return copy(old.out);
         }
-        before = JSON.stringify([st.items, st.order, st.movements, st.sales, st.mseq]);
+        before = JSON.stringify([st.items, st.order, st.movements, st.sales, st.mseq, st.lots, st.budget]);
         var out = fn();
         st.requests[rid] = { print: print, out: copy(out) };
         return out;
       } catch (e) {
-        if (before) { var b = JSON.parse(before); st.items = b[0]; st.order = b[1]; st.movements = b[2]; st.sales = b[3]; st.mseq = b[4]; }
+        if (before) { var b = JSON.parse(before); st.items = b[0]; st.order = b[1]; st.movements = b[2]; st.sales = b[3]; st.mseq = b[4]; st.lots = b[5]; st.budget = b[6]; }
         if (e.status !== 403) audit(action, target, false, { reason: e.code, fields: e.fields });
         throw e;
       }
@@ -119,6 +136,82 @@
     function item(sku) { var it = st.items[sku]; if (!it) throw E("not_found", "unknown local SKU " + sku, 404); return it; }
     function version(it, ev) { if (ev === undefined || ev === null || Number(ev) !== it.version) throw E("stale", "this item changed; reload", 409); }
     function saleVersion(s, ev) { if (blank(ev) || String(ev) !== String(s.version)) throw E("stale", "this sale changed; reload", 409); }
+    /* ---------------- lots */
+    function today() { return localDate(now()); }
+    function lotsOf(sku) { // expires first at the top, unknown expiry last, then in the order they arrived
+      return st.lots.map(function (x, i) { return [x, i]; }).filter(function (p) { return p[0].sku === sku; }).sort(function (a, b) {
+        var x = a[0].expiry, y = b[0].expiry;
+        return x === y ? a[1] - b[1] : x === null ? 1 : y === null ? -1 : x < y ? -1 : 1;
+      }).map(function (p) { return p[0]; });
+    }
+    function sellable(x) { return x.status === "ok" && (x.expiry === null || x.expiry >= today()); }
+    function good(sku) { return sum(lotsOf(sku).filter(sellable), "qty"); }
+    function findLot(sku, lot) { return st.lots.filter(function (x) { return x.sku === sku && x.lot === lot; })[0]; }
+    function put(sku, lot, qty) {
+      var x = findLot(sku, lot);
+      if (x) x.qty += qty; else st.lots.push({ sku: sku, lot: lot, expiry: null, status: "ok", qty: qty, received_at: now(), recalled_at: null, recall_reason: null });
+      return [{ lot: lot, qty: qty }];
+    }
+    function take(lots, qty) {
+      var out = [];
+      lots.forEach(function (x) { var n = Math.min(qty, x.qty); if (n) { x.qty -= n; qty -= n; out.push({ lot: x.lot, qty: n }); } });
+      if (qty) throw new Error("lots do not cover the stock");
+      return out;
+    }
+    function receiveLot(sku, lot, expiry, qty) {
+      if (expiry !== null) {
+        if (lot === NO_LOT) throw E("invalid_value", "an expiry date needs its lot number", 422, { batch: "required with an expiry date" });
+        if (expiry < today()) throw E("expired_lot", "this lot has already expired", 422, { expiry: "in the past" });
+      }
+      var old = findLot(sku, lot);
+      if (old && old.status === "recalled") throw E("lot_recalled", "this lot is recalled", 409, { batch: "recalled" });
+      if (old && expiry !== null && old.expiry !== null && old.expiry !== expiry) throw E("lot_mismatch", "lot " + lot + " is recorded with expiry " + old.expiry, 409, { expiry: "differs" });
+      var got = put(sku, lot, qty);
+      if (expiry !== null) findLot(sku, lot).expiry = expiry;
+      return got;
+    }
+    function lotView(x) {
+      var left = x.expiry === null ? null : Math.round((Date.parse(x.expiry) - Date.parse(today())) / 86400000);
+      var state = x.status === "recalled" ? "recalled" : left === null || left > EXPIRY_WARN_DAYS ? "ok" : left < 0 ? "expired" : "expiring";
+      return { sku: x.sku, lot: x.lot, expiry: x.expiry, days_left: left, state: state, qty: x.qty, recalled_at: x.recalled_at, recall_reason: x.recall_reason };
+    }
+    function allLots() { var o = []; st.order.forEach(function (k) { lotsOf(k).forEach(function (x) { o.push(lotView(x)); }); }); return o; }
+    function trace(sku, lot) {
+      sku = skuCheck(sku, "sku"); lot = String(lot || "").trim().toUpperCase();
+      var x = findLot(sku, lot), rows = [], unknown = 0;
+      if (!x) throw E("not_found", "unknown lot", 404);
+      st.sales.forEach(function (s) { s.lines.forEach(function (l) {
+        if (l.sku !== sku || SOLD.indexOf(s.status) < 0) return;
+        if (!l.lots.length) unknown += l.qty - l.refunded_qty;
+        l.lots.forEach(function (y) { if (y.lot === lot) rows.push({ sale: s.id, date: s.local_date, ref: s.ref, payment_ref: s.payment.ref, qty: y.qty, returned: y.back, with_customer: y.qty - y.back, member: s.customer !== null }); });
+      }); });
+      return { lot: lotView(x), sales: rows, with_customers: sum(rows, "with_customer"), sold_without_lot_record: unknown };
+    }
+    function recall(sku, body) {
+      var sp = split(body), b = sp[0], on = b.on;
+      if (typeof on !== "boolean") throw E("invalid_value", "on: true/false", 422, { on: "true/false" });
+      var action = on ? "local.lot.recall" : "local.lot.release";
+      need(on ? "local" : "local_owner", action, sku);
+      return write(action, sku, sp[1], b, function () {
+        var it = item(skuCheck(sku, "sku")), lot = text(b.lot, "lot", 40, false).toUpperCase(), why = redact(text(b.reason, "reason", 120, true)), x = findLot(it.sku, lot);
+        if (!x) throw E("not_found", "unknown lot", 404);
+        if ((x.status === "recalled") === on) throw E("no_change", "nothing changed", 422);
+        x.status = on ? "recalled" : "ok"; x.recalled_at = on ? now() : null; x.recall_reason = on ? why : null; it.version += 1;
+        var out = trace(it.sku, lot);
+        audit(action, it.sku, true, { lot: lot, reason: why, in_stock: x.qty, with_customers: out.with_customers });
+        return out;
+      });
+    }
+    function budgetView() {
+      var limit = money(st.budget, "budget"), spent = sum(st.movements.filter(function (m) { return m.kind === "receive"; }), "value_delta");
+      return { limit: fmt(limit), received: fmt(spent), left: fmt(limit - spent), over: spent > limit };
+    }
+    function setBudget(body) {
+      var sp = split(body), b = sp[0];
+      need("local_owner", "local.budget", null);
+      return write("local.budget", null, sp[1], b, function () { st.budget = fmt(money(b.limit, "limit")); audit("local.budget", null, true, { limit: st.budget }); return budgetView(); });
+    }
+
     /* Change stock and its book value together and write the matching ledger row. */
     function move(it, kind, qty, delta, x) {
       x = x || {};
@@ -127,7 +220,7 @@
       st.mseq += 1; var t = now(); it.updated_at = t;
       var m = { id: st.mseq, sku: it.sku, kind: kind, qty: qty, on_hand_after: it.on_hand, unit_cost: x.unit_cost === undefined ? null : x.unit_cost,
         batch: x.batch || null, reason: x.reason || null, ref: x.ref || null, actor: who[0], at: t, local_date: localDate(t),
-        value_delta: delta, value_after: it.value, price: it.price, estimated: false };
+        value_delta: delta, value_after: it.value, price: it.price, estimated: false, lots: x.lots || [] };
       st.movements.push(m); return moveView(m);
     }
     function moveView(m) { var v = copy(m); ["unit_cost", "value_delta", "value_after", "price"].forEach(function (k) { v[k] = fmt(m[k]); }); return v; }
@@ -138,9 +231,9 @@
       return r;
     }
     function itemView(it, held) {
-      var r = held[it.sku] || 0;
+      var r = held[it.sku] || 0, g = good(it.sku);
       return { sku: it.sku, name: it.name, ref_sku: it.ref_sku, unit_cost: fmt(it.unit_cost), price: fmt(it.price), low_stock: it.low_stock,
-        on_hand: it.on_hand, reserved: r, available: it.on_hand - r, active: it.active, version: it.version, low: it.active && it.on_hand <= it.low_stock,
+        on_hand: it.on_hand, reserved: r, blocked: it.on_hand - g, available: g - r, active: it.active, version: it.version, low: it.active && g <= it.low_stock,
         stock_value_cost: fmt(it.value), stock_value_retail: fmt(it.on_hand * it.price), unit_margin: fmt(it.price - it.unit_cost) };
     }
 
@@ -158,9 +251,9 @@
           on_hand: 0, value: 0, active: true, version: 1, created_at: now(), updated_at: now() };
         if (it.price <= 0) throw E("invalid_value", "price must be above 0", 422, { price: "above 0" });
         var q = blank(d.initial_qty) ? 0 : qtyOf(d.initial_qty, "initial_qty", 0);
-        var batch = text(d.batch, "batch", 40, false) || null;
+        var batch = text(d.batch, "batch", 40, false) || null, expiry = parseExpiry(d.expiry);
         st.items[sku] = it; st.order.push(sku);
-        if (q > 0) move(it, "receive", q, q * it.unit_cost, { unit_cost: it.unit_cost, batch: batch, reason: "opening stock" });
+        if (q > 0) move(it, "receive", q, q * it.unit_cost, { unit_cost: it.unit_cost, batch: batch, reason: "opening stock", lots: receiveLot(sku, (batch || NO_LOT).toUpperCase(), expiry, q) });
         audit("local.item.create", sku, true, { initial_qty: q });
         return itemView(it, {});
       });
@@ -196,21 +289,27 @@
       return write("local.stock." + kind, sku, sp[1], b, function () {
         var it = item(skuCheck(sku, "sku")); version(it, b.expected_version);
         var batch = text(b.batch, "batch", 40, false) || null, held = reserved(), m;
+        var lot = (batch || NO_LOT).toUpperCase(), lots = lotsOf(it.sku), named = lots.filter(function (x) { return batch === null || x.lot === lot; });
         if (kind === "receive") {
           var q = qtyOf(b.qty, "qty"), cost = blank(b.unit_cost) ? null : money(b.unit_cost, "unit_cost");
-          m = move(it, "receive", q, q * (cost === null ? it.unit_cost : cost), { unit_cost: cost, batch: batch, reason: redact(text(b.reason, "reason", 120, false)) || null });
+          var rw = redact(text(b.reason, "reason", 120, false)) || null;
+          m = move(it, "receive", q, q * (cost === null ? it.unit_cost : cost), { unit_cost: cost, batch: batch, reason: rw, lots: receiveLot(it.sku, lot, parseExpiry(b.expiry), q) });
         } else if (kind === "decrease") {
           var q2 = qtyOf(b.qty, "qty");
           if (DECREASE_REASONS.indexOf(b.reason) < 0) throw E("invalid_value", "reason: " + DECREASE_REASONS.join(", "), 422, { reason: DECREASE_REASONS.join(", ") });
-          var free = it.on_hand - (CHOSEN_REASONS.indexOf(b.reason) >= 0 ? held[it.sku] || 0 : 0);
+          var ok = named.filter(sellable), bad = named.filter(function (x) { return !sellable(x); }), free;
+          if (CHOSEN_REASONS.indexOf(b.reason) >= 0) { named = ok; free = Math.min(sum(ok, "qty"), good(it.sku) - (held[it.sku] || 0)); }
+          else { named = b.reason === "recalled" ? bad.filter(function (x) { return x.status === "recalled"; }) : b.reason === "expired" ? bad.concat(ok) : ok.concat(bad); free = sum(named, "qty"); }
           if (q2 > free) throw E("insufficient_stock", "only " + free + " free", 409, { qty: "only " + free + " free" });
           var note = redact(text(b.note, "note", 120, false));
-          m = move(it, "decrease", -q2, -outValue(it, q2), { batch: batch, reason: b.reason + (note ? ": " + note : "") });
+          m = move(it, "decrease", -q2, -outValue(it, q2), { batch: batch, reason: b.reason + (note ? ": " + note : ""), lots: take(named, q2) });
         } else {
           var counted = qtyOf(b.counted, "counted", 0), why = redact(text(b.reason, "reason", 120, true));
           if (counted === it.on_hand) throw E("no_change", "count equals stock", 422);
-          var delta = counted - it.on_hand;
-          m = move(it, "correct", delta, delta > 0 ? delta * it.unit_cost : -outValue(it, -delta), { batch: batch, reason: why });
+          var delta = counted - it.on_hand, moved;
+          if (delta > 0) { var stocked = lots.filter(function (x) { return x.qty; }); moved = put(it.sku, batch ? lot : stocked.length === 1 ? stocked[0].lot : NO_LOT, delta); }
+          else { var inLot = sum(named, "qty"); if (-delta > inLot) throw E("insufficient_stock", "only " + inLot + " in this lot", 409, { batch: "only " + inLot + " in this lot" }); moved = take(named, -delta); }
+          m = move(it, "correct", delta, delta > 0 ? delta * it.unit_cost : -outValue(it, -delta), { batch: batch, reason: why, lots: moved });
         }
         it.version += 1;
         audit("local.stock." + kind, it.sku, true, { qty: m.qty, on_hand: it.on_hand });
@@ -254,7 +353,7 @@
         var it = item(sku);
         if (!it.active) throw E("inactive", sku + " is inactive", 422, mk(f + ".sku", "inactive"));
         var q = qtyOf(ln.qty, f + ".qty"), price = blank(ln.unit_price) ? it.price : money(ln.unit_price, f + ".unit_price");
-        out.push({ sku: sku, name: it.name, qty: q, unit_price: price, unit_cost: null, cost_total: null, refunded_qty: 0 }); subtotal += q * price;
+        out.push({ sku: sku, name: it.name, qty: q, unit_price: price, unit_cost: null, cost_total: null, refunded_qty: 0, lots: [] }); subtotal += q * price;
       });
       var discount = money(b.discount, "discount", "0");
       if (discount > subtotal) throw E("invalid_value", "discount is larger than the items", 422, { discount: "larger than items" });
@@ -263,7 +362,8 @@
       var s = { ref: parseRef(b, "ref"), lines: out, subtotal: subtotal, discount: discount, items_net: subtotal - discount, delivery: delivery,
         payment: { method: b.payment, fee: null, status: "unpaid", paid_at: null, ref: parseRef(b, "payment_ref") },
         packaging: money(b.packaging, "packaging", DEFAULT_PACKAGING), tax: money(b.tax, "tax", "0"), note: redact(text(b.note, "note", 200, false)) || null,
-        status: "open", version: 1, completed_at: null, local_date: null, reserved_until: null, cancel: null, shopify_order_id: null, refunds: [] };
+        status: "open", version: 1, completed_at: null, local_date: null, reserved_until: null, cancel: null, shopify_order_id: null, refunds: [],
+        customer: null, linked_at: null, linked_by: null };
       shareDiscount(s);
       return s;
     }
@@ -279,18 +379,19 @@
     function saleView(s, t) {
       var v = { id: s.id, ref: s.ref, status: s.status, version: s.version, lines: s.lines.map(function (l) {
         return { sku: l.sku, name: l.name, qty: l.qty, unit_price: fmt(l.unit_price), unit_cost: fmt(l.unit_cost), line_total: fmt(l.qty * l.unit_price),
-          net: fmt(l.net), cost_total: fmt(l.cost_total), refunded_qty: l.refunded_qty }; }),
+          net: fmt(l.net), cost_total: fmt(l.cost_total), refunded_qty: l.refunded_qty, lots: l.lots.map(function (y) { return { lot: y.lot, qty: y.qty }; }) }; }),
         subtotal: fmt(s.subtotal), discount: fmt(s.discount), items_net: fmt(s.items_net),
         delivery: { method: s.delivery.method, fee: fmt(s.delivery.fee), cost: fmt(s.delivery.cost), miles: s.delivery.miles_tenths === null ? null : (s.delivery.miles_tenths / 10).toFixed(1), ref: s.delivery.ref },
         payment: { method: s.payment.method, fee: fmt(s.payment.fee), status: s.payment.status, paid_at: s.payment.paid_at, ref: s.payment.ref },
         packaging: fmt(s.packaging), tax: fmt(s.tax), total: fmt(s.items_net + s.delivery.fee + s.tax), cogs: null, profit: null, net_profit: null,
         note: s.note, created_at: s.created_at, completed_at: s.completed_at, local_date: s.local_date, reserved_until: s.reserved_until,
-        reservation_active: t !== undefined && holds(s, t), shopify_order_id: s.shopify_order_id, cancel: null, refunds: [] };
+        reservation_active: t !== undefined && holds(s, t), shopify_order_id: s.shopify_order_id, cancel: null, refunds: [],
+        member: s.customer === null ? null : { ref: "…" + s.customer.slice(-4), linked_at: s.linked_at, how: s.linked_by } };
       if (s.cancel) { v.cancel = copy(s.cancel); v.cancel.fee_lost = fmt(s.cancel.fee_lost); }
       if (SOLD.indexOf(s.status) >= 0) { var p = profitOf(s); v.cogs = fmt(p.cogs); v.profit = fmt(p.profit); v.net_profit = fmt(p.profit + sum(s.refunds, effect)); }
       s.refunds.forEach(function (r) {
         var x = { id: r.id, at: r.at, local_date: r.local_date, actor: r.actor, reason: r.reason, estimated: r.estimated };
-        x.lines = r.lines.map(function (l) { return { sku: l.sku, qty: l.qty, restocked: l.restocked, amount: fmt(l.amount), cost: fmt(l.cost) }; });
+        x.lines = r.lines.map(function (l) { return { sku: l.sku, qty: l.qty, restocked: l.restocked, lots: l.lots, amount: fmt(l.amount), cost: fmt(l.cost) }; });
         ["items", "delivery_fee", "tax", "payment_fee_returned", "delivery_cost_returned", "cogs_reversed"].forEach(function (k) { x[k] = fmt(r[k]); });
         x.total = fmt(r.items + r.delivery_fee + r.tax); x.profit_effect = fmt(effect(r));
         v.refunds.push(x);
@@ -301,7 +402,7 @@
     function needStock(s) {
       var held = reserved(s.id), short = {};
       s.lines.forEach(function (l, i) {
-        var it = item(l.sku), free = it.on_hand - (held[l.sku] || 0);
+        var it = item(l.sku), free = good(l.sku) - (held[l.sku] || 0);
         if (!it.active) short["lines." + i + ".sku"] = "inactive";
         else if (free < l.qty) short["lines." + i + ".qty"] = "only " + Math.max(free, 0) + " of " + l.sku + " free";
       });
@@ -320,7 +421,7 @@
     function doComplete(s) {
       needStock(s);
       if (s.payment.status !== "paid") doPay(s, null);
-      s.lines.forEach(function (l) { var it = item(l.sku), cost = outValue(it, l.qty); move(it, "sale", -l.qty, -cost, { ref: s.id }); it.version += 1; l.cost_total = cost; l.unit_cost = divRound(cost, l.qty); });
+      s.lines.forEach(function (l) { var it = item(l.sku), cost = outValue(it, l.qty); var took = take(lotsOf(l.sku).filter(sellable), l.qty); move(it, "sale", -l.qty, -cost, { ref: s.id, lots: took }); l.lots = took.map(function (y) { return { lot: y.lot, qty: y.qty, back: 0 }; }); it.version += 1; l.cost_total = cost; l.unit_cost = divRound(cost, l.qty); });
       s.status = "completed"; s.completed_at = now(); s.local_date = localDate(s.completed_at);
     }
     function createSale(body) {
@@ -330,11 +431,50 @@
         var s = parseSale(b);
         if (s.ref !== null && st.sales.some(function (x) { return x.ref === s.ref; })) throw E("duplicate_ref", "a sale with this ref exists", 409, { ref: "exists" });
         s.id = "LS-" + ("00000" + (st.sales.length + 1)).slice(-6); s.created_at = now();
+        if (!blank(b.member_code)) link(s, useCode(b.member_code), "member_code");
         if (b.complete === true) doComplete(s); else if (b.reserve === true) doReserve(s, b.hold_hours);
         st.sales.push(s);
         audit("local.sale.create", s.id, true, { status: s.status, method: s.delivery.method });
         return saleView(s, now());
       });
+    }
+    /* Which lots returned units belong to: the one read from the box, otherwise in the order they were sold. */
+    function lotsBack(l, qty, lot, f) {
+      if (!l.lots.length) return [{ lot: NO_LOT, qty: qty }];
+      var out = [], rows = l.lots.filter(function (x) { return blank(lot) || x.lot === String(lot).trim().toUpperCase(); });
+      if (qty > sum(rows, function (x) { return x.qty - x.back; })) throw E("invalid_value", f + ".lot: not that many sold from this lot", 422, mk(f + ".lot", "not that many sold from this lot"));
+      rows.forEach(function (x) { var n = Math.min(qty, x.qty - x.back); if (n) { x.back += n; qty -= n; out.push({ lot: x.lot, qty: n }); } });
+      return out;
+    }
+    /* ---------------- members: the server verifies one-time codes; here opts.memberCode(code) stands in for that */
+    function useCode(code) {
+      var c = o.memberCode ? o.memberCode(String(code || "").replace(/[\s-]/g, "").toUpperCase()) : null;
+      if (!c) throw E("code_not_valid", "this code is not valid (wrong, used or expired); ask for a new one", 422, { member_code: "not valid" });
+      return c;
+    }
+    function link(s, customer, how) {
+      if (s.customer !== null) throw E("already_linked", "this sale already belongs to a member", 409);
+      if (LINKABLE.indexOf(s.status) < 0) throw E("invalid_state", "a " + s.status + " sale earns nothing", 422);
+      if (s.completed_at !== null && now() > s.completed_at + LINK_DAYS * 86400) throw E("too_late", "a sale can be linked up to " + LINK_DAYS + " days after handover", 422);
+      s.customer = customer; s.linked_at = now(); s.linked_by = how;
+    }
+    function linkSale(id, body) {
+      var sp = split(body), b = sp[0];
+      need("local", "local.sale.link", id);
+      return write("local.sale.link", id, sp[1], b, function () {
+        var s = sale(id); saleVersion(s, b.expected_version);
+        link(s, useCode(b.member_code), "member_code"); s.version += 1;
+        audit("local.sale.link", id, true, { how: "member_code" });
+        return saleView(s, now());
+      });
+    }
+    function claim(id, customer) { var s = sale(id); link(s, customer, "claim_code"); s.version += 1; audit("local.sale.claimed", id, true, { how: "claim_code" }); return { status: "linked", sale: id }; }
+    function canClaim(id) {
+      var s = sale(id);
+      need("local", "local.sale.claim_code", id);
+      if (s.customer !== null) throw E("already_linked", "this sale already belongs to a member", 409);
+      if (LINKABLE.indexOf(s.status) < 0) throw E("invalid_state", "this sale can't be claimed", 422);
+      return s;
     }
     function doRefund(s, b) {
       var why = redact(text(b.reason, "reason", 120, true)), whole = b.lines === undefined || b.lines === null, rows = [], seen = {};
@@ -348,7 +488,7 @@
         var q = qtyOf(a.qty, f + ".qty"), back = a.restock === undefined ? b.restock : a.restock;
         if (q > l.qty - l.refunded_qty) throw E("invalid_value", f + ".qty: more than was sold", 422, mk(f + ".qty", "more than was sold"));
         if (typeof back !== "boolean") throw E("invalid_value", "restock: true (unopened, back to stock) or false (written off)", 422, { restock: "true/false" });
-        rows.push({ sku: l.sku, qty: q, restocked: back, amount: part(l.net, l.refunded_qty, q, l.qty), cost: part(l.cost_total, l.refunded_qty, q, l.qty) });
+        rows.push({ sku: l.sku, qty: q, restocked: back, lots: lotsBack(l, q, a.lot, f), amount: part(l.net, l.refunded_qty, q, l.qty), cost: part(l.cost_total, l.refunded_qty, q, l.qty) });
       });
       var feeBack = b.refund_delivery_fee === undefined ? whole : b.refund_delivery_fee;
       if (typeof feeBack !== "boolean") throw E("invalid_value", "refund_delivery_fee: true/false", 422, { refund_delivery_fee: "true/false" });
@@ -359,7 +499,7 @@
         delivery_cost_returned: limited("delivery_cost_returned", s.delivery.cost), cogs_reversed: sum(rows, function (x) { return x.restocked ? x.cost : 0; }), estimated: false };
       rows.forEach(function (x) {
         line(x.sku).refunded_qty += x.qty;
-        if (x.restocked) { var it = item(x.sku); move(it, "return", x.qty, x.cost, { unit_cost: divRound(x.cost, x.qty), ref: r.id, reason: why }); it.version += 1; }
+        if (x.restocked) { var it = item(x.sku); x.lots.forEach(function (y) { put(x.sku, y.lot, y.qty); }); move(it, "return", x.qty, x.cost, { unit_cost: divRound(x.cost, x.qty), ref: r.id, reason: why, lots: x.lots }); it.version += 1; }
       });
       var everything = s.lines.every(function (l) { return l.refunded_qty === l.qty; });
       var base = s.items_net + s.delivery.fee, back2 = used("items") + used("delivery_fee") + r.items + r.delivery_fee;
@@ -403,7 +543,7 @@
       s.lines.forEach(function (l) {
         var it = item(l.sku);
         l.cost_total = l.qty <= it.on_hand ? outValue(it, l.qty) : l.qty * it.unit_cost; l.unit_cost = divRound(l.cost_total, l.qty);
-        enough = enough && it.on_hand - (held[l.sku] || 0) >= l.qty;
+        enough = enough && good(l.sku) - (held[l.sku] || 0) >= l.qty;
       });
       s.payment.fee = payFee(s); s.status = "completed"; s.id = null; s.created_at = null;
       var v = saleView(s); v.status = "quote"; v.stock_ok = enough;
@@ -411,13 +551,6 @@
     }
 
     /* ---------------- reports */
-    function validKey(key) { // real calendar date or month, years 2000-2099 (same rule as localinv.py)
-      var y = +key.slice(0, 4), m = +key.slice(5, 7);
-      if (!(y >= 2000 && y <= 2099 && m >= 1 && m <= 12)) return false;
-      if (key.length === 7) return true;
-      var days = [31, y % 4 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1], d = +key.slice(8, 10);
-      return d >= 1 && d <= days;
-    }
     /* Stock and book value at the end of a period, and how the value moved, from the dated ledger only. */
     function stockAt(start, end) {
       var led = { opening: 0 }, last = {};
@@ -506,7 +639,8 @@
       var res = st.sales.filter(function (s) { return s.status === "reserved"; }), paid = res.filter(function (s) { return s.payment.status === "paid"; });
       return { items: items, totals: { skus: items.length, units: sum(raw, "on_hand"), reserved: sum(items, "reserved"), available: sum(items, "available"),
         value_cost: fmt(sum(raw, "value")), value_retail: fmt(sum(raw, function (i) { return i.on_hand * i.price; })) },
-        low_stock: items.filter(function (x) { return x.low; }).map(function (x) { return { sku: x.sku, on_hand: x.on_hand, low_stock: x.low_stock }; }),
+        low_stock: items.filter(function (x) { return x.low; }).map(function (x) { return { sku: x.sku, on_hand: x.on_hand - x.blocked, low_stock: x.low_stock }; }),
+        budget: budgetView(), lot_alerts: allLots().filter(function (x) { return x.qty && (x.state !== "ok" || x.lot === NO_LOT); }),
         over_promised: items.filter(function (x) { return x.available < 0; }).map(function (x) { return { sku: x.sku, short: -x.available }; }),
         open_sales: st.sales.filter(function (s) { return s.status === "open"; }).length,
         reserved_sales: res.filter(function (s) { return holds(s, t); }).length, expired_reservations: res.filter(function (s) { return !holds(s, t); }).length,
@@ -520,8 +654,9 @@
       var overlap = skus.filter(function (s) { return selfnamed.indexOf(s) >= 0; });
       var lineBad = []; st.sales.forEach(function (s) { s.lines.forEach(function (l) { if (!SKU_RE.test(l.sku) || selfnamed.indexOf(l.sku) >= 0) lineBad.push(s.id + ":" + l.sku); }); });
       var off = skus.filter(function (k) { var ms = st.movements.filter(function (m) { return m.sku === k; }); return sum(ms, "qty") !== st.items[k].on_hand || sum(ms, "value_delta") !== st.items[k].value; });
+      var lotsOff = skus.filter(function (k) { return sum(lotsOf(k), "qty") !== st.items[k].on_hand; });
       return { separate: !bad.length && !overlap.length && !lineBad.length, local_skus: skus.length, non_prefixed: bad, overlap_with_selfnamed: overlap,
-        sale_lines_not_local: lineBad, selfnamed_skus_known: selfnamed.length, ledger_ok: !off.length, ledger_mismatch: off,
+        sale_lines_not_local: lineBad, selfnamed_skus_known: selfnamed.length, ledger_ok: !off.length, ledger_mismatch: off, lots_ok: !lotsOff.length, lots_mismatch: lotsOff,
         rules: ["Local SKUs start with L-; Selfnamed SKUs are refused.", "Local stock has its own tables; Selfnamed catalog stock is never read or written here.",
           "Nothing here creates a Shopify or Selfnamed order."] };
     }
@@ -535,7 +670,8 @@
       return st.sales.filter(function (s) { return !status || s.status === status; }).slice(-l).reverse().map(function (s) { return saleView(s, t); });
     }
     return { createItem: createItem, updateItem: updateItem, adjust: adjust, createSale: createSale, saleAction: saleAction, quote: quote,
-      report: report, summary: summary, check: check, items: items, movements: movements, sales: sales };
+      report: report, summary: summary, check: check, items: items, movements: movements, sales: sales,
+      lots: allLots, trace: trace, recall: recall, setBudget: setBudget, linkSale: linkSale, claim: claim, canClaim: canClaim };
   }
 
   /* Router shared by the browser demo: same paths and bodies as admin_server.py */
@@ -548,11 +684,16 @@
       if (path === "/api/local/sales") return core.sales(q.status || null, q.limit);
       if (path === "/api/local/report") return core.report(q.period, q.date);
       if (path === "/api/local/check") return core.check();
+      if (path === "/api/local/lots") return core.lots();
+      if (path === "/api/local/trace") return core.trace(q.sku, q.lot);
       throw E("not_found", "unknown endpoint", 404);
     }
     if (path === "/api/local/items") return core.createItem(b);
     if (path === "/api/local/quote") return core.quote(b);
     if (path === "/api/local/sales") return core.createSale(b);
+    if (path === "/api/local/budget") return core.setBudget(b);
+    if ((m = /^\/api\/local\/items\/([A-Z0-9-]{3,22})\/recall$/.exec(path))) return core.recall(m[1], b);
+    if ((m = /^\/api\/local\/sales\/(LS-\d{6})\/link$/.exec(path))) return core.linkSale(m[1], b);
     if ((m = /^\/api\/local\/items\/([A-Z0-9-]{3,22})\/adjust$/.exec(path))) return core.adjust(m[1], b);
     if ((m = /^\/api\/local\/items\/([A-Z0-9-]{3,22})$/.exec(path))) return core.updateItem(m[1], b.changes, b.expected_version, b.request_id);
     if ((m = /^\/api\/local\/sales\/(LS-\d{6})\/(reserve|pay|complete|cancel|refund)$/.exec(path))) return core.saleAction(m[1], m[2], b);
@@ -565,7 +706,7 @@
     ["L-S0024", "S0024", "Peptide Ageless AM/PM Cream (local stock)", "16.10", "34.00", 8]
   ];
   function seedDemo(core) {
-    return DEMO_ITEMS.map(function (d) { return core.createItem({ sku: d[0], ref_sku: d[1], name: d[2], unit_cost: d[3], price: d[4], low_stock: 3, initial_qty: d[5], batch: "DEMO-BATCH-1", request_id: "demo-seed-" + d[0] }); });
+    return DEMO_ITEMS.map(function (d) { return core.createItem({ sku: d[0], ref_sku: d[1], name: d[2], unit_cost: d[3], price: d[4], low_stock: 3, initial_qty: d[5], batch: "DEMO-LOT-1", expiry: "2028-06", request_id: "demo-seed-" + d[0] }); });
   }
 
   var api = { Core: Core, fresh: fresh, seedDemo: seedDemo, DEMO_ITEMS: DEMO_ITEMS, handle: handle, localDate: localDate, SKU_RE: SKU_RE, METHODS: METHODS, PAYMENTS: PAYMENTS,

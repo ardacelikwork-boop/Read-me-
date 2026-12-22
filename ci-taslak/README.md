@@ -10,7 +10,7 @@ Bu klasördeki iş akışı **çalışmıyor**. GitHub Actions yalnızca `.githu
   ```
 
 ## Ne yapar
-V9.0 ile güncellendi: Python unittest (tümü), Local Inventory Python = JS eşitliği, profit.js, analytics, panel Playwright + axe (tüm ihlal seviyeleri), Optik F01-F08 tekrar betiği, yedekten dönme provası, Bandit (üretim + tools ayrı). Biri başarısız olsa da hepsini çalıştırır; sonuçta biri bile başarısızsa iş kırmızı olur. Ham çıktılar ve `OZET.md` / `ozet.json` 30 gün saklanan artefakt olarak yüklenir.
+V9.1 ile güncellendi: Python unittest (tümü), Local Inventory Python = JS eşitliği, profit.js, analytics, panel Playwright + axe (tüm ihlal seviyeleri), Optik F01-F08 tekrar betiği, yedekten dönme provası, felaket senaryoları, Selfnamed yönlendirme simülasyonu, Bandit (üretim + tools ayrı). Biri başarısız olsa da hepsini çalıştırır; sonuçta biri bile başarısızsa iş kırmızı olur. Ham çıktılar ve `OZET.md` / `ozet.json` 30 gün saklanan artefakt olarak yüklenir.
 
 ## Güvenlik
 - Yalnız okuma izni (`contents: read`), gizli anahtar yok, dış servise veri yok.

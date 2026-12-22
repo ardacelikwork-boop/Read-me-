@@ -1,0 +1,34 @@
+PASS  route: online order, Selfnamed product: ["supplier", [{"sku": "A5857", "quantity": 1}], false]
+PASS  route: online order with an Ardora card: only the product goes to the supplier: ["supplier", [{"sku": "A5857", "quantity": 1}], false]
+PASS  route: Ardora items only: ["own", [], false]
+PASS  route: local sale from the panel: ["local", [], false]
+PASS  route: local sale typed with a Selfnamed SKU: ["local", [], false]
+PASS  route: local SKU sold in Shopify: ["local", [], false]
+PASS  route: local and supplier products in one order: ["hold", [], false]
+PASS  route: unknown SKU: ["hold", [], false]
+PASS  route: SKU missing: ["hold", [], false]
+PASS  route: payment pending: ["none", [], false]
+PASS  route: cancelled before routing: ["none", [], false]
+PASS  route: fully refunded: ["none", [], false]
+PASS  route: Shopify test order: ["none", [], false]
+PASS  a real supplier order is refused by the code: "refused"
+PASS  payment failed: no orders/paid arrives, nothing is booked: [0, false]
+PASS  100 net but phone not verified yet: points, number waits: [100, false, true]
+PASS  paid online order accepted: [200, "queued"]
+PASS  online order: points and Founders number, local shelf untouched: [100, true, 9]
+PASS  Shopify sends the same webhook again: [200, "duplicate"]
+PASS  same order under a new webhook id counts once: 100
+PASS  forged webhook: 401
+PASS  online order cancelled: points and number taken back: [0, false]
+PASS  local sale of 3 (108.00): same rights, shelf -3: [108, true, 6]
+PASS  local refund of 1: points -36, below 100 so no number, shelf +1: [72, false, 7]
+PASS  online member buys locally too: points add up, still one number: [208, true]
+PASS  120 webhooks at once for 40 orders: all answered 200, 40 queued: [120, 40]
+PASS  each of the 40 customers has 50 points: [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50]
+PASS  more local buyers than units, at the same time: only the units there are get sold: [4, 12, 0]
+PASS  sold out locally: an online order still goes through: [200, "queued"]
+PASS  stock, lots and ledger agree: true
+PASS  Founders and club books agree: {"founders_only": [], "club_only": []}
+PASS  no local sale would reach Selfnamed: 0
+
+32 scenarios, 0 scenarios failed

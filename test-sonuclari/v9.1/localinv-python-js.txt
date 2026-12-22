@@ -1,0 +1,2 @@
+localinv parity: 302 scenarios, 18924 operations (6907 successful, 12017 refused with the same code)
+localinv tests: 18926 passed, 0 failed

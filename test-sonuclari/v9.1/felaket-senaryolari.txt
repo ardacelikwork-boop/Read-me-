@@ -1,0 +1,20 @@
+PASS  1 new server from the second copy only: 0.08 s
+PASS  1 Shopify sends its orders again: the lost one counts, the known one doesn't: ['duplicate', 'queued']
+PASS  1 the local sale after the backup is gone and has to be typed in again (expected loss)
+PASS  2 without the replay the two orders have no points
+PASS  2 after the replay they have them: 2 events
+PASS  2 a second replay changes nothing
+PASS  3 cut 1: stock, lots and ledger agree: 45 sales kept
+PASS  3 cut 2: stock, lots and ledger agree: 91 sales kept
+PASS  3 cut 3: stock, lots and ledger agree: 165 sales kept
+PASS  3 cut 4: stock, lots and ledger agree: 239 sales kept
+PASS  3 cut 5: stock, lots and ledger agree: 309 sales kept
+PASS  3 cut 6: stock, lots and ledger agree: 416 sales kept
+PASS  3 report adds up after all cuts
+PASS  4 a damaged database never becomes a backup and no older backup is removed
+PASS  4 the restore has the full stock
+PASS  5 backup with one changed byte is refused
+PASS  5 backup with cut short is refused
+PASS  5 the backup before it still opens
+
+0 steps failed

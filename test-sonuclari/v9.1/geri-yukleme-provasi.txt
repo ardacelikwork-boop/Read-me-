@@ -1,0 +1,23 @@
+PASS  backup of four databases while the owner database is open: 0.14 s 
+PASS  backup age check: {"ok": true, "count": 1, "newest": "ardora-20261222T061310Z-5084daad8f7e.backup", "age_hours": 0.0}
+PASS  backup verifies
+PASS  another key can't open it: FAILED: wrong key or damaged data
+PASS  restore into an empty folder: 0.09 s
+PASS  owner: every table and row equal: 1545 statements
+PASS  members: every table and row equal: 131 statements
+PASS  club: every table and row equal: 17 statements
+PASS  inbox: every table and row equal: 12 statements
+PASS  panel server answers from the restored database: 0.35 s from the start of the restore
+PASS  report after restore equals the report before: {'orders': 200, 'net_revenue': '6120.00', 'net_profit': '2349.03', 'tax': '450.00'}
+PASS  V8.9 code reads its own database: [3, "105.00", "-26.27", [["L-A5857", 13], ["L-A5861", 7], ["L-S0024", 5]]]
+PASS  backup before the upgrade
+PASS  V9.1 upgraded the V8.9 database, every unit is in a lot
+PASS  rollback: restore the backup: 0.09 s
+PASS  V8.9 code opens it with the same report: [3, "105.00", "-26.27", [["L-A5857", 13], ["L-A5861", 7], ["L-S0024", 5]]]
+PASS  V9.0 code reads its own database: [3, "105.00", "-26.27", [["L-A5857", 13], ["L-A5861", 7], ["L-S0024", 5]]]
+PASS  backup before the upgrade
+PASS  V9.1 upgraded the V9.0 database, every unit is in a lot
+PASS  rollback: restore the backup: 0.09 s
+PASS  V9.0 code opens it with the same report: [3, "105.00", "-26.27", [["L-A5857", 13], ["L-A5861", 7], ["L-S0024", 5]]]
+
+0 steps failed

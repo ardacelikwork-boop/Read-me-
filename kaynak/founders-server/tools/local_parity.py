@@ -93,6 +93,14 @@ def call(li, t, name, a):
         return li.movements(t, a.get("sku"), a.get("limit", 200))
     if name == "sales":
         return li.sales(t, a.get("status"), a.get("limit", 100))
+    if name == "lots":
+        return li.lots(t)
+    if name == "trace":
+        return li.trace(t, a["sku"], a["lot"])
+    if name == "recall":
+        return li.recall(t, a["sku"], a["body"])
+    if name == "set_budget":
+        return li.set_budget(t, a["body"])
     raise ValueError(name)
 
 
@@ -118,11 +126,12 @@ def random_ops(rng, n):
             kind = rng.choice(["receive", "receive", "decrease", "correct", "bogus"])
             body = {"kind": kind, "expected_version": rng.choice(["@current"] * 5 + [99])}
             if kind == "receive":
-                body.update({"qty": rng.randint(1, 15), "unit_cost": rng.choice([None, money(10, 25)]), "batch": rng.choice(["", "B2"])})
+                body.update({"qty": rng.randint(1, 15), "unit_cost": rng.choice([None, money(10, 25)]), "batch": rng.choice(["", "B2", "b3", "B4"]),
+                             "expiry": rng.choice([None, None, "2027-01", "2026-12-25", "2028-02", "2026-11", "2027-02-29"])})
             elif kind == "decrease":
-                body.update({"qty": rng.randint(1, 6), "reason": rng.choice(["damaged", "tester", "gift", "nope"]), "note": rng.choice(["", "call 714-555-0101"])})
+                body.update({"qty": rng.randint(1, 6), "reason": rng.choice(["damaged", "tester", "gift", "nope", "expired", "recalled"]), "batch": rng.choice([None, None, "B2", "B9"]), "note": rng.choice(["", "call 714-555-0101"])})
             elif kind == "correct":
-                body.update({"counted": rng.randint(0, 20), "reason": rng.choice(["monthly count", ""])})
+                body.update({"counted": rng.randint(0, 20), "batch": rng.choice([None, None, "B2"]), "reason": rng.choice(["monthly count", ""])})
             ops.append({"at": at, "as": role, "op": "adjust", "args": {"sku": rng.choice(skus + ["A5857"]), "body": body}})
         elif k < 0.36:
             ch = rng.choice([{"price": money(20, 50)}, {"low_stock": rng.randint(0, 6)}, {"unit_cost": money(10, 20)}, {"active": rng.random() < 0.8}, {"name": "Renamed"}, {"color": "x"}])
@@ -152,7 +161,8 @@ def random_ops(rng, n):
             if act == "refund":
                 body.update({"restock": rng.choice([True, False, "yes"]), "reason": rng.choice(["unopened", "reaction", ""])})
                 if rng.random() < 0.6:
-                    body["lines"] = [{"sku": s3, "qty": rng.randint(1, 2), **({"restock": rng.random() < 0.5} if rng.random() < 0.4 else {})}
+                    body["lines"] = [{"sku": s3, "qty": rng.randint(1, 2), **({"restock": rng.random() < 0.5} if rng.random() < 0.4 else {}),
+                                      **({"lot": rng.choice(["B1", "B2", "B9"])} if rng.random() < 0.2 else {})}
                                      for s3 in rng.sample(skus[:3], rng.randint(1, 2))]
                 if rng.random() < 0.3:
                     body["refund_delivery_fee"] = rng.random() < 0.6
@@ -167,7 +177,13 @@ def random_ops(rng, n):
             elif act == "cancel":
                 body["reason"] = rng.choice(["changed mind", ""])
             ops.append({"at": at, "as": role, "op": "sale_action", "args": {"id": "LS-%06d" % rng.randint(1, max(2, i // 3)), "act": act, "body": body}})
-        elif k < 0.88:       # the same request sent again (double click, lost connection), sometimes with other content
+        elif k < 0.875:      # V9.1 lots
+            sku, lot = rng.choice(skus[:3]), rng.choice(["B1", "B2", "b3", "", "B9"])
+            ops.append(rng.choice([
+                {"at": at, "as": role, "op": "recall", "args": {"sku": sku, "body": {"lot": lot, "on": rng.choice([True, True, False, None]), "reason": rng.choice(["supplier notice", ""])}}},
+                {"at": at, "as": role, "op": "trace", "args": {"sku": sku, "lot": lot}},
+                {"at": at, "as": role, "op": "set_budget", "args": {"body": {"limit": rng.choice(["500", "750.50", "-1"])}}}]))
+        elif k < 0.90:       # the same request sent again (double click, lost connection), sometimes with other content
             writes = [(n, o) for n, o in enumerate(ops) if o["op"] in ("create_item", "adjust", "create_sale", "sale_action")]
             n, o = rng.choice(writes)
             again = json.loads(json.dumps(o))
@@ -178,7 +194,7 @@ def random_ops(rng, n):
             ops.append(again)
         else:
             day = L.local_date(at if rng.random() < 0.6 else at - 86400 * rng.randint(1, 20))   # today or an older period
-            ops.append({"at": at, "as": role, "op": rng.choice(["report", "report", "summary", "check", "movements", "sales", "items"]),
+            ops.append({"at": at, "as": role, "op": rng.choice(["report", "report", "summary", "check", "movements", "sales", "items", "lots"]),
                         "args": {"period": rng.choice(["day", "month"]), "date": None, "sku": rng.choice([None, "L-A5857"]), "limit": 50,
                                  "status": rng.choice([None, "completed", "open", "reserved"]), "_day": day}})
             a = ops[-1]["args"]

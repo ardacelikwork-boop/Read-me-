@@ -1,0 +1,77 @@
+{
+ "note": "test container, 1 run each; compare the two databases, not a host",
+ "rows": [
+  {
+   "database": "sqlite",
+   "workers": 1,
+   "orders": 2000,
+   "sold": 1200,
+   "expected": 1200,
+   "stock_left": 0,
+   "orders_per_s": 1829,
+   "p50_ms": 0.5,
+   "p95_ms": 1.18,
+   "max_ms": 3.9
+  },
+  {
+   "database": "postgres",
+   "workers": 1,
+   "orders": 2000,
+   "sold": 1200,
+   "expected": 1200,
+   "stock_left": 0,
+   "orders_per_s": 1256,
+   "p50_ms": 0.68,
+   "p95_ms": 1.66,
+   "max_ms": 4.8
+  },
+  {
+   "database": "sqlite",
+   "workers": 4,
+   "orders": 2000,
+   "sold": 1200,
+   "expected": 1200,
+   "stock_left": 0,
+   "orders_per_s": 1777,
+   "p50_ms": 0.59,
+   "p95_ms": 2.21,
+   "max_ms": 231.9
+  },
+  {
+   "database": "postgres",
+   "workers": 4,
+   "orders": 2000,
+   "sold": 1200,
+   "expected": 1200,
+   "stock_left": 0,
+   "orders_per_s": 3826,
+   "p50_ms": 0.5,
+   "p95_ms": 1.23,
+   "max_ms": 4.1
+  },
+  {
+   "database": "sqlite",
+   "workers": 16,
+   "orders": 2000,
+   "sold": 1200,
+   "expected": 1200,
+   "stock_left": 0,
+   "orders_per_s": 1439,
+   "p50_ms": 0.66,
+   "p95_ms": 34.68,
+   "max_ms": 1043.2
+  },
+  {
+   "database": "postgres",
+   "workers": 16,
+   "orders": 2000,
+   "sold": 1200,
+   "expected": 1200,
+   "stock_left": 0,
+   "orders_per_s": 1538,
+   "p50_ms": 0.69,
+   "p95_ms": 5.52,
+   "max_ms": 15.5
+  }
+ ]
+}

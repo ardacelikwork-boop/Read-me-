@@ -163,7 +163,7 @@ class Points(TmpDir):
         with self.assertRaises(C.Rejected) as e:
             self.c.redeem(7, "r250", "k1")
         self.assertEqual(e.exception.code, "redemption_off")
-        self.assertIsNone(self.c.liability()["value_usd"])
+        self.assertEqual(self.c.liability()["value_usd"], "6.00")     # V9.1: owner approved 100 points = $2; redemption stays off
 
     def test_redeem_keeps_lifetime_and_is_idempotent(self):
         self.c.set_setting("redeem_catalog", {"r250": 250}, OWNER_ACTOR)        # V8.6: catalog first, then live (order only)
@@ -619,7 +619,8 @@ class CheckoutSim(unittest.TestCase):
     def test_points_mature_and_badge_after_30_days(self):
         self.assertEqual(self.r["after_30_days"]["points_501"]["available"], 100)
         self.assertIn("ARD-PB-001", self.r["after_30_days"]["new_badges"]["501"])
-        self.assertIsNone(self.r["liability"]["value_usd"])
+        lia = self.r["liability"]                                     # V9.1: 100 points = $2
+        self.assertEqual(lia["value_usd"], "%.2f" % ((lia["pending"] + lia["available"]) * 2 / 100))
 
 
 class Catalog(unittest.TestCase):
@@ -666,7 +667,7 @@ class Console(unittest.TestCase):
     def test_overview_roles(self):
         ov = self.c.overview("staff:owner")
         self.assertEqual(ov["points"]["members"], 3)
-        self.assertIn("points_value_not_approved", [a["what"] for a in ov["alerts"]])
+        self.assertIn("points_liability", [a["what"] for a in ov["alerts"]])
         self.assertEqual(set(self.c.overview("staff:s")), {"data", "founders", "alerts"})
         with self.assertRaises(OC.Forbidden):
             self.c.overview("staff:x")

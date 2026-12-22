@@ -1,4 +1,4 @@
-# Ardora Founders + Member Club service V9.0 (development only)
+# Ardora Founders + Member Club service V9.1 (development only)
 
 Python 3.11+ reference backend: standard library plus `cryptography` (requirements.txt). SQLite, no network calls; every Shopify / SMS / email action is queued in the
 `outbox` table and sent only by `outbox.py` with real adapters (not configured here).
@@ -25,12 +25,17 @@ Python 3.11+ reference backend: standard library plus `cryptography` (requiremen
 | checkout_sim.py | V8.5: local checkout simulation through the queue |
 | opsadmin.py, admin_server.py | V8.7: owner/operations store and local owner panel server (127.0.0.1 only); build the panel with build_panel.py |
 | localinv.py (+ web/localinv.js) | V8.9: Local Inventory: own physical stock (L- SKUs, Selfnamed SKUs refused), receive/decrease/correct, local sales (pickup/hand/Uber), reports, movement history |
-
 | localinv.py V9.0 | Every change needs a request id; value ledger per movement; reservations, payment and handover as separate states; partial refunds; tax and net breakdowns |
 | staffauth.py, vault.py | V9.0: staff sign-in (90-day keys, TOTP for owners, sessions, limits); AES-256-GCM helper |
 | backup.py | V9.0: encrypted backup, verify, restore into an empty folder, age check, prune |
+| service.py | V9.1: wires every module to one data folder, checks production settings, runs due jobs (daily work, backup every 6 h, weekly restore test), health |
+| edge_server.py | V9.1: public HTTP side: Shopify webhooks, signed app proxy, /healthz. Behind a TLS proxy |
+| localmember.py, localerrors.py | V9.1: links a local sale to a verified member (10-minute member code or 30-day claim code); local orders give the same rights as online ones |
+| localinv.py V9.1 | Lots with expiry, first expired first out, recall with the list of affected sales, starting stock budget |
+| rules.py | V9.1: commercial rules the owner approved, and the ones still pending (not active) |
+| backup_job.py | V9.1: scheduled backup, verified second copy, retention, restore test |
 
-Lasting panel database: `python3 admin_server.py --db /data/owner.db --init-owner NAME` (see .env.example). Throw-away demo: `--demo`.
+Lasting panel database: `python3 admin_server.py --db /data/owner.db --init-owner NAME` (see .env.example). Throw-away demo: `--demo`. Panel plus every module on one folder: `python3 admin_server.py --data /data --init-owner NAME`; public side: `python3 service.py --data /data`. After a restore start it once with `--after-restore`.
 
 Secrets only from the environment: SHOPIFY_API_KEY, SHOPIFY_API_SECRET, SHOP_DOMAIN, PHONE_PEPPER, PRINT_KEY (32+ bytes in production), ARDORA_SECRET_KEY, ARDORA_BACKUP_KEY.
 
@@ -38,8 +43,11 @@ Run the tests:
 
     python3 -m unittest test_founders test_founders_owner test_founders_v7 test_founders_v8 test_loyalty test_ops test_rewards test_v81   # 216
     python3 -m unittest -v test_v82                                                                                                  # 47
-    python3 -m unittest discover -p "test_*.py"                                                                                      # 621 (V9.0)
+    python3 -m unittest discover -p "test_*.py"                                                                                      # 670 (V9.1)
     node tests_js/localinv.test.js     # V8.9: Python = JS parity of Local Inventory (RANDOM=300 scenarios by default)
     node tests_js/panel.test.js        # owner panel, Playwright + axe (needs build_panel.py first)
     python3 tools/repro_v90.py .       # V9.0: audit findings F01-F08, expected 0 of 10
-    python3 tools/restore_drill.py     # V9.0: backup, delete, restore, compare (add --v89 <V8.9 server folder> for the rollback part)
+    python3 tools/restore_drill.py     # V9.0: backup, delete, restore, compare (add --v89 / --v90 <older server folder> for the rollback part)
+    python3 tools/dr_scenarios.py      # V9.1: lost server, copies from different moments, power cut, damaged files
+    python3 tools/routing_sim.py       # V9.1: where orders go, one mixed day of online and local sales
+    python3 tools/db_compare.py --out r.json [--pg "..."]   # V9.1: SQLite against PostgreSQL, same workload

@@ -13,6 +13,7 @@ Data map (also in docs/18-v8.6/GIZLILIK_VERI_HARITASI.md):
   (+ rewards,      |                                                 | layout removed; phone hash + seat kept | blocks it)
    drops, support) |                                                 | for fraud prevention (lawyer: pending) |
   ratelimit.db     | customer id inside rate keys (1 h)              | rows for the customer deleted          | all rows deleted
+  owner.db (V9.1)  | customer id on linked local sales, codes        | id removed, sale kept for tax records  | customer ids removed
   console.db       | staff actor names, webhook ids (no customers)   | nothing to do                          | kept (owner audit)
 customers/data_request never sends anything: it builds the export for the owner, who replies to the customer.
 A legal hold (settings: legal_hold=True) stops shop/redact and raises a critical alert instead.
@@ -40,7 +41,8 @@ class LegalHold(Exception):
 
 class PrivacyRouter:
     def __init__(self, path, club, inbox, sync=None, founders=None, ratelimit_path=None, wipe_paths=(), legal_hold=False,
-                 clock=time.time):
+                 clock=time.time, local=None):
+        self.local = local                 # V9.1 localinv.LocalInventory: local sales linked to a member
         self.path, self.club, self.q, self.sync, self.f = path, club, inbox, sync, founders
         self.rl_path, self.wipe_paths, self.legal_hold, self.clock = ratelimit_path, tuple(wipe_paths), legal_hold, clock
         db = connect(path)
@@ -74,6 +76,8 @@ class PrivacyRouter:
                 return {"status": "no_customer"}
             export = {"customer_id": cid, "generated_at": int(self.clock()), "member_club": self.club.export_customer(cid),
                       "queued_events": self.q.data_for_customer(cid)}
+            if self.local is not None:
+                export["local_sales"] = self.local.export_customer(cid)
             if self.sync is not None:
                 export["founders_and_rewards"] = self.sync.customer_export(cid)
             db = connect(self.path)
@@ -92,6 +96,8 @@ class PrivacyRouter:
                 self._log(topic, wid, None, "no_customer")
                 return {"status": "no_customer"}
             detail = {"club_rows": self.club.redact_customer(cid), "inbox_bodies": self.q.redact_customer(cid)}
+            if self.local is not None:
+                detail["local_sales"] = self.local.redact_customer(cid)
             if self.sync is not None:
                 detail["founders"] = self.sync.privacy(topic, data)
             if self.rl_path:
@@ -113,6 +119,8 @@ class PrivacyRouter:
                 self._log(topic, wid, None, "blocked_by_legal_hold")
                 raise LegalHold("legal_hold")
             detail = {"club_rows": self.club.shop_redact(), "inbox_bodies": self.q.shop_redact(keep_webhook_id=wid)}
+            if self.local is not None:
+                detail["local_sales"] = self.local.redact_customer(None)
             for p in self.wipe_paths + ((self.rl_path,) if self.rl_path else ()):
                 detail[p.rsplit("/", 1)[-1]] = self._wipe(p)
             db = connect(self.path)

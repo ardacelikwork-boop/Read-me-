@@ -48,10 +48,11 @@ def load_json(name, default=None):
 
 
 class App:
-    def __init__(self, store, panel_path=None):
+    def __init__(self, store, panel_path=None, services=None):
         self.s = store
+        self.sv = services                   # V9.1 service.Services: member rights of a linked sale, worker health
         self.li = LI.LocalInventory(store)   # V8.9: own physical stock, separate tables, never Selfnamed
-        self.panel_path = panel_path or os.path.join(HERE, "dist", "ardora-v9.0-owner-panel.html")
+        self.panel_path = panel_path or os.path.join(HERE, "dist", "ardora-v9.1-owner-panel.html")
         self._members = None
 
     def members(self):
@@ -92,6 +93,9 @@ class App:
             if path in ("/api/launch", "/api/media", "/api/seo"):
                 s.whoami(token)
                 return 200, load_json(path.rsplit("/", 1)[1] + ".json", {})
+            if path == "/api/system":
+                s._require(s.authenticate(token), "staff", "system.health", None)
+                return 200, self.sv.health() if self.sv else {"ok": None, "problems": ["worker_not_connected"]}
             if path.startswith("/api/local/"):
                 return self.route_local_get(path, query, token)
             raise O.NotFound("not_found", "unknown endpoint")
@@ -169,6 +173,14 @@ class App:
             return 200, li.report(token, q("period"), q("date"))
         if path == "/api/local/check":
             return 200, li.check(token)
+        if path == "/api/local/lots":
+            return 200, li.lots(token)
+        if path == "/api/local/trace":
+            return 200, li.trace(token, q("sku"), q("lot"))
+        x = re.fullmatch(r"/api/local/sales/(LS-\d{6})/member", path)
+        if x:
+            cid = li.member_of(token, x.group(1))
+            return 200, {"linked": cid is not None, "rights": self.sv.member_view(cid) if self.sv and cid not in (None, "redacted") else None}
         raise O.NotFound("not_found", "unknown endpoint")
 
     def route_local_post(self, path, token, b):
@@ -185,6 +197,14 @@ class App:
         x = m(r"/api/local/items/([A-Z0-9-]{3,22})", path)
         if x:
             return 200, li.update_item(token, x.group(1), b.get("changes"), b.get("expected_version"), b.get("request_id"))
+        if path == "/api/local/budget":
+            return 200, li.set_budget(token, b)
+        x = m(r"/api/local/items/([A-Z0-9-]{3,22})/recall", path)
+        if x:
+            return 200, li.recall(token, x.group(1), b)
+        x = m(r"/api/local/sales/(LS-\d{6})/(link|claim_code)", path)
+        if x:
+            return 200, (li.link_sale if x.group(2) == "link" else li.claim_code)(token, x.group(1), b)
         x = m(r"/api/local/sales/(LS-\d{6})/(reserve|pay|complete|cancel|refund)", path)
         if x:
             return 200, li.sale_action(token, x.group(1), x.group(2), b)
@@ -207,6 +227,11 @@ class Gate:
             self.seen = {k: v for k, v in self.seen.items() if now - v[0] < self.window}
         start, n = self.seen.get(ip, (now, 0))
         self.seen[ip] = (start, n + 1) if now - start < self.window else (now, 1)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128
 
 
 def make_handler(app, public_origin=None):
@@ -369,11 +394,11 @@ def demo_store(workdir=None, shop="ardora-dev.myshopify.com"):
     return s, tokens
 
 
-def serve(store, host="127.0.0.1", port=8787, public_origin=None):
+def serve(store, host="127.0.0.1", port=8787, public_origin=None, services=None):
     assert_local_bind(host)
     if store.env == "production" and not public_origin:
         raise ValueError("production needs ARDORA_PUBLIC_ORIGIN (the https address of the TLS proxy)")
-    httpd = ThreadingHTTPServer((host, port), make_handler(App(store), public_origin))
+    httpd = Server((host, port), make_handler(App(store, services=services), public_origin))
     httpd.daemon_threads = True
     return httpd
 
@@ -382,24 +407,32 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", action="store_true", help="throw-away demo database with synthetic data")
     ap.add_argument("--db", help="lasting database file (created on first use)")
-    ap.add_argument("--init-owner", metavar="STAFF_ID", help="with --db: create the first owner and print the access key once")
+    ap.add_argument("--data", help="folder of service.py with all databases (instead of --db)")
+    ap.add_argument("--init-owner", metavar="STAFF_ID", help="with --db or --data: create the first owner and print the access key once")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--tokens-file", help="demo only: write this run's demo keys to a local file (never commit it)")
     a = ap.parse_args(argv)
     env = os.environ.get("ARDORA_ENV", "development")
-    if bool(a.demo) == bool(a.db) or (a.demo and env == "production"):
-        print("Use either --demo (never in production) or --db PATH.", file=sys.stderr)
+    if sum(map(bool, (a.demo, a.db, a.data))) != 1 or (a.demo and env == "production"):
+        print("Use one of --demo (never in production), --data FOLDER or --db PATH.", file=sys.stderr)
         return 2
+    services = None
     try:
         if a.demo:
             store, keys = demo_store()
+        elif a.data:
+            import service                 # here, because service.py is not needed for the other two ways to start
+            os.umask(0o077)
+            services = service.Services(a.data)
+            store = services.store
+            keys = {a.init_owner: store.bootstrap_owner(a.init_owner)} if a.init_owner else {}
         else:
             os.umask(0o077)            # the database and its -wal file are readable by this user only
             store = O.OpsStore(a.db, os.environ.get("SHOP_DOMAIN", ""), env=env, secret_key=V.load_key(os.environ.get("ARDORA_SECRET_KEY")))
             keys = {a.init_owner: store.bootstrap_owner(a.init_owner)} if a.init_owner else {}
-        httpd = serve(store, a.host, a.port, os.environ.get("ARDORA_PUBLIC_ORIGIN") or None)
-    except (V.VaultError, ValueError, O.OpsError) as e:
+        httpd = serve(store, a.host, a.port, os.environ.get("ARDORA_PUBLIC_ORIGIN") or None, services)
+    except (V.VaultError, ValueError, RuntimeError, O.OpsError) as e:
         print("Not started:", e, file=sys.stderr)
         return 2
     if a.tokens_file and a.demo:
