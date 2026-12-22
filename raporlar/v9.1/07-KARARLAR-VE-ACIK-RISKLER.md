@@ -23,6 +23,10 @@
 | K12 | Founders'ın kalıcı faydası | Karar sizin |
 | K13 | Yerel satışı hesaba ekleme süresi | 30 gün |
 | K14 | Operator için ikinci adım zorunlu, son kullanma uyarısı 60 gün | Kabul |
+| K15 | Smile.io temada açık, kendi puan sistemimizle çakışıyor | Kapat |
+| K16 | Judge.me ve Inbox kalsın mı | Test mağazasında hız ölçülünce karar |
+| K17 | 36 SEO başlık ve açıklama taslağı | Gözden geçirip onayla |
+| K18 | Yerel teslimat modeli (Google Business Profile buna bağlı) | [Yerel görünürlük raporu](seo-performans/03-ORANGE-COUNTY-YEREL-GORUNURLUK.md) |
 
 ## Açık riskler
 
@@ -36,6 +40,9 @@
 | Üye ve fiş kodu ekranı temada yok | P1 | Tema işi |
 | Yanlış üyeye bağlanan satışı ayırma yok | P1 | İade edip yeniden girmek; sonra owner düzeltmesi |
 | Gerçek fatura, komisyon ve ambalaj maliyeti yok | P1 | Faturalar |
+| Hız yalnız yerel ortamda ölçüldü, ana sayfa 90 sınırında | P1 | Test mağazasında ölçüm |
+| 75 dolar çizgisi sepette görünüyor, Shopify kargo ayarı yok | P1 | Yayından önce kargo ayarı |
+| Google Shopping için GTIN eksik | P1 | Selfnamed'den bilgi |
 | CI etkin değil | P1 | K4 |
 | Sunucu yük ve sızma testi yapılmadı | P1 | Barındırma sonrası |
 | Ekran okuyucuyla elle panel testi yapılmadı | P2 | Elle test |

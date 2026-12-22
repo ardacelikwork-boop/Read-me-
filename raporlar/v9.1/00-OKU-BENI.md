@@ -14,10 +14,29 @@ Canlı mağaza değişmedi, site yayınlanmadı, gerçek sipariş oluşturulmad�
 | [06-SHOPIFY-TEST-VE-SELFNAMED.md](06-SHOPIFY-TEST-VE-SELFNAMED.md) | Test mağazası planı, yönlendirme simülasyonu |
 | [07-KARARLAR-VE-ACIK-RISKLER.md](07-KARARLAR-VE-ACIK-RISKLER.md) | K1-K8 yeniden değerlendirme, yeni kararlar, açık riskler |
 | [08-PANEL-KILAVUZU.md](08-PANEL-KILAVUZU.md) | Panelde yeni işler |
+| [seo-performans/01](seo-performans/01-SONUC-VE-KARSILASTIRMA.md) | SEO ve hız sonucu, V9.0 / V9.1 karşılaştırması, ölçülemeyenler |
+| [seo-performans/02](seo-performans/02-GOOGLE-KURULUM-REHBERI.md) | Search Console, Merchant Center, GA4 hazırlığı |
+| [seo-performans/03](seo-performans/03-ORANGE-COUNTY-YEREL-GORUNURLUK.md) | Orange County yerel arama |
+
+## Tek dosyada teslim
+[V9.1 master ZIP](https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/paketler/ARDORA-WELLNESS-V9.1-MASTER.zip): kaynak kod, tema, raporlar, önizlemeler, ham sonuçlar. Bütünlük: içindeki `SHA256SUMS.txt`. Önizlemeler: [panel](../../onizleme/v9.1/) ve [mağaza](../../onizleme/v9.1/magaza/) (`index.html`). GitHub HTML'i çalıştırmaz, ZIP'i açıp tarayıcıda açın.
+
+## Mağaza hızı (mobil Lighthouse, yerel test ortamı, 3 koşunun ortancası)
+
+| Sayfa | V9.0 | V9.1 | LCP V9.1 | CLS V9.1 |
+|---|---|---|---|---|
+| Ana sayfa | 82 | **90** (sınırda) | 2,12 sn | 0,001 |
+| Ürün | 89 | **97** | 1,97 sn | 0 |
+| Koleksiyon | 91 | **97** | 2,04 sn | 0 |
+| Sepet | 92 | **97** | 2,11 sn | 0 |
+
+Bu **gerçek Shopify ölçümü değildir**. Gerçek ziyaretçi INP'si, uygulamaların yükü, gerçek fotoğraf ve video, Safari ve gerçek telefon ölçülmedi.
+
+Başarısız veya açık kalan kontroller: tıklama testi ikinci tam koşuda 4'te 2 kaldı, düzeltilip geçti ([kayıt](../../test-sonuclari/v9.1/seo-performans/test-tiklama-gecikmesi-ILK-BASARISIZ.txt)); Shopify Theme Check'te Sense'ten gelen 2 hata ve 9 uyarı duruyor; Merchant ürün dosyası taslaktır, yüklenmeye hazır değildir.
 
 ## Test sonucu ([ham çıktılar](../../test-sonuclari/v9.1/OZET.md))
 
-| Test | V9.0 | V9.1 |
+| Sunucu ve panel | V9.0 | V9.1 |
 |---|---|---|
 | Sunucu testleri | 621 | **670 geçti** (49 yeni) |
 | Python = tarayıcı eşitliği | 18.926 | 18.926 geçti |
