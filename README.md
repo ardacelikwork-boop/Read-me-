@@ -47,6 +47,7 @@ Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herke
 
 ## İndirme
 - V9.1 master ZIP: https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/paketler/ARDORA-WELLNESS-V9.1-MASTER.zip
+- SHA-256 (V9.1 master ZIP): `d21ecd9ac7f8514438336e495a1b248758c1b8a11fdee9ac14156daa8aabf988`
 - V9.1 tema ZIP (geliştirme kopyası, canlıya yüklemeyin): https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/paketler/ardora-v9.1-theme-dev.zip
 - V8.7 ZIP: https://raw.githubusercontent.com/ardacelikwork-boop/Read-me-/main/paketler/ARDORA-WELLNESS-V8.7-OPERASYON-PAKETI.zip
 - Deponun tamamı ZIP olarak: https://github.com/ardacelikwork-boop/Read-me-/archive/64d2fd3fd15f226d01c09507e1cafb3be66d63b0.zip
