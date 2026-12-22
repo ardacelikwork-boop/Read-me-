@@ -6,9 +6,9 @@
 |---|---|---|
 | K1 İade maliyeti | Bekliyor | Öneri aynı: birim, satıldığı maliyetle döner. Muhasebeci doğrulamalı |
 | K2 Veri kaybı / dönüş süresi | Bekliyor | Önerim güncellendi: 24 saat yerine **6 saat**, 4 saatte dönüş. Ek maliyeti yok |
-| K3 Barındırma | Bekliyor, **en çok işi bu tutuyor** | Önerim: DigitalOcean 2 GiB + dış yedek, ayda 23-28 dolar ([rapor](01-ALTYAPI-VE-MALIYET.md)) |
+| K3 Barındırma | **Beklemede: Arda 22.12.2026'da satın almayı şimdilik durdurdu** | Hesap açılmadı. Önerim değişmedi: DigitalOcean 2 GiB + dış yedek, ayda 23-28 dolar ([rapor](01-ALTYAPI-VE-MALIYET.md)) |
 | K4 GitHub Actions | Bekliyor | Betik güncel, gizli anahtar kullanmaz |
-| K5 Test mağazası | Bekliyor | K3'ten sonra |
+| K5 Test mağazası | Beklemede | K3'e bağlı |
 | K6 Süreler (48 saat, 30 dk/12 saat, 90 gün) | Bekliyor, taslak çalışıyor | |
 | K7 Yerel satışta aynı haklar | **Onaylandı, yapıldı** | |
 | K8 Parti ve geri çağırma | **Altyapı yapıldı** | Kalan karar: parti girişi zorunlu mu. Önerim evet |

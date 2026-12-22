@@ -2,6 +2,8 @@
 
 Fiyatlar 21-22.12.2026 tarihinde sağlayıcıların kendi sayfalarından alındı, vergi hariçtir. Hesap açılmadı, hiçbir şey satın alınmadı.
 
+**Durum: Arda 22.12.2026'da DigitalOcean satın alma işlemini şimdilik bekletti.** Aşağısı yalnız karşılaştırmadır.
+
 ## Önerim
 **Tek DigitalOcean sunucusu + bugünkü SQLite + iki ayrı yerde şifreli yedek: ayda yaklaşık 23-28 dolar.** 50 dolarlık hedefin yaklaşık yarısı boş kalır. PostgreSQL'e geçiş koşulları aşağıda yazılı.
 
