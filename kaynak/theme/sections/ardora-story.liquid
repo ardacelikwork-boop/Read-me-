@@ -1,0 +1,161 @@
+{%- comment -%}
+  Ardora Wellness: Ardora our story.
+  Image + story text. Owner story text required before enabling.
+{%- endcomment -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-story a-story--{{ section.settings.layout }}"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container a-story__grid">
+    <div class="a-story__media">
+      <div class="a-media a-ratio-portrait a-story__img1">{%- render 'ardora-image', image: section.settings.image, sizes: '(min-width: 990px) 40vw, 90vw', placeholder: 'Founder / studio photo' -%}</div>
+      {%- if section.settings.image_2 != blank -%}<div class="a-media a-ratio-square a-story__img2">{%- render 'ardora-image', image: section.settings.image_2, sizes: '(min-width: 990px) 20vw, 45vw' -%}</div>{%- endif -%}
+    </div>
+    <div class="a-story__copy">
+      {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+      {%- if section.settings.text != blank -%}<div class="a-body" style="margin-top: 2.4rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- elsif request.design_mode -%}<div class="a-placeholder">Owner story text needed</div>{%- endif -%}
+      {%- if section.settings.signature != blank -%}<p class="a-story__sign">{{ section.settings.signature | escape }}</p>{%- endif -%}
+      {%- if section.settings.button_label_1 != blank -%}<div class="a-btn-row"><a class="a-btn a-btn--outline" href="{{ section.settings.button_link_1 | default: '#' }}">{{ section.settings.button_label_1 | escape }}</a></div>{%- endif -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Ardora our story",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Image"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_2",
+      "label": "Second image (optional)"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Image position",
+      "default": "image-left",
+      "options": [
+        {
+          "value": "image-left",
+          "label": "Left"
+        },
+        {
+          "value": "image-right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Our story"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Story"
+    },
+    {
+      "type": "text",
+      "id": "signature",
+      "label": "Signature"
+    },
+    {
+      "type": "text",
+      "id": "button_label_1",
+      "label": "Button 1 label",
+      "default": "Read our story"
+    },
+    {
+      "type": "url",
+      "id": "button_link_1",
+      "label": "Button 1 link"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora our story"
+    }
+  ]
+}
+{% endschema %}

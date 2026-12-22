@@ -1,0 +1,57 @@
+{%- comment -%}
+  Ardora Wellness: original brand logo (bundled SVG assets, supplied by the brand owner).
+  Files are lossless crops/recolours of the owner's Illustrator export; paths and proportions are unchanged.
+
+  Accepts:
+  - kind: 'wordmark' (ARDORA + WELLNESS), 'emblem' (simplified emblem), 'emblem-detailed', 'lockup' (simplified emblem + wordmark)
+  - color: 'gold' (original gradient), 'black', 'white'. emblem-detailed is gold only.
+  - class: {String} extra classes
+  - width: {Number} rendered width in px (height is derived from the original aspect ratio)
+  - alt: {String} alt text. Pass '' for decorative use.
+  - eager: {Boolean} load eagerly (header). Default lazy.
+
+  Usage:
+  {% render 'ardora-logo', kind: 'wordmark', color: 'gold', width: 180, alt: shop.name, eager: true %}
+{%- endcomment -%}
+{%- liquid
+  assign k = kind | default: 'wordmark'
+  assign c = color | default: 'gold'
+  assign w = width | default: 180
+  case k
+    when 'emblem'
+      assign file = 'ardora-logo-emblem-' | append: c | append: '.svg'
+      assign ratio_w = 2359
+      assign ratio_h = 2359
+    when 'emblem-detailed'
+      assign file = 'ardora-logo-emblem-detailed-gold.svg'
+      assign ratio_w = 2724
+      assign ratio_h = 2724
+    when 'lockup'
+      assign file = 'ardora-logo-lockup-' | append: c | append: '.svg'
+      assign ratio_w = 2922
+      assign ratio_h = 3173
+    else
+      assign file = 'ardora-logo-wordmark-' | append: c | append: '.svg'
+      assign ratio_w = 2912
+      assign ratio_h = 725
+  endcase
+  assign h = w | times: ratio_h | divided_by: ratio_w
+  if alt == nil
+    assign alt_text = shop.name
+  else
+    assign alt_text = alt
+  endif
+-%}
+<img
+  src="{{ file | asset_url }}"
+  alt="{{ alt_text | escape }}"
+  width="{{ w }}"
+  height="{{ h }}"
+  class="ardora-logo ardora-logo--{{ k }}{% if class != blank %} {{ class }}{% endif %}"
+  {% if eager %}
+    loading="eager" fetchpriority="high"
+  {% else %}
+    loading="lazy"
+  {% endif %}
+  decoding="async"
+>

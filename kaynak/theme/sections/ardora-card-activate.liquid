@@ -1,0 +1,101 @@
+{%- comment -%}
+  Ardora Wellness V8: "Activate Your Founders Card".
+  The form talks only to the Founders service through the Shopify app proxy (/apps/founders/activate/*), where Shopify
+  signs every request and adds logged_in_customer_id; the service checks the 16-digit number (hashed), that the card
+  belongs to this account, that the phone matches the verified phone, sends the SMS code and activates the card once.
+  The theme stores nothing, logs nothing and never sees whether a number exists. Until the service is connected
+  (Theme settings > Ardora Launch & Shopping > Activation service live) the page shows a neutral "opening soon" state.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign live = settings.ardora_activation_service_live
+  if request.design_mode and s.editor_preview
+    assign live = true
+  endif
+-%}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+<section id="a-{{ section.id }}" class="a-section a-theme-obsidian a-activate-wrap"
+  style="--a-pt: {{ s.padding_top }}px; --a-pb: {{ s.padding_bottom }}px; --a-pt-m: {{ s.padding_top_mobile }}px; --a-pb-m: {{ s.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title">
+  <div class="a-container">
+    <ardora-activate class="a-activate" data-endpoint="{{ s.endpoint | escape }}">
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+      <h1 class="a-display" id="a-{{ section.id }}-title" style="margin-bottom: 1.6rem">{{ s.heading | escape }}</h1>
+      <div class="a-lead" style="margin-bottom: 4rem">{{ s.intro }}</div>
+
+      {%- if customer == blank and request.design_mode == false -%}
+        <div class="a-activate__offline">
+          <p class="a-lead">{{ s.signed_out_text | escape }}</p>
+          <div class="a-btn-row"><a class="a-btn a-btn--gold" href="{{ routes.account_login_url }}?checkout_url={{ request.path | url_encode }}">Sign in</a></div>
+        </div>
+      {%- elsif live == false -%}
+        <div class="a-activate__offline"><p class="a-lead">{{ s.offline_text | escape }}</p></div>
+      {%- else -%}
+        <ol class="a-activate__steps" aria-label="Activation steps">
+          <li aria-current="step" data-step-label="1">Card</li>
+          <li data-step-label="2">Verify</li>
+          <li data-step-label="3">Welcome</li>
+        </ol>
+        <form class="a-activate__form" data-step="1" novalidate>
+          <label class="a-field"><span class="a-label">Activation number</span>
+            <input class="a-input a-activate__number" name="number" inputmode="numeric" autocomplete="off" spellcheck="false"
+              maxlength="19" placeholder="0000 0000 0000 0000" aria-describedby="a-{{ section.id }}-numhelp" required pattern="0[0-9 ]{15,18}">
+            <span class="a-small a-activate__note" id="a-{{ section.id }}-numhelp">The 16 digits printed on the back of your metal card. It starts with 0 and is not a payment card number.</span>
+          </label>
+          <label class="a-field"><span class="a-label">Verified mobile number</span>
+            <input class="a-input" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="(555) 555-0100">
+            <span class="a-small a-activate__note">The US mobile number you verified for your Founders membership.</span>
+          </label>
+          <p class="a-small a-activate__msg" role="alert" data-msg></p>
+          <button class="a-btn a-btn--gold" type="submit">Send verification code</button>
+        </form>
+        <form class="a-activate__form" data-step="2" hidden novalidate>
+          <label class="a-field"><span class="a-label">6-digit code</span>
+            <input class="a-input a-activate__number" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+            <span class="a-small a-activate__note" data-sent>We sent a code by text message.</span>
+          </label>
+          <p class="a-small a-activate__msg" role="alert" data-msg></p>
+          <div class="a-btn-row" style="margin-top:0">
+            <button class="a-btn a-btn--gold" type="submit">Activate my card</button>
+            <button class="a-btn a-btn--link" type="button" data-back>Change number</button>
+          </div>
+        </form>
+        <div class="a-welcome" data-step="3" hidden tabindex="-1">
+          <div class="a-welcome__ring">{% render 'ardora-logo', kind: 'emblem-detailed', color: 'gold', width: 110, alt: '' %}</div>
+          <div class="a-welcome__text">
+            <p class="a-eyebrow">Welcome to Founders 100</p>
+            <h2 class="a-h1">No. <span data-welcome-no></span></h2>
+            <p class="a-lead">{{ s.welcome_text | escape }}</p>
+            {%- if s.card_page != blank -%}<div class="a-btn-row" style="justify-content:center"><a class="a-btn a-btn--outline" href="{{ s.card_page.url }}">View my digital card</a></div>{%- endif -%}
+          </div>
+        </div>
+        <p class="a-small a-activate__note" style="margin-top: 4rem">For your security, attempts are limited. We never ask for this number by email or phone.</p>
+      {%- endif -%}
+    </ardora-activate>
+  </div>
+</section>
+<script src="{{ 'ardora-activate.js' | asset_url }}" defer></script>
+{% schema %}
+{
+  "name": "Ardora card activation",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    { "type": "paragraph", "content": "Works only with the Founders service connected through the app proxy. Nothing is checked in the theme." },
+    { "type": "checkbox", "id": "editor_preview", "label": "Show the form in the editor", "default": true },
+    { "type": "text", "id": "endpoint", "label": "App proxy path", "default": "/apps/founders/activate" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Founders 100" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Activate your Founders card" },
+    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Your metal card arrived with your first order. Activate it to link it to your account.</p>" },
+    { "type": "text", "id": "signed_out_text", "label": "Signed-out text", "default": "Please sign in to the account you used for your Founders order." },
+    { "type": "text", "id": "offline_text", "label": "Service not connected text", "default": "Card activation opens soon. Your membership is safe in the meantime." },
+    { "type": "text", "id": "welcome_text", "label": "Welcome text", "default": "Your card is now linked to your account." },
+    { "type": "page", "id": "card_page", "label": "Digital card page" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Top", "default": 160 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Bottom", "default": 120 },
+    { "type": "range", "id": "padding_top_mobile", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Top (mobile)", "default": 112 },
+    { "type": "range", "id": "padding_bottom_mobile", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Bottom (mobile)", "default": 80 }
+  ],
+  "presets": [ { "name": "Ardora card activation" } ]
+}
+{% endschema %}

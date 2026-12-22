@@ -1,0 +1,192 @@
+{%- comment -%}
+  Ardora Wellness: Ardora Gift Atelier.
+  Gift tiers showcase with live progress. Uses the shared gift config in theme settings.
+  Hidden on the storefront while the promotion is off.
+{%- endcomment -%}
+{%- liquid
+  assign live = settings.ardora_gifts_enabled
+  if live == false and request.design_mode == false
+    assign hide = true
+  endif
+-%}
+{%- unless hide -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-atelier"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container">
+    {%- if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank -%}
+    <div class="a-head{% if section.settings.heading_alignment == 'center' %} a-head--center{% endif %}">
+      <div>
+        {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+        {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
+      </div>
+      
+    </div>
+  {%- endif -%}
+    {%- unless live -%}<div class="a-placeholder" style="margin-bottom: 3.2rem">Gift promotion is off (Ardora Design Settings &gt; Gift Atelier). Section hidden on the storefront.</div>{%- endunless -%}
+    {%- render 'ardora-gift-progress', context: 'section' -%}
+    <ol class="a-atelier__tiers" role="list">
+      {%- for i in (1..3) -%}
+        {%- liquid
+          assign key_t = 'ardora_gift_tier_' | append: i | append: '_threshold'
+          assign key_p = 'ardora_gift_tier_' | append: i | append: '_product'
+          assign threshold = settings[key_t]
+          assign gift = settings[key_p]
+          assign tier_ok = false
+          if threshold != blank and gift != blank
+            assign tier_ok = true
+          endif
+          if request.design_mode
+            assign tier_ok = true
+          endif
+          assign gift_alt = gift.featured_media.alt | default: gift.title | escape
+        -%}
+        {%- if tier_ok -%}
+          <li class="a-atelier__tier{% unless gift.available %} is-unavailable{% endunless %}" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>
+            <p class="a-caption">Gift {% case i %}{% when 1 %}I{% when 2 %}II{% else %}III{% endcase %}</p>
+            <div class="a-media a-ratio-square a-atelier__img">
+              {%- if gift.featured_media != blank -%}
+                {{ gift.featured_media.preview_image | image_url: width: 800 | image_tag: widths: '375, 550, 800', sizes: '(min-width: 990px) 30vw, 80vw', loading: 'lazy', alt: gift_alt }}
+              {%- else -%}<span class="a-placeholder">Ritual Collection photo</span>{%- endif -%}
+            </div>
+            <h3 class="a-h3">{{ gift.title | default: '[Accessory name]' | escape }}</h3>
+            <p class="a-small">
+              {%- if threshold != blank -%}With orders of {{ threshold | times: 100 | money_without_trailing_zeros }} or more{%- else -%}[Threshold not set]{%- endif -%}
+            </p>
+            {%- unless gift.available -%}<p class="a-caption">Temporarily unavailable</p>{%- endunless -%}
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ol>
+    {%- if section.settings.note != blank -%}<div class="a-small a-atelier__note">{{ section.settings.note }}</div>{%- endif -%}
+  </div>
+</section>
+{%- endunless -%}
+
+{% schema %}
+{
+  "name": "Ardora Gift Atelier",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Gift Atelier"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Objects from our studio"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>Thoughtfully designed accessories from the Ardora Ritual Collection, added to your bag when your order reaches each level.</p>"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "default": "left",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "Tiers, thresholds and gift products are set in Theme settings > Ardora Design Settings > Gift Atelier. The section stays hidden while the promotion is off."
+    },
+    {
+      "type": "richtext",
+      "id": "note",
+      "label": "Terms note",
+      "default": "<p>One of each gift per order, while supplies last. Gifts have no cash value.</p>",
+      "info": "Owner-approved terms only."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora Gift Atelier"
+    }
+  ]
+}
+{% endschema %}

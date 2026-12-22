@@ -1,0 +1,59 @@
+{%- comment -%}
+  Ardora Wellness: Ardora sticky add to cart.
+  Mobile sticky Add to bag. Submits the main product form; tracks the selected variant.
+{%- endcomment -%}
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+-%}
+<ardora-sticky-atc
+  class="a-sticky a-theme-obsidian{% if section.settings.desktop %} a-sticky--desktop{% endif %}"
+  data-product-id="{{ product.id }}"
+  data-single="{{ product.has_only_default_variant }}"
+  hidden
+>
+  <div class="a-sticky__inner">
+    <div class="a-sticky__info">
+      {%- if product.featured_media != blank -%}
+        <span class="a-sticky__thumb">{{ product.featured_media.preview_image | image_url: width: 120 | image_tag: loading: 'lazy', width: 48, height: 60, alt: '' }}</span>
+      {%- endif -%}
+      <span>
+        <span class="a-sticky__title">{{ product.title | escape }}</span>
+        <span class="a-sticky__price" data-price>{{ v.price | money }}</span>
+      </span>
+    </div>
+    <button type="button" class="a-btn a-btn--gold" data-sticky-add {% unless v.available %}disabled{% endunless %}>
+      <span data-label-add {% unless v.available %}hidden{% endunless %}>Add to bag</span>
+      <span data-label-soldout {% if v.available %}hidden{% endif %}>Sold out</span>
+    </button>
+  </div>
+</ardora-sticky-atc>
+
+{% schema %}
+{
+  "name": "Ardora sticky add to cart",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "desktop",
+      "label": "Also show on desktop",
+      "default": false
+    },
+    {
+      "type": "paragraph",
+      "content": "Appears after the main Add to cart button scrolls out of view. Uses the main product form, so variant, quantity and app logic stay intact."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora sticky add to cart"
+    }
+  ],
+  "enabled_on": {
+    "templates": [
+      "product"
+    ]
+  }
+}
+{% endschema %}

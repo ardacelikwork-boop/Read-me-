@@ -1,0 +1,19 @@
+{%- comment -%}
+  Product page block "Ardora product facts": subtitle, size, ritual time, skin types (product metafields, namespace ardora).
+  Renders nothing for empty fields.
+  Accepts: product, block
+{%- endcomment -%}
+{%- liquid
+  assign m = product.metafields.ardora
+-%}
+<div class="a-pmeta" {{ block.shopify_attributes }}>
+  {%- if m.subtitle != blank -%}<p class="a-pmeta__subtitle">{{ m.subtitle.value | escape }}</p>{%- endif -%}
+  {%- if m.short_description != blank -%}<p class="a-pmeta__short">{{ m.short_description.value | escape }}</p>{%- endif -%}
+  {%- if m.size != blank or m.routine_time != blank or m.skin_types != blank -%}
+    <ul class="a-chips" role="list">
+      {%- if m.size != blank -%}<li class="a-chip">{{ m.size.value | escape }}</li>{%- endif -%}
+      {%- for t in m.routine_time.value -%}<li class="a-chip">{{ t | escape }}</li>{%- endfor -%}
+      {%- for t in m.skin_types.value -%}<li class="a-chip">{{ t | escape }}</li>{%- endfor -%}
+    </ul>
+  {%- endif -%}
+</div>

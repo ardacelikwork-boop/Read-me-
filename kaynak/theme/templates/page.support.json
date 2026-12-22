@@ -1,0 +1,17 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "support": {
+      "type": "ardora-support",
+      "settings": {}
+    }
+  },
+  "order": [
+    "support"
+  ]
+}

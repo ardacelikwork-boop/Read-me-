@@ -1,0 +1,228 @@
+{%- comment -%}
+  Ardora Wellness: Ardora skincare rituals.
+  AM/PM routine tabs. Without JavaScript both panels are visible.
+{%- endcomment -%}
+{%- if section.blocks.size > 0 or request.design_mode -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-rituals"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container">
+    {%- if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank -%}
+    <div class="a-head{% if section.settings.heading_alignment == 'center' %} a-head--center{% endif %}">
+      <div>
+        {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+        {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
+      </div>
+      
+    </div>
+  {%- endif -%}
+    <ardora-tabs class="a-rituals__tabs">
+      <div class="a-rituals__tablist" role="tablist" aria-label="Ritual time">
+        <button type="button" role="tab" id="a-{{ section.id }}-tab-am" aria-controls="a-{{ section.id }}-am" aria-selected="true">{% render 'ardora-icon', icon: 'sun', class: 'a-icon--sm' %} {{ section.settings.morning_label | escape }}</button>
+        <button type="button" role="tab" id="a-{{ section.id }}-tab-pm" aria-controls="a-{{ section.id }}-pm" aria-selected="false" tabindex="-1">{% render 'ardora-icon', icon: 'moon', class: 'a-icon--sm' %} {{ section.settings.evening_label | escape }}</button>
+      </div>
+      {%- assign times = 'am,pm' | split: ',' -%}
+      {%- for t in times -%}
+        <div class="a-rituals__panel" role="tabpanel" id="a-{{ section.id }}-{{ t }}" aria-labelledby="a-{{ section.id }}-tab-{{ t }}" tabindex="0">
+          <h3 class="a-sr">{% if t == 'am' %}{{ section.settings.morning_label | escape }}{% else %}{{ section.settings.evening_label | escape }}{% endif %}</h3>
+          <ol class="a-rituals__steps" role="list">
+            {%- assign n = 0 -%}
+            {%- for block in section.blocks -%}
+              {%- if block.settings.time == t or block.settings.time == 'both' -%}
+                {%- assign n = n | plus: 1 -%}
+                {%- assign p = block.settings.product -%}
+                <li class="a-rituals__step" {{ block.shopify_attributes }}>
+                  <span class="a-rituals__num">{{ n | prepend: '0' | slice: -2, 2 }}</span>
+                  <div class="a-rituals__text">
+                    <p class="a-h3">{{ block.settings.title | default: p.title | escape }}</p>
+                    {%- if block.settings.text != blank -%}<div class="a-small">{{ block.settings.text }}</div>{%- endif -%}
+                    {%- if p != blank -%}<a class="a-btn a-btn--link" href="{{ p.url }}">View {{ p.title | escape }}</a>{%- endif -%}
+                  </div>
+                  {%- if p.featured_media != blank -%}
+                    <a class="a-rituals__thumb a-media a-ratio-square" href="{{ p.url }}" tabindex="-1" aria-hidden="true">{{ p.featured_media.preview_image | image_url: width: 400 | image_tag: loading: 'lazy', widths: '200, 400', sizes: '120px', alt: '' }}</a>
+                  {%- endif -%}
+                </li>
+              {%- endif -%}
+            {%- endfor -%}
+            {%- if n == 0 and request.design_mode -%}<li class="a-placeholder">Add ritual steps (owner usage instructions)</li>{%- endif -%}
+          </ol>
+        </div>
+      {%- endfor -%}
+    </ardora-tabs>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora skincare rituals",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Morning and evening"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Skincare rituals"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "default": "left",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "morning_label",
+      "label": "Morning tab label",
+      "default": "Morning"
+    },
+    {
+      "type": "text",
+      "id": "evening_label",
+      "label": "Evening tab label",
+      "default": "Evening"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "stone",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "blocks": [
+    {
+      "type": "step",
+      "name": "Ritual step",
+      "settings": [
+        {
+          "type": "select",
+          "id": "time",
+          "label": "Time",
+          "default": "am",
+          "options": [
+            {
+              "value": "am",
+              "label": "Morning"
+            },
+            {
+              "value": "pm",
+              "label": "Evening"
+            },
+            {
+              "value": "both",
+              "label": "Morning and evening"
+            }
+          ]
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Step title",
+          "info": "Defaults to the product title."
+        },
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "How to use",
+          "info": "Use the approved usage text from the product label."
+        }
+      ]
+    }
+  ],
+  "max_blocks": 12,
+  "presets": [
+    {
+      "name": "Ardora skincare rituals"
+    }
+  ]
+}
+{% endschema %}

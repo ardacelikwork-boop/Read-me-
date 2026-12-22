@@ -1,0 +1,122 @@
+{%- comment -%}
+  Ardora Wellness: Ardora track your order.
+  Order tracking help. Uses Shopify-native order status pages and customer accounts (no tracking app).
+{%- endcomment -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-orderhelp"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  
+>
+  <div class="a-container a-container--narrow a-center">
+    {%- if section.settings.heading != blank -%}<h2 class="a-h2">{{ section.settings.heading }}</h2>{%- endif -%}
+    {%- if section.settings.text != blank -%}<div class="a-body a-measure" style="margin-top: 1.6rem">{{ section.settings.text }}</div>{%- endif -%}
+    <div class="a-btn-row" style="justify-content: center">
+      {%- if shop.customer_accounts_enabled -%}<a class="a-btn a-btn--gold" href="{{ routes.account_url }}">View my orders</a>{%- endif -%}
+      {%- if section.settings.contact_page != blank -%}<a class="a-btn a-btn--outline" href="{{ section.settings.contact_page.url }}">Contact us</a>{%- endif -%}
+    </div>
+    <p class="a-small" style="margin-top: 2.4rem">{{ section.settings.note | escape }}</p>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Ardora track your order",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Where is my order?"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>Every shipped order receives a confirmation email with a tracking link. You can also follow your order from your account.</p>"
+    },
+    {
+      "type": "page",
+      "id": "contact_page",
+      "label": "Contact page"
+    },
+    {
+      "type": "text",
+      "id": "note",
+      "label": "Note",
+      "default": "Guest checkout? Use the tracking link in your shipping confirmation email."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora track your order"
+    }
+  ]
+}
+{% endschema %}

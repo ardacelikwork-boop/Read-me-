@@ -1,0 +1,135 @@
+{%- comment -%}
+  Ardora Wellness: Ardora rich content.
+  Long-form content (guides, policies, about). Typography tuned for reading.
+{%- endcomment -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-rich"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  
+>
+  <div class="a-container a-container--narrow">
+    {%- if section.settings.heading != blank -%}<h2 class="a-h2" style="margin-bottom: 2.4rem">{{ section.settings.heading }}</h2>{%- endif -%}
+    <div class="a-body a-rte">
+      {%- if section.settings.source == 'page' and page.content != blank -%}
+        {{ page.content }}
+      {%- elsif section.settings.text != blank -%}
+        {{ section.settings.text }}
+      {%- elsif request.design_mode -%}
+        <div class="a-placeholder">Content to be written and approved by the owner</div>
+      {%- endif -%}
+    </div>
+    {%- if section.settings.draft_notice and request.design_mode -%}<p class="a-placeholder" style="margin-top: 2.4rem">DRAFT: legal or policy text pending owner review</p>{%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Ardora rich content",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "select",
+      "id": "source",
+      "label": "Content source",
+      "default": "page",
+      "options": [
+        {
+          "value": "page",
+          "label": "Page content (Shopify Admin > Pages)"
+        },
+        {
+          "value": "custom",
+          "label": "Text below"
+        }
+      ]
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "checkbox",
+      "id": "draft_notice",
+      "label": "Mark as draft in the editor",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora rich content"
+    }
+  ]
+}
+{% endschema %}

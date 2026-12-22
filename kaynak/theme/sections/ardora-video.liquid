@@ -1,0 +1,232 @@
+{%- comment -%}
+  Ardora Wellness: Ardora cinematic video.
+  Reusable video section: full screen, full width or contained product film.
+  Desktop/mobile sources, poster fallback, muted autoplay only when visible, play/pause, lazy loaded,
+  paused for reduced motion. Hidden on the storefront until a video or fallback image is set.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign show = true
+  if s.video == blank and s.video_mobile == blank and s.fallback_image == blank
+    assign show = false
+  endif
+  if request.design_mode
+    assign show = true
+  endif
+-%}
+{%- if show -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-vsec a-vsec--{{ s.mode }} a-vsec--{{ s.content_position }} a-theme-obsidian"
+  style="--a-overlay: {{ s.overlay_opacity | divided_by: 100.0 }}; --a-pt: {{ s.padding_top }}px; --a-pb: {{ s.padding_bottom }}px; --a-pt-m: {{ s.padding_top_mobile }}px; --a-pb-m: {{ s.padding_bottom_mobile }}px;"
+  {% if s.heading != blank %}aria-labelledby="a-{{ section.id }}-title"{% else %}aria-label="Film"{% endif %}
+>
+  <div class="a-vsec__frame{% if s.mode == 'contained' %} a-container{% endif %}">
+    <div class="a-vsec__media">
+      {%- if s.video != blank or s.video_mobile != blank -%}
+        {%- render 'ardora-video-media', video_desktop: s.video, video_mobile: s.video_mobile, poster: s.fallback_image, autoplay: s.autoplay, loop: s.loop, controls: true, position: s.mobile_focus, label: s.video_description -%}
+      {%- elsif s.fallback_image != blank -%}
+        {%- render 'ardora-image', image: s.fallback_image, sizes: '100vw' -%}
+      {%- else -%}
+        <div class="a-placeholder">Product film: owner video needed (no stock footage)</div>
+      {%- endif -%}
+      <div class="a-vsec__shade" aria-hidden="true"></div>
+    </div>
+    <div class="a-vsec__content{% if s.mode != 'contained' %} a-container{% endif %}">
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.eyebrow | escape }}</p>{%- endif -%}
+      {%- if s.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.heading }}</h2>{%- endif -%}
+      {%- if s.text != blank -%}<div class="a-lead a-measure" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.text }}</div>{%- endif -%}
+      {%- if s.button_label_1 != blank -%}
+        <div class="a-btn-row" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}><a class="a-btn a-btn--gold" href="{{ s.button_link_1 | default: '#' }}">{{ s.button_label_1 | escape }}</a></div>
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora cinematic video",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "select",
+      "id": "mode",
+      "label": "Format",
+      "default": "full-screen",
+      "options": [
+        {
+          "value": "full-screen",
+          "label": "Full screen"
+        },
+        {
+          "value": "full-width",
+          "label": "Full width (16:9)"
+        },
+        {
+          "value": "contained",
+          "label": "Contained product film"
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "id": "video",
+      "label": "Video, desktop",
+      "info": "Owner footage only, uploaded to Shopify. 1920 x 1080, H.264 MP4, under 12 MB."
+    },
+    {
+      "type": "video",
+      "id": "video_mobile",
+      "label": "Video, mobile",
+      "info": "Optional 9:16 or 4:5 cut, 1080 x 1920, under 6 MB."
+    },
+    {
+      "type": "image_picker",
+      "id": "fallback_image",
+      "label": "Poster / fallback image",
+      "info": "Shown before playback, for reduced motion and when video cannot play."
+    },
+    {
+      "type": "text",
+      "id": "video_description",
+      "label": "Video description (accessibility)",
+      "info": "Short description of what the film shows."
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay",
+      "label": "Muted autoplay when visible",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "loop",
+      "label": "Loop",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "mobile_focus",
+      "label": "Mobile crop focus",
+      "default": "center",
+      "options": [
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "30% 50%",
+          "label": "Left of center"
+        },
+        {
+          "value": "70% 50%",
+          "label": "Right of center"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Overlay darkness",
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "unit": "%",
+      "default": 35
+    },
+    {
+      "type": "select",
+      "id": "content_position",
+      "label": "Content position",
+      "default": "bottom-left",
+      "options": [
+        {
+          "value": "bottom-left",
+          "label": "Bottom left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "The ritual, in motion"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "text",
+      "id": "button_label_1",
+      "label": "Button 1 label"
+    },
+    {
+      "type": "url",
+      "id": "button_link_1",
+      "label": "Button 1 link"
+    },
+    {
+      "type": "header",
+      "content": "Spacing (contained format)"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora cinematic video"
+    }
+  ]
+}
+{% endschema %}

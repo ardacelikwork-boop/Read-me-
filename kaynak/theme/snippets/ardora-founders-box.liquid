@@ -1,0 +1,29 @@
+{%- comment -%}
+  Founders 100 box opening (CSS 3D, transform/opacity only). The button toggles open/closed.
+  Without JavaScript or with reduced motion the box is shown open (contents visible).
+  Accepts: gift_image, note_text, code_label
+{%- endcomment -%}
+<ardora-founders-box class="a-fbox{% unless settings.ardora_box_animation %} a-fbox--static{% endunless %}">
+  <div class="a-fbox__stage" aria-hidden="true">
+    <div class="a-fbox__item a-fbox__card">
+      {%- render 'ardora-logo', kind: 'emblem', color: 'gold', width: 34, alt: '' -%}
+      <span>Founders 100</span>
+    </div>
+    {%- if note_text != blank -%}<div class="a-fbox__item a-fbox__note"><span>{{ note_text | escape }}</span></div>{%- endif -%}
+    <div class="a-fbox__item a-fbox__gift">
+      {%- if gift_image != blank -%}
+        {{ gift_image | image_url: width: 300 | image_tag: loading: 'lazy', widths: '150, 300', sizes: '96px', alt: '' }}
+      {%- else -%}
+        {%- render 'ardora-logo', kind: 'emblem', color: 'gold', width: 64, alt: '' -%}
+      {%- endif -%}
+      <span>Ritual Collection</span>
+    </div>
+    <div class="a-fbox__item a-fbox__code">{{ code_label | escape }}</div>
+    <div class="a-fbox__lid"></div>
+    <div class="a-fbox__base">{%- render 'ardora-logo', kind: 'emblem', color: 'gold', width: 72, alt: '' -%}</div>
+  </div>
+  <button type="button" class="a-btn a-btn--outline a-fbox__toggle" aria-pressed="false">
+    <span data-open-label>Open the box</span><span data-close-label hidden>Close the box</span>
+  </button>
+  <p class="a-sr">Inside the box: a numbered Founders card, a piece from the Ardora Ritual Collection{% if code_label != blank %} and a code card{% endif %}. Design preview; final benefits are published at launch.</p>
+</ardora-founders-box>

@@ -1,0 +1,28 @@
+{%- comment -%}
+  Responsive image with lazy loading. Shows an editor-only placeholder when empty.
+  Accepts:
+  - image: image object (required to render)
+  - sizes: sizes attribute (default 100vw)
+  - widths: comma list (default '375, 550, 750, 1100, 1500, 1800, 2200, 3000')
+  - eager: true for above-the-fold images (LCP)
+  - class: class for the <img>
+  - alt: override alt (defaults to image.alt)
+  - placeholder: label shown in the theme editor when image is blank
+{%- endcomment -%}
+{%- if image != blank -%}
+  {%- liquid
+    assign img_widths = widths | default: '375, 550, 750, 1100, 1500, 1800, 2200, 3000'
+    assign img_sizes = sizes | default: '100vw'
+    assign img_alt = alt | default: image.alt | escape
+    if eager
+      assign img_loading = 'eager'
+      assign img_priority = 'high'
+    else
+      assign img_loading = 'lazy'
+      assign img_priority = 'auto'
+    endif
+  -%}
+  {{ image | image_url: width: 3000 | image_tag: widths: img_widths, sizes: img_sizes, loading: img_loading, fetchpriority: img_priority, class: class, alt: img_alt }}
+{%- elsif request.design_mode and placeholder != blank -%}
+  <div class="a-placeholder">{{ placeholder }}</div>
+{%- endif -%}

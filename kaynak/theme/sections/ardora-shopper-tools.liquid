@@ -1,0 +1,90 @@
+{%- comment -%}
+  Ardora Wellness V8: product page tools. Save to favorites, add to compare, back-in-stock request (when the selected
+  variant is sold out) and recently viewed (device-local). The back-in-stock form uses Shopify's own contact form:
+  it only notifies the store; no automatic customer email exists until an approved notification app/service is chosen.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign v = product.selected_or_first_available_variant
+  assign bis_form_id = 'ArdoraBIS-' | append: section.id
+-%}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+<div class="a-container a-ptools" data-ardora-seen="{{ product.handle }}" id="a-{{ section.id }}">
+  <div class="a-ptools__row">
+    {%- if settings.ardora_wishlist_enabled -%}
+      <button type="button" class="a-btn a-btn--outline a-ptools__btn" data-ardora-save="{{ product.handle }}" data-title="{{ product.title | escape }}" data-on="Saved" data-off="Save" aria-pressed="false">
+        <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span data-label>Save</span><span class="visually-hidden"> {{ product.title | escape }} to favorites</span>
+      </button>
+    {%- endif -%}
+    {%- if settings.ardora_compare_enabled -%}
+      <button type="button" class="a-btn a-btn--outline a-ptools__btn" data-ardora-compare="{{ product.handle }}" data-title="{{ product.title | escape }}" data-on="In compare" data-off="Compare" aria-pressed="false">
+        <span data-label>Compare</span><span class="visually-hidden"> {{ product.title | escape }}</span>
+      </button>
+    {%- endif -%}
+    {%- if settings.ardora_saved_page != blank -%}
+      <a class="a-btn a-btn--link a-ptools__link" href="{{ settings.ardora_saved_page.url }}">View saved <span data-ardora-count="save" hidden></span></a>
+    {%- endif -%}
+  </div>
+
+  {%- if settings.ardora_back_in_stock_enabled -%}
+  <div class="a-bis" data-bis {% if v.available %}hidden{% endif %}>
+    <h2 class="a-h3">{{ s.bis_heading | escape }}</h2>
+    {%- form 'contact', id: bis_form_id, class: 'a-bis__form' -%}
+      {%- if form.posted_successfully? -%}
+        <p class="a-small" role="status">{{ s.bis_success | escape }}</p>
+      {%- else -%}
+        {%- if form.errors -%}<p class="a-small a-error" role="alert">{{ form.errors | default_errors }}</p>{%- endif -%}
+        <input type="hidden" name="contact[subject]" value="Back in stock request">
+        <input type="hidden" name="contact[product]" value="{{ product.title | escape }}">
+        <input type="hidden" name="contact[variant]" value="{{ v.title | escape }} ({{ v.sku | escape }})" data-bis-variant>
+        <label class="a-field"><span class="a-field__label">Email</span>
+          <input class="a-input" type="email" name="contact[email]" required autocomplete="email" spellcheck="false" autocapitalize="off"></label>
+        <label class="a-check"><input type="checkbox" name="contact[consent]" value="yes" required>
+          <span>{{ s.bis_consent | escape }}</span></label>
+        <button type="submit" class="a-btn a-btn--gold">{{ s.bis_button | escape }}</button>
+      {%- endif -%}
+    {%- endform -%}
+  </div>
+  {%- endif -%}
+
+  {%- if s.show_recent -%}
+  <ardora-saved-list kind="recent" limit="4" exclude="{{ product.handle }}" hide-empty class="a-ptools__recent">
+    <h2 class="a-h2">Recently viewed</h2>
+    <div class="a-grid a-grid--4" data-grid></div>
+    <p data-empty hidden></p>
+  </ardora-saved-list>
+  {%- endif -%}
+</div>
+<script src="{{ 'ardora-shopper.js' | asset_url }}" defer></script>
+<script>
+  /* show the back-in-stock form when a sold-out variant is picked (Sense publishes variant changes on the pub/sub bus) */
+  (function () {
+    var box = document.querySelector('#a-{{ section.id }} [data-bis]');
+    if (!box || !window.subscribe || !window.PUB_SUB_EVENTS) return;
+    subscribe(PUB_SUB_EVENTS.variantChange, function (e) {
+      var v = e && e.data && e.data.variant;
+      if (!v) return;
+      box.hidden = !!v.available;
+      var f = box.querySelector('[data-bis-variant]');
+      if (f) f.value = (v.title || '') + (v.sku ? ' (' + v.sku + ')' : '');
+    });
+  })();
+</script>
+{% schema %}
+{
+  "name": "Ardora product tools",
+  "tag": "section",
+  "class": "ardora-section-wrapper",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "paragraph", "content": "Favorites, compare and recently viewed are switched on in Theme settings > Ardora Launch & Shopping." },
+    { "type": "checkbox", "id": "show_recent", "label": "Show recently viewed", "default": true },
+    { "type": "text", "id": "bis_heading", "label": "Back in stock heading", "default": "Notify me when it's back" },
+    { "type": "text", "id": "bis_consent", "label": "Consent text", "default": "Email me once when this product is back in stock. My email is used only for this notice." },
+    { "type": "text", "id": "bis_button", "label": "Button", "default": "Notify me" },
+    { "type": "text", "id": "bis_success", "label": "Success message", "default": "Thank you. We'll email you once when it's back." }
+  ],
+  "presets": [ { "name": "Ardora product tools" } ]
+}
+{% endschema %}

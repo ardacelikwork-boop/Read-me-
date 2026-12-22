@@ -1,0 +1,24 @@
+{%- comment -%}
+  Founders 100 membership card: matte black, original gold emblem, metallic light reflection.
+  3D tilt follows pointer (desktop) and is off for reduced motion or when
+  Ardora Design Settings > Founders card effects is off.
+  Accepts: number_label, year
+{%- endcomment -%}
+<ardora-founders-card class="a-fcard-wrap" {% unless settings.ardora_founders_card_effects %}data-static{% endunless %}>
+  <div class="a-fcard" role="img" aria-label="Founders 100 membership card: matte black with the gold Ardora emblem (illustration)">
+    <span class="a-fcard__watermark" aria-hidden="true">{%- render 'ardora-logo', kind: 'emblem-detailed', color: 'gold', width: 320, alt: '' -%}</span>
+    <span class="a-fcard__glare" aria-hidden="true"></span>
+    <span class="a-fcard__row" aria-hidden="true">
+      <span class="a-fcard__emblem">{%- render 'ardora-logo', kind: 'emblem', color: 'gold', width: 40, alt: '' -%}</span>
+      <span class="a-fcard__label">Founders</span>
+    </span>
+    <span class="a-fcard__main" aria-hidden="true">
+      <span class="a-fcard__title">Founders 100</span>
+      <span class="a-fcard__no">{{ number_label | default: 'No. ___ / 100' | escape }}</span>
+    </span>
+    <span class="a-fcard__row" aria-hidden="true">
+      <span class="a-fcard__wordmark">{%- render 'ardora-logo', kind: 'wordmark', color: 'gold', width: 96, alt: '' -%}</span>
+      <span class="a-fcard__label">{{ year | escape }}</span>
+    </span>
+  </div>
+</ardora-founders-card>

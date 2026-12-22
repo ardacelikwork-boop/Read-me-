@@ -1,0 +1,171 @@
+{%- comment -%}
+  Ardora Wellness: Ardora product details.
+  Accordion fed by product metafields (ardora.*). Each panel is hidden when its field is empty.
+{%- endcomment -%}
+{%- liquid
+  assign m = product.metafields.ardora
+  assign has_any = false
+  if m.benefits != blank or m.key_ingredients != blank or m.ingredients_inci != blank or m.how_to_use != blank or m.warnings != blank or section.settings.shipping_text != blank
+    assign has_any = true
+  endif
+-%}
+{%- if has_any or request.design_mode -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-pdetails"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-label="Product details"
+>
+  <div class="a-container a-pdetails__grid">
+    <div class="a-pdetails__intro">
+      {%- if section.settings.heading != blank -%}<h2 class="a-h2">{{ section.settings.heading }}</h2>{%- endif -%}
+      {%- if m.skin_types != blank or m.skin_concerns != blank or m.routine_time != blank or m.size != blank -%}
+        <dl class="a-pdetails__facts">
+          {%- if m.size != blank -%}<div><dt class="a-caption">Size</dt><dd>{{ m.size.value | escape }}</dd></div>{%- endif -%}
+          {%- if m.routine_time != blank -%}<div><dt class="a-caption">Ritual</dt><dd>{{ m.routine_time.value | join: ', ' | escape }}</dd></div>{%- endif -%}
+          {%- if m.skin_types != blank -%}<div><dt class="a-caption">Skin type</dt><dd>{{ m.skin_types.value | join: ', ' | escape }}</dd></div>{%- endif -%}
+          {%- if m.skin_concerns != blank -%}<div><dt class="a-caption">Concerns</dt><dd>{{ m.skin_concerns.value | join: ', ' | escape }}</dd></div>{%- endif -%}
+        </dl>
+      {%- endif -%}
+    </div>
+    <div class="a-accordion">
+      {%- if m.benefits != blank -%}
+        <details{% if section.settings.open_first %} open{% endif %}><summary>Benefits</summary><div class="a-accordion__body">{{ m.benefits | metafield_tag }}</div></details>
+      {%- endif -%}
+      {%- if m.key_ingredients != blank -%}
+        <details><summary>Key ingredients</summary><div class="a-accordion__body">{{ m.key_ingredients | metafield_tag }}</div></details>
+      {%- endif -%}
+      {%- if m.ingredients_inci != blank -%}
+        <details><summary>Full ingredients (INCI)</summary><div class="a-accordion__body a-pdetails__inci">{{ m.ingredients_inci.value | escape | newline_to_br }}</div></details>
+      {%- endif -%}
+      {%- if m.how_to_use != blank -%}
+        <details><summary>How to use</summary><div class="a-accordion__body">{{ m.how_to_use | metafield_tag }}</div></details>
+      {%- endif -%}
+      {%- if m.warnings != blank -%}
+        <details><summary>Precautions</summary><div class="a-accordion__body">{{ m.warnings | metafield_tag }}</div></details>
+      {%- endif -%}
+      {%- if section.settings.shipping_text != blank -%}
+        <details><summary>{{ section.settings.shipping_heading | escape }}</summary><div class="a-accordion__body">{{ section.settings.shipping_text }}{% if section.settings.shipping_page != blank %}<p><a href="{{ section.settings.shipping_page.url }}">Read the full policy</a></p>{% endif %}</div></details>
+      {%- endif -%}
+      {%- if has_any == false and request.design_mode -%}<div class="a-placeholder">Fill product metafields (namespace ardora) to show details</div>{%- endif -%}
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora product details",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "The details"
+    },
+    {
+      "type": "checkbox",
+      "id": "open_first",
+      "label": "Open first panel",
+      "default": true
+    },
+    {
+      "type": "paragraph",
+      "content": "Content comes from product metafields (namespace ardora). See METAFIELD_CONFIGURATION.md. Empty fields are hidden."
+    },
+    {
+      "type": "text",
+      "id": "shipping_heading",
+      "label": "Shipping panel heading",
+      "default": "Shipping & returns"
+    },
+    {
+      "type": "richtext",
+      "id": "shipping_text",
+      "label": "Shipping & returns summary",
+      "info": "Short summary of your published policy. Leave empty to hide."
+    },
+    {
+      "type": "page",
+      "id": "shipping_page",
+      "label": "Full policy page"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 96
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 96
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 56
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 56
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora product details"
+    }
+  ],
+  "enabled_on": {
+    "templates": [
+      "product"
+    ]
+  }
+}
+{% endschema %}

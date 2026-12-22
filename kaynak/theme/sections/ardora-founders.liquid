@@ -1,0 +1,333 @@
+{%- comment -%}
+  Ardora Wellness: Ardora Founders 100.
+  Founders 100 showcase: matte black/gold card (3D tilt, light reflection), perks, eligibility note,
+  optional real counter (shop metafields ardora.founders_claimed / founders_remaining / founders_open, written only by the
+  Founders service from real orders), box opening. No fake scarcity, no equity language. V7: remaining + closed state.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign fm = shop.metafields.ardora
+  assign claimed = fm.founders_claimed.value
+  assign remaining = fm.founders_remaining.value
+  assign is_open = true
+  if fm.founders_open.value == false
+    assign is_open = false
+  endif
+  if remaining != blank and remaining <= 0
+    assign is_open = false
+  endif
+  assign show_counter = false
+  if s.show_counter and claimed != blank
+    assign show_counter = true
+  endif
+  if s.show_counter and remaining != blank
+    assign show_counter = true
+  endif
+-%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-founders{% unless settings.ardora_founders_card_effects %} a-founders--static{% endunless %}"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container a-founders__grid">
+    <div class="a-founders__copy">
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.eyebrow | escape }}</p>{%- endif -%}
+      <h2 class="a-display a-founders__title" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.heading }}</h2>
+      {%- if s.text != blank -%}<div class="a-lead a-measure" style="margin-top: 2.4rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ s.text }}</div>{%- endif -%}
+      {%- if show_counter -%}
+        {%- liquid
+          if remaining != blank
+            assign taken_n = 100 | minus: remaining | at_least: 0 | at_most: 100
+          else
+            assign taken_n = claimed | at_least: 0 | at_most: 100
+          endif
+          assign left_n = 100 | minus: taken_n
+        -%}
+        <div class="a-founders__counter{% unless is_open %} is-closed{% endunless %}" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>
+          <div class="a-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ taken_n }}" aria-label="Founders 100 numbers taken" style="--a-progress: {{ taken_n }}%;"><span class="a-progress__fill"></span></div>
+          <p class="a-caption" aria-live="polite">
+            {%- if is_open == false -%}
+              {{ s.closed_text | default: 'All 100 Founders numbers have been claimed.' | escape }}
+            {%- elsif s.counter_display == 'claimed' -%}
+              {{ taken_n }} of 100 numbers claimed
+            {%- else -%}
+              {{ left_n }} of 100 numbers remaining
+            {%- endif -%}
+          </p>
+        </div>
+      {%- endif -%}
+      {%- if s.button_label_1 != blank or s.button_label_2 != blank -%}
+        <div class="a-btn-row" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>
+          {%- if s.button_label_1 != blank -%}<a class="a-btn a-btn--gold" href="{{ s.button_link_1 | default: routes.all_products_collection_url }}">{{ s.button_label_1 | escape }}</a>{%- endif -%}
+          {%- if s.button_label_2 != blank -%}<a class="a-btn a-btn--outline" href="{{ s.button_link_2 | default: '#' }}">{{ s.button_label_2 | escape }}</a>{%- endif -%}
+        </div>
+      {%- endif -%}
+      {%- if s.terms != blank -%}<div class="a-small a-founders__terms">{{ s.terms }}</div>{%- endif -%}
+    </div>
+    <div class="a-founders__visual">
+      {%- render 'ardora-founders-card', number_label: s.card_number_label, year: s.card_year -%}
+    </div>
+  </div>
+
+  {%- if section.blocks.size > 0 -%}
+    <div class="a-container">
+      <ol class="a-founders__perks" role="list">
+        {%- for block in section.blocks -%}
+          <li class="a-founders__perk" {{ block.shopify_attributes }} {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>
+            <span class="a-founders__numeral">{% case forloop.index %}{% when 1 %}I{% when 2 %}II{% when 3 %}III{% when 4 %}IV{% when 5 %}V{% else %}VI{% endcase %}</span>
+            <h3 class="a-h3">{{ block.settings.title | escape }}</h3>
+            {%- if block.settings.text != blank -%}<div class="a-small">{{ block.settings.text }}</div>{%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ol>
+    </div>
+  {%- endif -%}
+
+  {%- if s.show_box -%}
+    <div class="a-container a-founders__unbox">
+      {%- render 'ardora-founders-box', gift_image: s.gift_image, note_text: s.note_text, code_label: s.code_label -%}
+      <div class="a-founders__unbox-copy">
+        {%- if s.box_eyebrow != blank -%}<p class="a-eyebrow">{{ s.box_eyebrow | escape }}</p>{%- endif -%}
+        {%- if s.box_heading != blank -%}<h3 class="a-h1">{{ s.box_heading }}</h3>{%- endif -%}
+        {%- if s.box_text != blank -%}<div class="a-body" style="margin-top: 1.6rem">{{ s.box_text }}</div>{%- endif -%}
+      </div>
+    </div>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "Ardora Founders 100",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "An invitation"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Founders <em>100</em>"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>Our first hundred eligible customers receive a numbered black-metal Founders card.</p>"
+    },
+    {
+      "type": "richtext",
+      "id": "terms",
+      "label": "Eligibility note",
+      "default": "<p>Benefits apply to eligible Founders 100 orders only. Full eligibility terms will be published before launch. Founders 100 is a customer membership program: it does not give shares, equity, ownership, profit rights or a partnership in Ardora Wellness, and it has no cash value.</p>",
+      "info": "Owner-approved terms only. Never implies equity or ownership."
+    },
+    {
+      "type": "text",
+      "id": "button_label_1",
+      "label": "Button 1 label",
+      "default": "Shop the collection"
+    },
+    {
+      "type": "url",
+      "id": "button_link_1",
+      "label": "Button 1 link"
+    },
+    {
+      "type": "text",
+      "id": "button_label_2",
+      "label": "Button 2 label",
+      "default": "How it works"
+    },
+    {
+      "type": "url",
+      "id": "button_link_2",
+      "label": "Button 2 link"
+    },
+    {
+      "type": "header",
+      "content": "Card"
+    },
+    {
+      "type": "text",
+      "id": "card_number_label",
+      "label": "Card number label",
+      "default": "No. ___ / 100",
+      "info": "Concept label. Real numbers are written on the physical card."
+    },
+    {
+      "type": "text",
+      "id": "card_year",
+      "label": "Card year",
+      "default": "MMXXVI"
+    },
+    {
+      "type": "header",
+      "content": "Counter"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_counter",
+      "label": "Show Founders counter",
+      "default": false,
+      "info": "Reads shop metafields ardora.founders_remaining, ardora.founders_open and ardora.founders_claimed, kept up to date by the Founders service from real orders. Hidden when the metafields are empty. Never enter a made-up number."
+    },
+    {
+      "type": "select",
+      "id": "counter_display",
+      "label": "Counter shows",
+      "options": [
+        { "value": "remaining", "label": "Numbers remaining" },
+        { "value": "claimed", "label": "Numbers claimed" }
+      ],
+      "default": "remaining"
+    },
+    {
+      "type": "text",
+      "id": "closed_text",
+      "label": "Text when all numbers are taken",
+      "default": "All 100 Founders numbers have been claimed."
+    },
+    {
+      "type": "header",
+      "content": "Unboxing"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_box",
+      "label": "Show box opening",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "gift_image",
+      "label": "Ritual Collection piece photo",
+      "info": "Optional. Shows the emblem until a real photo is added."
+    },
+    {
+      "type": "text",
+      "id": "note_text",
+      "label": "Note card text (leave empty to hide the note card)",
+      "info": "V8.6: only fill this in once a note is really part of every Founders package."
+    },
+    {
+      "type": "text",
+      "id": "code_label",
+      "label": "Code card label",
+      "default": "10% · next order"
+    },
+    {
+      "type": "text",
+      "id": "box_eyebrow",
+      "label": "Box eyebrow",
+      "default": "The unboxing"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "box_heading",
+      "label": "Box heading",
+      "default": "Opened like a <em>first edition</em>"
+    },
+    {
+      "type": "richtext",
+      "id": "box_text",
+      "label": "Box text",
+      "default": "<p>A black box sealed with a gold band. Inside: your numbered Founders card and a welcome from the Ardora Ritual Collection. The final Founders benefits are published at launch.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "obsidian",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 144
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 144
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 88
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 88
+    }
+  ],
+  "blocks": [
+    {
+      "type": "perk",
+      "name": "Benefit",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "[Benefit]"
+        },
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "Text"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [
+    {
+      "name": "Ardora Founders 100"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,54 @@
+{%- comment -%}
+  Ardora Wellness V8.3: "Pairs well with" suggestions in the cart page and drawer.
+  Only owner-curated pairings: the product metafield ardora.complete_ritual (list of products) of the items already in
+  the cart. Products already in the cart, sold-out products and gift lines are skipped; nothing is shown without
+  pairings (no automatic or invented suggestions). Adding uses a plain Shopify cart form (works without JavaScript).
+  Accepts: context ('drawer' | 'cart'), limit (default 3)
+{%- endcomment -%}
+{%- liquid
+  assign max = limit | default: 3
+  assign in_cart = ''
+  for item in cart.items
+    assign in_cart = in_cart | append: ',' | append: item.product_id | append: ','
+  endfor
+  assign shown = ','
+  assign count = 0
+-%}
+{%- if settings.ardora_cart_pairings and cart.item_count > 0 -%}
+  {%- capture cards -%}
+    {%- for item in cart.items -%}
+      {%- if item.properties._ardora_gift -%}{%- continue -%}{%- endif -%}
+      {%- for p in item.product.metafields.ardora.complete_ritual.value -%}
+        {%- liquid
+          assign key = ',' | append: p.id | append: ','
+          if count >= max or p.available == false or in_cart contains key or shown contains key
+            continue
+          endif
+          assign shown = shown | append: p.id | append: ','
+          assign count = count | plus: 1
+          assign v = p.selected_or_first_available_variant
+        -%}
+        <li class="a-pair">
+          <a class="a-pair__media" href="{{ p.url }}" tabindex="-1" aria-hidden="true">
+            {%- if p.featured_image -%}{{ p.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', width: 80, height: 80, alt: '' }}{%- endif -%}
+          </a>
+          <div class="a-pair__body">
+            <a class="a-pair__title" href="{{ p.url }}">{{ p.title | escape }}</a>
+            <span class="a-pair__price">{{ v.price | money }}</span>
+          </div>
+          <form action="{{ routes.cart_add_url }}" method="post" class="a-pair__form">
+            <input type="hidden" name="id" value="{{ v.id }}">
+            <input type="hidden" name="quantity" value="1">
+            <button type="submit" class="a-btn a-btn--outline a-pair__add">Add<span class="visually-hidden"> {{ p.title | escape }}</span></button>
+          </form>
+        </li>
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- if count > 0 -%}
+    <div class="a-pairs a-pairs--{{ context | default: 'drawer' }}">
+      <p class="a-pairs__title">{{ settings.ardora_cart_pairings_heading | escape }}</p>
+      <ul class="a-pairs__list" role="list">{{ cards }}</ul>
+    </div>
+  {%- endif -%}
+{%- endif -%}

@@ -1,0 +1,331 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "hero": {
+      "type": "ardora-hero",
+      "settings": {
+        "concept_label": ""
+      }
+    },
+    "manifesto": {
+      "type": "ardora-manifesto",
+      "settings": {},
+      "disabled": true
+    },
+    "signature": {
+      "type": "ardora-collection-showcase",
+      "settings": {
+        "collection": "signature",
+        "products_to_show": 4
+      }
+    },
+    "featured": {
+      "type": "ardora-featured-products",
+      "settings": {
+        "eyebrow": "The essentials",
+        "heading": "Begin your ritual",
+        "products": [
+          "radiant-glow-facial-wash",
+          "vitamin-c-serum",
+          "peptide-anti-aging-serum",
+          "peptide-ageless-am-pm-cream",
+          "brightening-eye-cream",
+          "double-hydration-boost-gel-ha",
+          "pigment-perfecting-serum"
+        ],
+        "quick_add": true,
+        "button_label_1": "Shop all",
+        "button_link_1": "shopify://collections/all"
+      }
+    },
+    "film": {
+      "type": "ardora-video",
+      "settings": {},
+      "disabled": true
+    },
+    "concerns": {
+      "type": "ardora-concerns",
+      "settings": {},
+      "blocks": {
+        "concern_1": {
+          "type": "concern",
+          "settings": {
+            "collection": "concern-fine-lines",
+            "label": "Fine lines"
+          }
+        },
+        "concern_2": {
+          "type": "concern",
+          "settings": {
+            "collection": "concern-dark-spots",
+            "label": "Dark spots and uneven tone"
+          }
+        },
+        "concern_3": {
+          "type": "concern",
+          "settings": {
+            "collection": "concern-hydration",
+            "label": "Hydration"
+          }
+        },
+        "concern_4": {
+          "type": "concern",
+          "settings": {
+            "collection": "concern-eye-area",
+            "label": "Eye area"
+          }
+        }
+      },
+      "block_order": [
+        "concern_1",
+        "concern_2",
+        "concern_3",
+        "concern_4"
+      ]
+    },
+    "rituals": {
+      "type": "ardora-rituals",
+      "settings": {
+        "eyebrow": "Morning and evening",
+        "heading": "The Ardora ritual",
+        "text": "<p>A considered order of steps, taken from each formula's own instructions.</p>"
+      },
+      "blocks": {
+        "step_1": {
+          "type": "step",
+          "settings": {
+            "time": "am",
+            "product": "radiant-glow-facial-wash",
+            "title": "Cleanse",
+            "text": "<p>Wet the face with lukewarm water, massage in the mousse, rinse and pat dry.</p>"
+          }
+        },
+        "step_2": {
+          "type": "step",
+          "settings": {
+            "time": "am",
+            "product": "vitamin-c-serum",
+            "title": "Brighten",
+            "text": "<p>Press 3 to 4 drops over the face and neck, before moisturizer.</p>"
+          }
+        },
+        "step_3": {
+          "type": "step",
+          "settings": {
+            "time": "am",
+            "product": "brightening-eye-cream",
+            "title": "Refresh the eyes",
+            "text": "<p>Dot a small amount around the orbital bone and pat gently until absorbed.</p>"
+          }
+        },
+        "step_4": {
+          "type": "step",
+          "settings": {
+            "time": "am",
+            "product": "peptide-ageless-am-pm-cream",
+            "title": "Moisturize",
+            "text": "<p>Smooth an even layer over the face and neck, avoiding the eye area. Follow with sunscreen in the morning.</p>"
+          }
+        },
+        "step_5": {
+          "type": "step",
+          "settings": {
+            "time": "pm",
+            "product": "radiant-glow-facial-wash",
+            "title": "Cleanse",
+            "text": "<p>Massage the mousse over the face to lift away the day, rinse and pat dry.</p>"
+          }
+        },
+        "step_6": {
+          "type": "step",
+          "settings": {
+            "time": "pm",
+            "product": "peptide-anti-aging-serum",
+            "title": "Smooth",
+            "text": "<p>Massage a small amount into cleansed skin until absorbed.</p>"
+          }
+        },
+        "step_7": {
+          "type": "step",
+          "settings": {
+            "time": "pm",
+            "product": "double-hydration-boost-gel-ha",
+            "title": "Hydrate",
+            "text": "<p>After serum, smooth a small amount over the face and neck and allow to absorb.</p>"
+          }
+        },
+        "step_3_pm": {
+          "type": "step",
+          "settings": {
+            "time": "pm",
+            "product": "brightening-eye-cream",
+            "title": "Refresh the eyes",
+            "text": "<p>Dot a small amount around the orbital bone and pat gently until absorbed.</p>"
+          }
+        },
+        "step_4_pm": {
+          "type": "step",
+          "settings": {
+            "time": "pm",
+            "product": "peptide-ageless-am-pm-cream",
+            "title": "Moisturize",
+            "text": "<p>Smooth an even layer over the face and neck, avoiding the eye area. Follow with sunscreen in the morning.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "step_1",
+        "step_2",
+        "step_3",
+        "step_4",
+        "step_5",
+        "step_6",
+        "step_7",
+        "step_3_pm",
+        "step_4_pm"
+      ]
+    },
+    "builder": {
+      "type": "ardora-ritual-builder",
+      "settings": {
+        "collection": "build-your-ritual",
+        "pick_count": 3,
+        "discount_active": false
+      }
+    },
+    "founders": {
+      "type": "ardora-founders",
+      "settings": {
+        "button_link_2": "/pages/founders-100"
+      },
+      "blocks": {
+        "perk_card": {
+          "type": "perk",
+          "settings": {
+            "title": "The Founders card",
+            "text": "<p>Black metal with champagne-gold lettering, numbered 001 to 100.</p>"
+          }
+        },
+        "perk_keepsake": {
+          "type": "perk",
+          "settings": {
+            "title": "Founders recognition",
+            "text": "<p>Your name on the digital Founders card in the Member Club.</p>"
+          }
+        },
+        "perk_note": {
+          "type": "perk",
+          "settings": {
+            "title": "A welcome from the Ritual Collection",
+            "text": "<p>A thoughtfully designed piece for our first hundred. Final Founders benefits are published at launch.</p>"
+          }
+        },
+        "perk_code": {
+          "type": "perk",
+          "settings": {
+            "title": "10% off your next order",
+            "text": "<p>A personal code, tucked inside your box.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "perk_card",
+        "perk_keepsake",
+        "perk_note",
+        "perk_code"
+      ],
+      "disabled": true
+    },
+    "atelier": {
+      "type": "ardora-gift-atelier",
+      "settings": {}
+    },
+    "ingredients": {
+      "type": "ardora-ingredients",
+      "settings": {
+        "disclaimer": "Full ingredient lists (INCI) are on each product page."
+      },
+      "blocks": {
+        "ingredient_1": {
+          "type": "ingredient",
+          "settings": {
+            "caption": "Peptide",
+            "name": "Hexapeptide-11",
+            "text": "<p>2% in the Peptide Anti-Aging Serum, at the heart of our peptide ritual for a smoother, plumper look.</p>"
+          }
+        },
+        "ingredient_2": {
+          "type": "ingredient",
+          "settings": {
+            "caption": "Vitamin",
+            "name": "Natural vitamin C",
+            "text": "<p>2% ascorbyl glucoside with 1% ferulic acid in the Vitamin C Serum, to brighten the look of skin tone.</p>"
+          }
+        },
+        "ingredient_3": {
+          "type": "ingredient",
+          "settings": {
+            "caption": "Hydration",
+            "name": "Hyaluronic acid",
+            "text": "<p>Multi-molecular-weight hyaluronic acid in the Double Hydration Boost Gel helps hold moisture in.</p>"
+          }
+        },
+        "ingredient_4": {
+          "type": "ingredient",
+          "settings": {
+            "caption": "Tone",
+            "name": "Alpha-arbutin",
+            "text": "<p>In the Pigment Perfecting Serum, targeting the look of dark spots for a more even-looking tone.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "ingredient_1",
+        "ingredient_2",
+        "ingredient_3",
+        "ingredient_4"
+      ]
+    },
+    "story": {
+      "type": "ardora-story",
+      "settings": {},
+      "disabled": true
+    },
+    "reviews": {
+      "type": "ardora-reviews",
+      "settings": {},
+      "disabled": true
+    },
+    "newsletter": {
+      "type": "ardora-newsletter",
+      "settings": {},
+      "disabled": true
+    },
+    "social": {
+      "type": "ardora-social",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "manifesto",
+    "signature",
+    "featured",
+    "film",
+    "concerns",
+    "rituals",
+    "builder",
+    "founders",
+    "atelier",
+    "ingredients",
+    "story",
+    "reviews",
+    "newsletter",
+    "social"
+  ]
+}

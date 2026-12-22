@@ -1,0 +1,224 @@
+{%- comment -%}
+  Ardora Wellness: Ardora featured products.
+  Hand-picked product list. Hidden on the storefront while no products are selected.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign show = true
+  if s.products == blank or s.products.count == 0
+    assign show = false
+  endif
+  if request.design_mode
+    assign show = true
+  endif
+-%}
+{%- if show -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-featured"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container">
+    {%- if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank -%}
+    <div class="a-head{% if section.settings.heading_alignment == 'center' %} a-head--center{% endif %}">
+      <div>
+        {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+        {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
+      </div>
+      {%- if section.settings.button_label_1 != blank -%}<a class="a-btn a-btn--link" href="{{ section.settings.button_link_1 | default: routes.all_products_collection_url }}">{{ section.settings.button_label_1 | escape }}</a>{%- endif -%}
+    </div>
+  {%- endif -%}
+    <div class="{% if s.layout == 'scroller' %}a-scroller a-scroller--desktop-grid{% else %}a-grid{% endif %}" style="--a-cols: {{ s.columns }}; --a-cols-m: 2;" {% if s.layout == 'scroller' %}tabindex="0" role="region" aria-label="{{ s.heading | strip_html | default: 'Featured products' | escape }}"{% endif %}>
+      {%- if s.products != blank and s.products.count > 0 -%}
+        {%- for product in s.products -%}
+          {%- render 'ardora-product-card', card_product: product, ratio: s.image_ratio, show_quick_add: s.quick_add -%}
+        {%- endfor -%}
+      {%- else -%}
+        {%- for i in (1..4) -%}{%- render 'ardora-product-card', card_product: blank, ratio: s.image_ratio -%}{%- endfor -%}
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora featured products",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Selected"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Featured"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "default": "left",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "Products",
+      "limit": 12
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "default": "scroller",
+      "options": [
+        {
+          "value": "scroller",
+          "label": "Swipe on mobile, grid on desktop"
+        },
+        {
+          "value": "grid",
+          "label": "Grid"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "columns",
+      "label": "Columns, desktop",
+      "min": 2,
+      "max": 4,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "image_ratio",
+      "label": "Image ratio",
+      "default": "portrait",
+      "options": [
+        {
+          "value": "portrait",
+          "label": "Portrait 4:5"
+        },
+        {
+          "value": "square",
+          "label": "Square"
+        },
+        {
+          "value": "tall",
+          "label": "Tall 2:3"
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "quick_add",
+      "label": "Quick add for single-variant products",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "button_label_1",
+      "label": "Button 1 label",
+      "default": "Shop all"
+    },
+    {
+      "type": "url",
+      "id": "button_link_1",
+      "label": "Button 1 link"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora featured products"
+    }
+  ]
+}
+{% endschema %}

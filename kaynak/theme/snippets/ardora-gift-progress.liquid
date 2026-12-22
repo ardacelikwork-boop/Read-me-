@@ -1,0 +1,90 @@
+{%- comment -%}
+  Gift Atelier progress (server-rendered from the live cart, re-rendered with the cart drawer).
+  Eligible subtotal = cart lines excluding gift lines (line property _ardora_gift).
+  Shows nothing while the promotion is off (except in the theme editor).
+  Accepts: context ('drawer' | 'cart' | 'section')
+{%- endcomment -%}
+{%- liquid
+  assign enabled = settings.ardora_gifts_enabled
+  if enabled == false and request.design_mode == false
+    assign enabled = false
+  elsif request.design_mode
+    assign enabled = true
+  endif
+
+  assign subtotal = 0
+  for item in cart.items
+    unless item.properties._ardora_gift
+      assign subtotal = subtotal | plus: item.final_line_price
+    endunless
+  endfor
+
+  assign max_t = 0
+  assign next_t = 0
+  assign next_i = 0
+  assign tiers = 0
+  for i in (1..3)
+    assign key_t = 'ardora_gift_tier_' | append: i | append: '_threshold'
+    assign key_p = 'ardora_gift_tier_' | append: i | append: '_product'
+    if settings[key_t] != blank and settings[key_p] != blank
+      assign tiers = tiers | plus: 1
+      assign t_cents = settings[key_t] | times: 100
+      if t_cents > max_t
+        assign max_t = t_cents
+      endif
+      if subtotal < t_cents
+        if next_t == 0 or t_cents < next_t
+          assign next_t = t_cents
+          assign next_i = i
+        endif
+      endif
+    endif
+  endfor
+-%}
+{%- if enabled and tiers > 0 -%}
+  {%- liquid
+    assign pct = subtotal | times: 100 | divided_by: max_t
+    if pct > 100
+      assign pct = 100
+    endif
+  -%}
+  <div class="a-giftbar a-giftbar--{{ context | default: 'drawer' }}" data-ardora-giftbar data-subtotal="{{ subtotal }}">
+    <p class="a-giftbar__msg">
+      {%- render 'ardora-icon', icon: 'gift', class: 'a-icon--sm' -%}
+      {%- if next_t > 0 -%}
+        {%- assign remaining = next_t | minus: subtotal -%}
+        <span>Spend {{ remaining | money }} more to unlock Gift {% case next_i %}{% when 1 %}I{% when 2 %}II{% else %}III{% endcase %}</span>
+      {%- else -%}
+        <span>Every gift unlocked. Your gifts are complimentary.</span>
+      {%- endif -%}
+    </p>
+    <div class="a-progress" role="progressbar" aria-label="Gift progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}" style="--a-progress: {{ pct }}%;">
+      <span class="a-progress__fill"></span>
+      {%- for i in (1..3) -%}
+        {%- liquid
+          assign key_t = 'ardora_gift_tier_' | append: i | append: '_threshold'
+          assign key_p = 'ardora_gift_tier_' | append: i | append: '_product'
+          assign gp = settings[key_p]
+        -%}
+        {%- if settings[key_t] != blank and gp != blank -%}
+          {%- assign pos = settings[key_t] | times: 10000 | divided_by: max_t -%}
+          {%- assign tick_cents = settings[key_t] | times: 100 -%}
+          <span class="a-giftbar__tick{% if subtotal >= tick_cents %} is-won{% endif %}{% unless gp.available %} is-unavailable{% endunless %}" style="left: {{ pos }}%;" aria-hidden="true"></span>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+    {%- for i in (1..3) -%}
+      {%- assign key_p = 'ardora_gift_tier_' | append: i | append: '_product' -%}
+      {%- assign gp = settings[key_p] -%}
+      {%- if gp != blank and gp.available == false -%}
+        <p class="a-caption">Gift {% case i %}{% when 1 %}I{% when 2 %}II{% else %}III{% endcase %} is temporarily unavailable.</p>
+      {%- endif -%}
+    {%- endfor -%}
+    {%- if settings.ardora_free_shipping_threshold != blank -%}
+      {%- assign fs = settings.ardora_free_shipping_threshold | times: 100 -%}
+      <p class="a-caption a-giftbar__ship">
+        {%- if cart.total_price >= fs -%}Free shipping unlocked{%- else -%}{{ fs | minus: cart.total_price | money }} away from free shipping{%- endif -%}
+      </p>
+    {%- endif -%}
+  </div>
+{%- endif -%}

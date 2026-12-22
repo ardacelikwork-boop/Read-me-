@@ -1,0 +1,73 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "founders": {
+      "type": "ardora-founders",
+      "settings": {
+        "button_label_2": "",
+        "padding_top": 200,
+        "padding_top_mobile": 140
+      },
+      "blocks": {
+        "perk_card": {
+          "type": "perk",
+          "settings": {
+            "title": "The Founders card",
+            "text": "<p>Black metal with champagne-gold lettering, numbered 001 to 100.</p>"
+          }
+        },
+        "perk_keepsake": {
+          "type": "perk",
+          "settings": {
+            "title": "Founders recognition",
+            "text": "<p>Your name on the digital Founders card in the Member Club.</p>"
+          }
+        },
+        "perk_note": {
+          "type": "perk",
+          "settings": {
+            "title": "A welcome from the Ritual Collection",
+            "text": "<p>A thoughtfully designed piece for our first hundred. Final Founders benefits are published at launch.</p>"
+          }
+        },
+        "perk_code": {
+          "type": "perk",
+          "settings": {
+            "title": "10% off your next order",
+            "text": "<p>A personal code, tucked inside your box.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "perk_card",
+        "perk_keepsake",
+        "perk_note",
+        "perk_code"
+      ]
+    },
+    "content": {
+      "type": "ardora-rich-content",
+      "settings": {
+        "source": "page",
+        "draft_notice": true
+      }
+    },
+    "faq": {
+      "type": "ardora-faq",
+      "settings": {
+        "eyebrow": "Founders 100",
+        "heading": "Questions"
+      }
+    }
+  },
+  "order": [
+    "founders",
+    "content",
+    "faq"
+  ]
+}

@@ -1,0 +1,166 @@
+{%- comment -%}
+  Ardora Wellness: Ardora brand manifesto.
+  Large editorial statement. Shows nothing on the storefront until the owner adds a statement.
+{%- endcomment -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-manifesto"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-label="{{ section.settings.eyebrow | default: 'Manifesto' | escape }}"
+>
+  <div class="a-container a-container--narrow a-center">
+    {%- if section.settings.show_emblem -%}
+      <div class="a-manifesto__emblem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>
+        {%- render 'ardora-logo', kind: 'emblem', color: section.settings.emblem_color, width: 72, alt: '' -%}
+      </div>
+    {%- endif -%}
+    {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+    {%- if section.settings.statement != blank -%}
+      <p class="a-manifesto__statement a-h1" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.statement }}</p>
+    {%- elsif request.design_mode -%}
+      <div class="a-placeholder">Brand statement: owner copy needed</div>
+    {%- endif -%}
+    {%- if section.settings.text != blank -%}<hr class="a-rule"><div class="a-body a-measure" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
+    {%- if section.settings.signature != blank -%}<p class="a-manifesto__sign">{{ section.settings.signature | escape }}</p>{%- endif -%}
+    {%- if section.settings.button_label_1 != blank -%}
+      <div class="a-btn-row"><a class="a-btn a-btn--link" href="{{ section.settings.button_link_1 | default: '#' }}">{{ section.settings.button_label_1 | escape }}</a></div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Ardora brand manifesto",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_emblem",
+      "label": "Show emblem",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "emblem_color",
+      "label": "Emblem color",
+      "default": "gold",
+      "options": [
+        {
+          "value": "gold",
+          "label": "Gold"
+        },
+        {
+          "value": "black",
+          "label": "Black"
+        },
+        {
+          "value": "white",
+          "label": "White"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "The Ardora ritual"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "statement",
+      "label": "Statement",
+      "info": "Owner-approved brand statement. Use italic for accent words."
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "text",
+      "id": "signature",
+      "label": "Signature line"
+    },
+    {
+      "type": "text",
+      "id": "button_label_1",
+      "label": "Button 1 label"
+    },
+    {
+      "type": "url",
+      "id": "button_link_1",
+      "label": "Button 1 link"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 160
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 160
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 96
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 96
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora brand manifesto"
+    }
+  ]
+}
+{% endschema %}

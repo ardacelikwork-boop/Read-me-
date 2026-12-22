@@ -1,0 +1,83 @@
+{%- comment -%}
+  Ardora Wellness V8.3: product page "Your ritual, step by step".
+  Shows the owner-curated routine this product belongs to (product metafield ardora.ritual_steps: list of products in
+  order of use) with the current product highlighted, when to use it (ardora.routine_time) and links / quick add for
+  the other steps. Usage text comes only from the product's own "How to use" metafield; nothing is invented.
+  Renders nothing without ardora.ritual_steps (the theme editor shows a labelled placeholder).
+{%- endcomment -%}
+{%- liquid
+  assign m = product.metafields.ardora
+  assign steps = m.ritual_steps.value
+  assign has = false
+  if steps != blank and steps.size > 1
+    assign has = true
+  endif
+-%}
+{%- if has or request.design_mode -%}
+<section id="a-{{ section.id }}" class="a-section a-theme-{{ section.settings.color_theme }} a-routine"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title">
+  <div class="a-container">
+    <div class="a-head"><div>
+      {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      <h2 class="a-h2" id="a-{{ section.id }}-title">{{ section.settings.heading | escape }}</h2>
+      {%- if m.routine_time != blank -%}
+        <p class="a-small">Use: {{ m.routine_time.value | join: ', ' | escape }}</p>
+      {%- endif -%}
+    </div></div>
+    {%- if has -%}
+      <ol class="a-routine__steps" role="list">
+        {%- for p in steps limit: 6 -%}
+          {%- assign current = false -%}
+          {%- if p.id == product.id -%}{%- assign current = true -%}{%- endif -%}
+          <li class="a-routine__step{% if current %} is-current{% endif %}"{% if current %} aria-current="step"{% endif %}>
+            <span class="a-routine__n" aria-hidden="true">{{ forloop.index }}</span>
+            <div class="a-routine__body">
+              <span class="a-caption">Step {{ forloop.index }} of {{ steps.size | at_most: 6 }}</span>
+              {%- if current -%}
+                <strong>{{ p.title | escape }}</strong>
+                <span class="a-small">You are here</span>
+              {%- else -%}
+                <a href="{{ p.url }}">{{ p.title | escape }}</a>
+                {%- if p.metafields.ardora.subtitle != blank -%}<span class="a-small">{{ p.metafields.ardora.subtitle.value | escape }}</span>{%- endif -%}
+              {%- endif -%}
+            </div>
+            {%- if current == false and p.available and section.settings.quick_add -%}
+              {%- assign v = p.selected_or_first_available_variant -%}
+              <form action="{{ routes.cart_add_url }}" method="post" class="a-routine__add">
+                <input type="hidden" name="id" value="{{ v.id }}">
+                <button type="submit" class="a-btn a-btn--outline">Add · {{ v.price | money }}<span class="visually-hidden"> {{ p.title | escape }}</span></button>
+              </form>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ol>
+      {%- if m.how_to_use != blank -%}<p class="a-small a-routine__see">How to use this product is in the details above.</p>{%- endif -%}
+    {%- else -%}
+      <p class="a-placeholder">Editor only: add the routine for this product in the metafield "Ritual steps" (products in order of use).</p>
+    {%- endif -%}
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora ritual steps",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "The ritual" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Your ritual, step by step" },
+    { "type": "checkbox", "id": "quick_add", "label": "Show add-to-cart for the other steps", "default": true },
+    { "type": "select", "id": "color_theme", "label": "Color theme", "default": "ivory", "options": [
+      { "value": "ivory", "label": "Ivory" }, { "value": "obsidian", "label": "Obsidian" }, { "value": "stone", "label": "Stone" } ] },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 160, "step": 4, "unit": "px", "label": "Top (desktop)", "default": 60 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "label": "Bottom (desktop)", "default": 60 },
+    { "type": "range", "id": "padding_top_mobile", "min": 0, "max": 120, "step": 4, "unit": "px", "label": "Top (mobile)", "default": 40 },
+    { "type": "range", "id": "padding_bottom_mobile", "min": 0, "max": 120, "step": 4, "unit": "px", "label": "Bottom (mobile)", "default": 40 }
+  ],
+  "presets": [{ "name": "Ardora ritual steps" }]
+}
+{% endschema %}

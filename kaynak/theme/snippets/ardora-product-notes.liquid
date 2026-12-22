@@ -1,0 +1,37 @@
+{%- comment -%}
+  Product page block "Ardora gift & Founders note". Only shows programmes that are switched on:
+  - Gift Atelier line when the gift promotion is on (Ardora Design Settings)
+  - Founders 100 line when "Show Founders note on product pages" is on
+  Accepts: product, block
+{%- endcomment -%}
+{%- liquid
+  assign lowest = 0
+  for i in (1..3)
+    assign key_t = 'ardora_gift_tier_' | append: i | append: '_threshold'
+    assign key_p = 'ardora_gift_tier_' | append: i | append: '_product'
+    if settings[key_t] != blank and settings[key_p] != blank
+      assign c = settings[key_t] | times: 100
+      if lowest == 0 or c < lowest
+        assign lowest = c
+      endif
+    endif
+  endfor
+  assign show_gift = false
+  if settings.ardora_gifts_enabled and lowest > 0
+    assign show_gift = true
+  endif
+  assign show_any = show_gift
+  if settings.ardora_founders_pdp_note
+    assign show_any = true
+  endif
+-%}
+{%- if show_any -%}
+  <ul class="a-pnotes" role="list" {{ block.shopify_attributes }}>
+    {%- if show_gift -%}
+      <li>{% render 'ardora-icon', icon: 'gift', class: 'a-icon--sm' %}<span>A complimentary Gift Atelier accessory with orders of {{ lowest | money_without_trailing_zeros }} or more.{% if settings.ardora_gift_atelier_page != blank %} <a href="{{ settings.ardora_gift_atelier_page.url }}">Details</a>{% endif %}</span></li>
+    {%- endif -%}
+    {%- if settings.ardora_founders_pdp_note -%}
+      <li>{% render 'ardora-icon', icon: 'sparkle', class: 'a-icon--sm' %}<span>{{ settings.ardora_founders_pdp_text | escape }}{% if settings.ardora_founders_page != blank %} <a href="{{ settings.ardora_founders_page.url }}">Founders 100</a>{% endif %}</span></li>
+    {%- endif -%}
+  </ul>
+{%- endif -%}

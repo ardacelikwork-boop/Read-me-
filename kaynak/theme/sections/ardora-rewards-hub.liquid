@@ -1,0 +1,117 @@
+{%- comment -%}
+  Ardora Wellness V8.1: Monthly Rewards hub (tier, progress, countdown to the 1st, this month's rewards, mystery gift box,
+  history). Data comes only from the Founders/Rewards service via the app proxy (GET {endpoint}, POST {endpoint}/claim).
+  While "Rewards service live" is off, customers see a neutral "coming soon" text; sample content appears only in the
+  theme editor and is labelled "Sample". No campaign is ever switched on from the theme.
+  V8.1: one reward per month; the service refuses claims without an activated card and says why (data-blocked-* texts).
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign live = settings.ardora_rewards_service_live
+  assign sample = false
+  if request.design_mode and s.editor_preview
+    assign sample = true
+  endif
+  assign m = customer.metafields.ardora
+  assign is_member = false
+  if customer and m.founders_number.value != blank
+    assign is_member = true
+  endif
+  assign show_hub = sample
+  if live and is_member
+    assign show_hub = true
+  endif
+-%}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+<section id="a-{{ section.id }}" class="a-section a-theme-obsidian a-rewards"
+  style="--a-pt: {{ s.padding_top }}px; --a-pb: {{ s.padding_bottom }}px; --a-pt-m: {{ s.padding_top_mobile }}px; --a-pb-m: {{ s.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title">
+  <div class="a-container">
+    <div class="a-head"><div>
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+      {%- assign htag = s.heading_tag | default: 'h1' -%}
+      <{{ htag }} class="a-display" id="a-{{ section.id }}-title">{{ s.heading | escape }}</{{ htag }}>
+      {%- if s.text != blank -%}<div class="a-lead a-measure" style="margin-top:1.6rem">{{ s.text }}</div>{%- endif -%}
+    </div></div>
+
+    {%- if show_hub -%}
+    <ardora-rewards class="a-rewards__grid" data-endpoint="{{ s.endpoint | escape }}" {% if sample %}data-sample{% endif %}
+      data-blocked-card-not-activated="{{ s.blocked_activation | escape }}"
+      data-blocked-membership-not-final="{{ s.blocked_not_final | escape }}"
+      data-blocked-phone-not-verified="{{ s.blocked_phone | escape }}"
+      data-blocked-claimed-this-month="{{ s.empty_text | escape }}">
+      <div class="a-tier" style="--p: {% if sample %}0.62{% else %}0{% endif %}">
+        {%- if sample -%}<span class="a-sample">Sample, editor only</span>{%- endif -%}
+        <span class="a-tier__badge"><i aria-hidden="true"></i><span data-tier>{% if sample %}Gold{% else %}&mdash;{% endif %}</span> tier</span>
+        <div class="a-tier__bar" role="progressbar" aria-label="Progress to next tier" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{% if sample %}62{% else %}0{% endif %}" data-bar><span></span></div>
+        <p class="a-small" data-next>{% if sample %}$38 more in eligible purchases within 30 days to reach Elite.{% endif %}</p>
+        <p class="a-eyebrow" style="margin-top:2.4rem">Next rewards in</p>
+        <div class="a-countdown" data-countdown aria-live="off">
+          <span><b data-d>--</b><small>Days</small></span><span><b data-h>--</b><small>Hours</small></span><span><b data-m>--</b><small>Min</small></span>
+        </div>
+        <p class="a-small">{{ s.tier_rules | escape }}</p>
+      </div>
+      <div>
+        <h2 class="a-h2">This month</h2>
+        <ul class="a-rewards__list" data-list>
+          {%- if sample -%}
+            <li class="a-rewards__item"><span><strong>Sample reward</strong><br><span class="a-small">Shown in the editor only</span></span><button class="a-btn a-btn--outline" type="button" disabled>Claim</button></li>
+          {%- endif -%}
+        </ul>
+        <p class="a-small" data-empty hidden>{{ s.empty_text | escape }}</p>
+        {%- if s.activate_page != blank -%}
+          <p data-activate-link hidden><a class="a-btn a-btn--gold" href="{{ s.activate_page.url }}">Activate your Founders card</a></p>
+        {%- endif -%}
+        {%- if s.monthly_rule != blank -%}<p class="a-small">{{ s.monthly_rule | escape }}</p>{%- endif -%}
+        {%- if s.show_mystery -%}
+        <div class="a-mbox" data-mbox hidden>
+          <h3 class="a-h3">Your mystery gift</h3>
+          <button class="a-mbox__btn" type="button" data-mbox-open aria-describedby="a-{{ section.id }}-mbox">
+            <span class="a-mbox__box" aria-hidden="true"><span class="a-mbox__lid"></span><span class="a-mbox__glow"></span><span class="a-mbox__body"></span></span>
+            <span class="visually-hidden">Open your mystery gift</span>
+          </button>
+          <p class="a-small a-mbox__reveal" id="a-{{ section.id }}-mbox" aria-live="polite" data-mbox-text>Tap the box to reveal this month's gift. It ships with your next order.</p>
+        </div>
+        {%- endif -%}
+        <h2 class="a-h3" style="margin-top:4rem">History</h2>
+        <ul class="a-rewards__list a-small" data-history></ul>
+      </div>
+    </ardora-rewards>
+    {%- elsif live and customer == blank -%}
+      <div class="a-btn-row"><a class="a-btn a-btn--gold" href="{{ routes.account_login_url }}">Sign in to see your rewards</a></div>
+    {%- else -%}
+      <p class="a-lead">{{ s.coming_soon | escape }}</p>
+    {%- endif -%}
+  </div>
+</section>
+<script src="{{ 'ardora-rewards.js' | asset_url }}" defer></script>
+{% schema %}
+{
+  "name": "Ardora rewards hub",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    { "type": "paragraph", "content": "Rewards are created, approved and activated only in the Founders admin. This section just shows them." },
+    { "type": "checkbox", "id": "editor_preview", "label": "Show sample in the editor", "default": true },
+    { "type": "text", "id": "endpoint", "label": "App proxy path", "default": "/apps/founders/rewards" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Monthly Rewards" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Your rewards" },
+    { "type": "select", "id": "heading_tag", "label": "Heading level", "default": "h1", "options": [{ "value": "h1", "label": "Main page heading (H1)" }, { "value": "h2", "label": "Section heading (H2)" }], "info": "Use H1 once per page." },
+    { "type": "richtext", "id": "text", "label": "Text" },
+    { "type": "text", "id": "tier_rules", "label": "Tier rules text", "default": "Tiers update daily from your eligible purchases of the last 30 days. Refunds are deducted." },
+    { "type": "text", "id": "empty_text", "label": "No rewards text", "default": "You've chosen your reward for this month. New rewards arrive on the 1st." },
+    { "type": "text", "id": "monthly_rule", "label": "Monthly rule text", "default": "Choose one reward each month. Unused rewards end when the month ends." },
+    { "type": "page", "id": "activate_page", "label": "Card activation page" },
+    { "type": "text", "id": "blocked_activation", "label": "Text: card not activated", "default": "Activate your Founders card to unlock Monthly Rewards." },
+    { "type": "text", "id": "blocked_not_final", "label": "Text: membership not confirmed", "default": "Monthly Rewards open once your Founders membership is confirmed." },
+    { "type": "text", "id": "blocked_phone", "label": "Text: phone not verified", "default": "Please verify your phone number to use Monthly Rewards." },
+    { "type": "text", "id": "coming_soon", "label": "Coming soon text", "default": "Monthly Rewards for Founders members are coming soon." },
+    { "type": "checkbox", "id": "show_mystery", "label": "Show mystery gift box when a mystery reward is active", "default": true },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Top", "default": 160 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Bottom", "default": 120 },
+    { "type": "range", "id": "padding_top_mobile", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Top (mobile)", "default": 112 },
+    { "type": "range", "id": "padding_bottom_mobile", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Bottom (mobile)", "default": 80 }
+  ],
+  "presets": [ { "name": "Ardora rewards hub" } ]
+}
+{% endschema %}

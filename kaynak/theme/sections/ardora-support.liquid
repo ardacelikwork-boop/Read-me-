@@ -1,0 +1,117 @@
+{%- comment -%}
+  Ardora Wellness V8.2: Support center. Where is my order, report a problem (missing item, damaged item, missing gift),
+  return or cancellation request, card and phone help, talk to a person, smart FAQ search and request tracking.
+  With "Support service live" ON the form posts to the Founders service through the app proxy ({endpoint}) and the
+  customer gets a request number (ARD-XXXXXX) they can follow here. While it is OFF (default) the same form is sent with
+  Shopify's contact form, so nothing new is needed for the store to answer. Never ask for card numbers or passwords.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign live = settings.ardora_support_service_live
+-%}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+{{ 'ardora-member-hub.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ardora-support.js' | asset_url }}" defer></script>
+<section id="a-{{ section.id }}" class="a-section a-theme-{{ s.color_theme }} a-support"
+  style="--a-pt: {{ s.padding_top }}px; --a-pb: {{ s.padding_bottom }}px; --a-pt-m: {{ s.padding_top_mobile }}px; --a-pb-m: {{ s.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title">
+  <ardora-support class="a-container" data-endpoint="{{ s.endpoint | escape }}"{% if live %} data-live{% endif %}>
+    <div class="a-head"><div>
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+      <h1 class="a-display" id="a-{{ section.id }}-title">{{ s.heading | escape }}</h1>
+      {%- if s.text != blank -%}<div class="a-lead a-measure" style="margin-top:1.6rem">{{ s.text }}</div>{%- endif -%}
+    </div></div>
+
+    <form class="a-faq__search a-support__search" action="{% if s.faq_page != blank %}{{ s.faq_page.url }}{% else %}{{ routes.search_url }}{% endif %}" method="get" role="search">
+      <label class="visually-hidden" for="a-{{ section.id }}-q">Search help</label>
+      <input id="a-{{ section.id }}-q" type="search" name="q" placeholder="Search help, e.g. tracking, Founders card" autocomplete="off">
+      <button class="a-btn a-btn--outline" type="submit">Search</button>
+    </form>
+
+    <div class="a-support__grid" role="group" aria-label="What do you need help with?">
+      {%- if s.track_page != blank -%}
+        <a class="a-support__tile" href="{{ s.track_page.url }}"><strong>Where is my order?</strong><span class="a-small">Live tracking with your order number.</span></a>
+      {%- endif -%}
+      <button class="a-support__tile" type="button" data-kind="missing_item" aria-pressed="false"><strong>Something is missing</strong><span class="a-small">An item or a gift did not arrive.</span></button>
+      <button class="a-support__tile" type="button" data-kind="damaged_item" aria-pressed="false"><strong>Damaged item</strong><span class="a-small">Tell us what happened; add photos by link.</span></button>
+      <button class="a-support__tile" type="button" data-kind="return_request" aria-pressed="false"><strong>Return or cancel</strong><span class="a-small">Start a return or a cancellation request.</span></button>
+      <button class="a-support__tile" type="button" data-kind="lost_card" aria-pressed="false"><strong>Card and phone</strong><span class="a-small">Lost, stolen or wrong card; change your phone.</span></button>
+      <button class="a-support__tile" type="button" data-kind="other" data-human aria-pressed="false"><strong>Talk to a person</strong><span class="a-small">{{ s.human_text | escape }}</span></button>
+    </div>
+
+    {%- form 'contact', id: 'ArdoraSupport', class: 'a-support__form', data-support-form: '' -%}
+      <h2 class="a-h2" data-form-title>Send us a request</h2>
+      {%- if form.posted_successfully? -%}<p class="a-support__msg" role="status">{{ s.sent_text | escape }}</p>{%- endif -%}
+      {%- if form.errors -%}<p class="a-error" role="alert">{{ form.errors | default_errors }}</p>{%- endif -%}
+      <label>What is it about?
+        <select name="contact[kind]" data-field-kind required>
+          <option value="where_is_order">Where is my order</option>
+          <option value="missing_item">Missing item</option>
+          <option value="missing_gift">Missing gift</option>
+          <option value="damaged_item">Damaged item</option>
+          <option value="return_request">Return request</option>
+          <option value="cancel_request">Cancellation request</option>
+          <option value="lost_card">Lost Founders card</option>
+          <option value="stolen_card">Stolen Founders card</option>
+          <option value="wrong_card">Wrong card received</option>
+          <option value="phone_change">Change my verified phone</option>
+          <option value="collection_piece">Ritual Collection piece</option>
+          <option value="other">Something else</option>
+        </select>
+      </label>
+      <label>Order number <span class="a-small">(if it is about an order)</span>
+        <input type="text" name="contact[order]" inputmode="text" autocomplete="off" maxlength="20" placeholder="#1001" data-field-order>
+      </label>
+      {%- unless customer -%}
+        <label>Email<input type="email" name="contact[email]" autocomplete="email" required></label>
+      {%- else -%}
+        <input type="hidden" name="contact[email]" value="{{ customer.email | escape }}">
+      {%- endunless -%}
+      <label>Message
+        <textarea name="contact[body]" rows="5" maxlength="2000" required data-field-body placeholder="Please do not include card numbers, activation numbers or passwords."></textarea>
+      </label>
+      <label>Photo link <span class="a-small">(optional, for damaged items)</span>
+        <input type="url" name="contact[photo_link]" placeholder="https://" data-field-photo>
+      </label>
+      <label class="a-support__check"><input type="checkbox" name="contact[human]" value="yes" data-field-human> I would like a person to contact me</label>
+      <button class="a-btn a-btn--gold" type="submit">Send request</button>
+      <p class="a-support__msg a-small" role="status" aria-live="polite" data-msg></p>
+      <p class="a-small">{{ s.response_text | escape }}</p>
+    {%- endform -%}
+
+    {%- if live -%}
+      <form class="a-support__form" data-lookup style="margin-top:4rem">
+        <h2 class="a-h3">Follow a request</h2>
+        <label>Request number<input type="text" name="number" pattern="ARD-[A-Z2-9]{6}" placeholder="ARD-XXXXXX" required autocomplete="off"></label>
+        <button class="a-btn a-btn--outline" type="submit">Show status</button>
+        <p class="a-support__msg a-small" role="status" aria-live="polite" data-lookup-msg></p>
+      </form>
+    {%- endif -%}
+  </ardora-support>
+</section>
+
+{% schema %}
+{
+  "name": "Ardora support center",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    { "type": "select", "id": "color_theme", "label": "Color theme", "default": "ivory", "options": [{ "value": "ivory", "label": "Ivory" }, { "value": "obsidian", "label": "Obsidian" }] },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Client care" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "How can we help?" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Choose a topic, and we will take it from there. Every request gets a real answer from our team.</p>" },
+    { "type": "page", "id": "faq_page", "label": "FAQ page (search)" },
+    { "type": "page", "id": "track_page", "label": "Track your order page" },
+    { "type": "text", "id": "endpoint", "label": "Support service address (app proxy)", "default": "/apps/founders/support", "info": "Used only when \"Support service live\" is on." },
+    { "type": "text", "id": "human_text", "label": "Talk to a person text", "default": "Your request goes straight to our team." },
+    { "type": "text", "id": "response_text", "label": "Response time note", "default": "We answer every request by email. [Owner decision needed: response time to publish.]" },
+    { "type": "text", "id": "sent_text", "label": "Sent message", "default": "Thank you. We have your request and will reply by email." },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 160, "step": 4, "unit": "px", "label": "Top (desktop)", "default": 100 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "label": "Bottom (desktop)", "default": 100 },
+    { "type": "range", "id": "padding_top_mobile", "min": 0, "max": 120, "step": 4, "unit": "px", "label": "Top (mobile)", "default": 56 },
+    { "type": "range", "id": "padding_bottom_mobile", "min": 0, "max": 120, "step": 4, "unit": "px", "label": "Bottom (mobile)", "default": 64 }
+  ],
+  "presets": [{ "name": "Ardora support center" }]
+}
+{% endschema %}

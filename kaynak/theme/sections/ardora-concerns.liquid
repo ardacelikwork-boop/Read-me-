@@ -1,0 +1,213 @@
+{%- comment -%}
+  Ardora Wellness: Ardora shop by skin concern.
+  Links to concern collections. Empty collections are never shown on the storefront.
+{%- endcomment -%}
+{%- liquid
+  assign valid = 0
+  for block in section.blocks
+    if block.settings.collection != blank and block.settings.collection.products_count > 0
+      assign valid = valid | plus: 1
+    endif
+  endfor
+-%}
+{%- if valid > 0 or request.design_mode -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-concerns"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container">
+    {%- if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank -%}
+    <div class="a-head{% if section.settings.heading_alignment == 'center' %} a-head--center{% endif %}">
+      <div>
+        {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+        {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
+      </div>
+      
+    </div>
+  {%- endif -%}
+    <ul class="a-concerns__list a-concerns__list--{{ section.settings.style }}" role="list">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign col = block.settings.collection
+          assign live = false
+          if col != blank and col.products_count > 0
+            assign live = true
+          endif
+          assign label = block.settings.label | default: col.title
+          assign img = block.settings.image | default: col.featured_image
+        -%}
+        {%- if live or request.design_mode -%}
+          <li class="a-concerns__item" {{ block.shopify_attributes }} {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>
+            <a class="a-concerns__link" href="{{ col.url | default: '#' }}">
+              {%- if section.settings.style == 'images' -%}
+                <span class="a-media a-ratio-portrait">
+                  {%- if img != blank -%}{{ img | image_url: width: 900 | image_tag: widths: '375, 550, 750, 900', sizes: '(min-width: 990px) 25vw, 50vw', loading: 'lazy', alt: '' }}{%- else -%}<span class="a-placeholder">Concern image</span>{%- endif -%}
+                </span>
+              {%- endif -%}
+              <span class="a-concerns__label">{{ label | default: '[Concern]' | escape }}</span>
+              {%- if col.products_count > 0 -%}<span class="a-caption">{{ col.products_count }} {% if col.products_count == 1 %}product{% else %}products{% endif %}</span>{%- endif -%}
+              {% render 'ardora-icon', icon: 'arrow-right', class: 'a-icon--sm a-concerns__arrow' %}
+            </a>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora skin concerns",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Find your ritual"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Shop by skin concern"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "default": "left",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "style",
+      "label": "Style",
+      "default": "list",
+      "options": [
+        {
+          "value": "list",
+          "label": "Editorial list"
+        },
+        {
+          "value": "images",
+          "label": "Image cards"
+        }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "blocks": [
+    {
+      "type": "concern",
+      "name": "Concern",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection",
+          "info": "Hidden while empty. Concern names must match the real catalog."
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label override"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 8,
+  "presets": [
+    {
+      "name": "Ardora skin concerns"
+    }
+  ]
+}
+{% endschema %}

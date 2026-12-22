@@ -1,0 +1,51 @@
+{%- comment -%}
+  Ardora Wellness V8.3: "Spend $X more to join Founders 100" in the cart page and cart drawer.
+  Shown only when the theme setting is on, the Founders service says the program is open (shop metafield
+  ardora.founders_open = true, written by the service from real orders) and the shopper is not already a member.
+  Estimate: product lines after line discounts, without gift lines (_ardora_gift) and gift cards. Order-level
+  discounts, tax and shipping are not known here; the Founders service decides after payment (rule: product total after
+  discounts, excl. tax, shipping and gift cards). The threshold setting must match the service setting.
+  Accepts: context ('drawer' | 'cart')
+{%- endcomment -%}
+{%- liquid
+  assign show = settings.ardora_founders_cart_progress
+  assign fm = shop.metafields.ardora
+  if fm.founders_open.value != true
+    assign show = false
+  endif
+  if customer and customer.metafields.ardora.founders_number.value != blank
+    assign show = false
+  endif
+  if request.design_mode and settings.ardora_founders_cart_progress
+    assign show = true
+  endif
+  assign threshold = settings.ardora_founders_min_order | default: 100 | times: 100
+  assign eligible = 0
+  for item in cart.items
+    if item.properties._ardora_gift or item.product.gift_card?
+      continue
+    endif
+    assign eligible = eligible | plus: item.final_line_price
+  endfor
+-%}
+{%- if show and cart.item_count > 0 -%}
+  {%- liquid
+    assign pct = eligible | times: 100 | divided_by: threshold
+    if pct > 100
+      assign pct = 100
+    endif
+    assign remaining = threshold | minus: eligible
+  -%}
+  <div class="a-fprog a-fprog--{{ context | default: 'drawer' }}" data-ardora-founders-progress data-eligible="{{ eligible }}" data-threshold="{{ threshold }}">
+    <p class="a-fprog__msg">
+      <span class="a-fprog__mark" aria-hidden="true"></span>
+      {%- if remaining > 0 -%}
+        <span>Add {{ remaining | money }} in products to qualify for <strong>Founders 100</strong>.</span>
+      {%- else -%}
+        <span>This order qualifies for <strong>Founders 100</strong> while places remain.</span>
+      {%- endif -%}
+    </p>
+    <div class="a-fprog__bar" role="progressbar" aria-label="Progress to Founders 100" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}"><span style="width: {{ pct }}%"></span></div>
+    <p class="a-fprog__fine">{{ settings.ardora_founders_cart_note | escape }}{% if customer == nil %} {{ settings.ardora_founders_cart_login | escape }}{% endif %}</p>
+  </div>
+{%- endif -%}

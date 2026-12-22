@@ -1,0 +1,163 @@
+{%- comment -%}
+  Ardora Wellness: Ardora social.
+  Social links from theme settings + optional manually curated image tiles. No external API.
+{%- endcomment -%}
+{%- liquid
+  assign has_links = false
+  if settings.social_instagram_link != blank or settings.social_tiktok_link != blank or settings.social_pinterest_link != blank or settings.social_facebook_link != blank or settings.social_youtube_link != blank
+    assign has_links = true
+  endif
+-%}
+{%- if has_links or section.blocks.size > 0 or request.design_mode -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-social"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container">
+    <div class="a-head a-head--center">
+      {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      {%- if section.settings.heading != blank -%}<h2 class="a-h2" id="a-{{ section.id }}-title">{{ section.settings.heading }}</h2>{%- endif -%}
+      <ul class="a-social__links" role="list">
+        {%- if settings.social_instagram_link != blank -%}<li><a href="{{ settings.social_instagram_link }}" target="_blank" rel="noopener">Instagram<span class="a-sr"> (opens in a new tab)</span></a></li>{%- endif -%}
+        {%- if settings.social_tiktok_link != blank -%}<li><a href="{{ settings.social_tiktok_link }}" target="_blank" rel="noopener">TikTok<span class="a-sr"> (opens in a new tab)</span></a></li>{%- endif -%}
+        {%- if settings.social_pinterest_link != blank -%}<li><a href="{{ settings.social_pinterest_link }}" target="_blank" rel="noopener">Pinterest<span class="a-sr"> (opens in a new tab)</span></a></li>{%- endif -%}
+        {%- if settings.social_facebook_link != blank -%}<li><a href="{{ settings.social_facebook_link }}" target="_blank" rel="noopener">Facebook<span class="a-sr"> (opens in a new tab)</span></a></li>{%- endif -%}
+        {%- if settings.social_youtube_link != blank -%}<li><a href="{{ settings.social_youtube_link }}" target="_blank" rel="noopener">YouTube<span class="a-sr"> (opens in a new tab)</span></a></li>{%- endif -%}
+      </ul>
+    </div>
+    {%- if section.blocks.size > 0 -%}
+      <ul class="a-social__grid" role="list">
+        {%- for block in section.blocks -%}
+          <li {{ block.shopify_attributes }}>
+            <a class="a-media a-ratio-square" href="{{ block.settings.link | default: settings.social_instagram_link }}" target="_blank" rel="noopener">
+              {%- render 'ardora-image', image: block.settings.image, sizes: '(min-width: 990px) 16vw, 33vw', alt: block.settings.alt, placeholder: 'Social image' -%}
+              <span class="a-sr">{{ block.settings.alt | default: 'View post' | escape }} (opens in a new tab)</span>
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora social",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Follow"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "@ardorawellness"
+    },
+    {
+      "type": "paragraph",
+      "content": "Links come from Theme settings > Social media. Images are uploaded manually (no feed app connected)."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 96
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 96
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 64
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 64
+    }
+  ],
+  "blocks": [
+    {
+      "type": "image",
+      "name": "Image tile",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Post link"
+        },
+        {
+          "type": "text",
+          "id": "alt",
+          "label": "Description"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [
+    {
+      "name": "Ardora social"
+    }
+  ]
+}
+{% endschema %}

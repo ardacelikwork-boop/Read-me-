@@ -1,0 +1,123 @@
+{%- comment -%}
+  Ardora Wellness V8.3: Ritual Collection builder (Founders card page, below the member panel).
+  Modular organizer pieces that click together on a 6 x 4 tray. The member sees what they own, what is on the way,
+  what they are offered (Add / No thanks: nothing is reserved without their consent) and what is still locked, with
+  the amount left to unlock it. Owned pieces can be placed on the tray (tap a piece, then a square; rotate; remove)
+  and the arrangement is saved to the Founders service, which checks it again (owned pieces only, inside the tray,
+  no overlap).
+  Data: GET/POST {{ endpoint }} via the Shopify app proxy, only when "Ritual Collection service live" is on.
+  While it is off, logged-in members see the read-only list from the customer metafield ardora.collection, and the
+  theme editor shows labelled sample pieces. Piece names, images and costs are drafts until the owner approves them.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign live = settings.ardora_collection_service_live
+  assign m = customer.metafields.ardora
+  assign is_member = false
+  if customer and m.founders_number.value != blank
+    assign is_member = true
+  endif
+  assign sample = false
+  if request.design_mode and s.editor_preview
+    assign sample = true
+    assign is_member = true
+  endif
+  assign endpoint = s.endpoint | default: '/apps/founders'
+  assign collection = m.collection.value
+-%}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+{{ 'ardora-ritual-collection.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ardora-ritual-collection.js' | asset_url }}" defer></script>
+
+{%- if is_member or s.show_to_guests -%}
+<section id="a-{{ section.id }}" class="a-section a-theme-obsidian a-rc"
+  style="--a-pt: {{ s.padding_top }}px; --a-pb: {{ s.padding_bottom }}px; --a-pt-m: {{ s.padding_top_mobile }}px; --a-pb-m: {{ s.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title">
+  <ardora-ritual-collection class="a-container"
+    data-endpoint="{{ endpoint | escape }}"
+    {%- if live and is_member and sample == false %} data-live{% endif %}
+    {%- if sample %} data-sample{% endif %}>
+    <div class="a-head"><div>
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+      <h2 class="a-h2" id="a-{{ section.id }}-title">{{ s.heading | escape }}</h2>
+      {%- if s.intro != blank -%}<p class="a-lead">{{ s.intro | escape }}</p>{%- endif -%}
+      {%- if sample -%}<span class="a-sample">Sample, editor only</span>{%- endif -%}
+    </div></div>
+
+    {%- if is_member == false -%}
+      {%- comment -%} Guests and non-members: a description only, no customer data {%- endcomment -%}
+      <p class="a-small">{{ s.guest_text | escape }}</p>
+      {%- if s.founders_page != blank -%}<a class="a-btn a-btn--gold" href="{{ s.founders_page.url }}">About Founders 100</a>{%- endif -%}
+    {%- elsif live or sample -%}
+      <div class="a-rc__layout">
+        <div class="a-rc__board">
+          <div class="a-rc__toolbar" role="toolbar" aria-label="Tray tools">
+            <button type="button" class="a-btn a-btn--outline a-rc__tool" data-rc-rotate disabled>Rotate</button>
+            <button type="button" class="a-btn a-btn--outline a-rc__tool" data-rc-remove disabled>Remove</button>
+            <button type="button" class="a-btn a-btn--outline a-rc__tool" data-rc-clear>Clear tray</button>
+            <button type="button" class="a-btn a-btn--gold a-rc__tool" data-rc-save{% if sample %} disabled title="Saving is off in the editor"{% endif %}>Save arrangement</button>
+          </div>
+          <div class="a-rc__tray" data-rc-grid role="grid" aria-label="Collection tray, 6 by 4 squares" aria-describedby="a-{{ section.id }}-help"></div>
+          <p class="a-small" id="a-{{ section.id }}-help">{{ s.how_to | escape }}</p>
+          <p class="a-small a-rc__status" data-rc-status role="status" aria-live="polite"></p>
+        </div>
+        <div class="a-rc__side">
+          <h3 class="a-h3">Your pieces</h3>
+          <ul class="a-rc__list" data-rc-owned role="list"></ul>
+          <h3 class="a-h3" data-rc-offered-h hidden>Ready for you</h3>
+          <ul class="a-rc__list" data-rc-offered role="list"></ul>
+          <h3 class="a-h3">Still to unlock</h3>
+          <ul class="a-rc__list a-rc__list--locked" data-rc-locked role="list"></ul>
+          <p class="a-small a-rc__note">{{ s.offer_note | escape }}</p>
+        </div>
+      </div>
+      {%- if sample -%}
+        <script type="application/json" data-rc-sample>
+          {"lifetime_spend": 180, "grid": [6, 4], "layout": [{"code": "S-BASE", "x": 0, "y": 3, "rot": 0}],
+           "pieces": [
+            {"code": "S-BASE", "name": "Sample Base Tray", "type": "base", "w": 6, "h": 1, "state": "owned", "how": "purchases"},
+            {"code": "S-CREAM", "name": "Sample Cream Pedestal", "type": "cream", "w": 2, "h": 2, "state": "on_the_way", "how": "mystery_box"},
+            {"code": "S-LIP", "name": "Sample Lipstick Column", "type": "lipstick", "w": 1, "h": 2, "state": "offered", "how": "mystery_box"},
+            {"code": "S-SERUM", "name": "Sample Serum Stand", "type": "serum", "w": 1, "h": 2, "state": "locked", "how": "purchases", "remaining": 70},
+            {"code": "S-MIRROR", "name": "Sample LED Mirror Module", "type": "led_mirror", "w": 2, "h": 2, "state": "locked", "how": "purchases", "remaining": 820}
+           ]}
+        </script>
+      {%- endif -%}
+    {%- elsif collection != blank -%}
+      <ul class="a-hub__collection" role="list">
+        {%- for c in collection limit: 24 -%}<li><span class="a-hub__piece" aria-hidden="true"></span>{{ c.name | escape }}</li>{%- endfor -%}
+      </ul>
+      <p class="a-small">{{ s.coming_soon | escape }}</p>
+    {%- else -%}
+      <p class="a-small">{{ s.coming_soon | escape }}</p>
+    {%- endif -%}
+  </ardora-ritual-collection>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora Ritual Collection",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Founders 100" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Your Ritual Collection" },
+    { "type": "text", "id": "intro", "label": "Intro", "default": "Modular pieces that click together into your own vanity organizer." },
+    { "type": "text", "id": "how_to", "label": "How-to text", "default": "Tap one of your pieces, then a square on the tray. Rotate or remove the selected piece with the buttons above." },
+    { "type": "text", "id": "offer_note", "label": "Offer note", "default": "Nothing is reserved until you tap Add. Pieces ship with your next eligible order." },
+    { "type": "text", "id": "coming_soon", "label": "Text while the collection service is off", "default": "The Ritual Collection builder opens soon." },
+    { "type": "text", "id": "guest_text", "label": "Text for guests and non-members", "default": "Founders members collect modular organizer pieces as they shop." },
+    { "type": "page", "id": "founders_page", "label": "Founders 100 page" },
+    { "type": "checkbox", "id": "show_to_guests", "label": "Show a short description to guests", "default": false },
+    { "type": "text", "id": "endpoint", "label": "Service path (app proxy)", "default": "/apps/founders", "info": "Development: leave as is." },
+    { "type": "checkbox", "id": "editor_preview", "label": "Show sample content in the theme editor", "default": true, "info": "Editor only. Customers never see sample content." },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 160, "step": 4, "unit": "px", "label": "Top (desktop)", "default": 40 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "label": "Bottom (desktop)", "default": 100 },
+    { "type": "range", "id": "padding_top_mobile", "min": 0, "max": 120, "step": 4, "unit": "px", "label": "Top (mobile)", "default": 32 },
+    { "type": "range", "id": "padding_bottom_mobile", "min": 0, "max": 120, "step": 4, "unit": "px", "label": "Bottom (mobile)", "default": 64 }
+  ],
+  "presets": [{ "name": "Ardora Ritual Collection" }]
+}
+{% endschema %}

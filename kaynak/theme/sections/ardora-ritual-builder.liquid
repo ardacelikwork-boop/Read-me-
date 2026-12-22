@@ -1,0 +1,236 @@
+{%- comment -%}
+  Ardora Wellness: Ardora build your ritual.
+  Choose N products from a collection and add them together (cart line property marks the set).
+  Prices and availability are live Shopify data. No discount is created by the theme.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign c = s.collection
+  assign show = true
+  if c == blank or c.products_count < s.pick_count
+    assign show = false
+  endif
+  if request.design_mode
+    assign show = true
+  endif
+-%}
+{%- if show -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-builder"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container">
+    {%- if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank -%}
+    <div class="a-head{% if section.settings.heading_alignment == 'center' %} a-head--center{% endif %}">
+      <div>
+        {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+        {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
+      </div>
+      
+    </div>
+  {%- endif -%}
+    <ardora-ritual-builder
+      class="a-builder__ui"
+      data-pick="{{ s.pick_count }}"
+      data-currency="{{ cart.currency.iso_code }}"
+      data-locale="{{ request.locale.iso_code }}"
+      data-set-label="{{ s.set_property_label | escape }}"
+    >
+      {%- if c != blank and c.products_count > 0 -%}
+        <fieldset class="a-builder__grid">
+          <legend class="a-sr">Choose {{ s.pick_count }} products</legend>
+          {%- for product in c.products limit: 24 -%}
+            {%- assign v = product.selected_or_first_available_variant -%}
+            <label class="a-builder__opt{% unless v.available %} is-unavailable{% endunless %}">
+              <input
+                type="checkbox"
+                value="{{ v.id }}"
+                data-price="{{ v.price }}"
+                data-title="{{ product.title | escape }}"
+                {% unless v.available %}disabled{% endunless %}
+              >
+              <span class="a-media a-ratio-portrait">
+                {%- if product.featured_media != blank -%}{{ product.featured_media.preview_image | image_url: width: 700 | image_tag: widths: '275, 375, 550, 700', sizes: '(min-width: 990px) 20vw, 45vw', loading: 'lazy', alt: '' }}{%- else -%}<span class="a-placeholder">Photo coming soon</span>{%- endif -%}
+                <span class="a-builder__tick" aria-hidden="true">{% render 'ardora-icon', icon: 'check', class: 'a-icon--sm' %}</span>
+              </span>
+              <span class="a-builder__name">{{ product.title | escape }}</span>
+              <span class="a-small">{% if v.available %}{{ v.price | money }}{% else %}Sold out{% endif %}</span>
+            </label>
+          {%- endfor -%}
+        </fieldset>
+      {%- elsif request.design_mode -%}
+        <div class="a-placeholder">Choose a collection with at least {{ s.pick_count }} products</div>
+      {%- endif -%}
+      <div class="a-builder__summary" aria-live="polite">
+        <div class="a-builder__summary-text">
+          <p class="a-caption"><span data-count>0</span> of {{ s.pick_count }} selected</p>
+          <ul class="a-builder__picked" data-picked role="list"></ul>
+        </div>
+        <div class="a-builder__total">
+          <p class="a-small">Total <strong data-total>{{ 0 | money }}</strong></p>
+          {%- if s.discount_active and s.discount_label != blank -%}<p class="a-caption">{{ s.discount_label | escape }}</p>{%- endif -%}
+        </div>
+        <button type="button" class="a-btn a-btn--gold" data-add disabled>{{ s.button_label | escape }}</button>
+        <p class="a-form-msg" data-msg role="status"></p>
+      </div>
+    </ardora-ritual-builder>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora build your ritual",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Build your ritual"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Choose your three"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>Select the pieces that fit your day. Each is added to your bag at its regular price.</p>"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "default": "left",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Products to choose from",
+      "info": "Hidden on the storefront until the collection has enough products."
+    },
+    {
+      "type": "range",
+      "id": "pick_count",
+      "label": "Pieces per ritual",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 3
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label",
+      "default": "Add ritual to bag"
+    },
+    {
+      "type": "text",
+      "id": "set_property_label",
+      "label": "Cart label for sets",
+      "default": "Ritual set",
+      "info": "Shown on each line in cart and order, so packers can group the set."
+    },
+    {
+      "type": "checkbox",
+      "id": "discount_active",
+      "label": "A set discount is live in Shopify",
+      "default": false,
+      "info": "Only turn on after creating the matching automatic discount in Shopify Admin. The theme never creates discounts."
+    },
+    {
+      "type": "text",
+      "id": "discount_label",
+      "label": "Discount note",
+      "info": "e.g. 'Set savings applied at checkout'. Shown only when the box above is on."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "obsidian",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora build your ritual"
+    }
+  ]
+}
+{% endschema %}

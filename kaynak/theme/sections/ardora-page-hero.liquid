@@ -1,0 +1,162 @@
+{%- comment -%}
+  Ardora Wellness: Ardora page hero.
+  Title block for content pages. Uses the page title unless a heading is set.
+{%- endcomment -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-pagehero a-theme-{{ section.settings.color_theme }}{% if section.settings.image != blank %} a-pagehero--image{% endif %}"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px; --a-overlay: {{ section.settings.overlay_opacity | divided_by: 100.0 }};"
+>
+  {%- if section.settings.image != blank -%}
+    <div class="a-pagehero__media">{%- render 'ardora-image', image: section.settings.image, eager: true, sizes: '100vw' -%}<span class="a-hero__shade" aria-hidden="true"></span></div>
+  {%- endif -%}
+  <div class="a-container a-pagehero__copy{% if section.settings.align == 'center' %} a-center{% endif %}">
+    {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+    {%- assign htag = section.settings.heading_tag | default: 'h1' -%}
+    <{{ htag }} class="a-h1">{{ section.settings.heading | default: page.title | default: collection.title }}</{{ htag }}>
+    {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem">{{ section.settings.text }}</div>{%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Ardora page hero",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow"
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Heading level",
+      "default": "h1",
+      "options": [
+        {
+          "value": "h1",
+          "label": "Main page heading (H1)"
+        },
+        {
+          "value": "h2",
+          "label": "Section heading (H2)"
+        }
+      ],
+      "info": "Use H1 once per page."
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "info": "Defaults to the page title."
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Intro"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Background image"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Overlay darkness",
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "unit": "%",
+      "default": 40
+    },
+    {
+      "type": "select",
+      "id": "align",
+      "label": "Alignment",
+      "default": "left",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 160
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 112
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 48
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora page hero"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,62 @@
+{%- comment -%}
+  Ardora Wellness: design tokens.
+  Rendered in layout/theme.liquid after Sense's own :root variables, so Ardora values win.
+  All values come from Theme settings > Ardora Design Settings.
+{%- endcomment -%}
+{%- liquid
+  assign ardora_obsidian = settings.ardora_color_obsidian | default: '#0E0D0C'
+  assign ardora_gold = settings.ardora_color_gold | default: '#D7B98A'
+  assign ardora_ivory = settings.ardora_color_ivory | default: '#FAF8F4'
+  assign ardora_stone = settings.ardora_color_stone | default: '#D5CCBF'
+-%}
+{%- if settings.ardora_brand_fonts -%}
+  {%- render 'ardora-fonts-license' -%}
+  {{ 'ardora-bodoni-moda-400.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+  {{ 'ardora-manrope-400.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+{%- endif -%}
+{% style %}
+  {%- if settings.ardora_brand_fonts -%}
+    @font-face { font-family: 'Bodoni Moda'; font-style: normal; font-weight: 400; font-display: swap; src: url('{{ 'ardora-bodoni-moda-400.woff2' | asset_url }}') format('woff2'); }
+    @font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 400; font-display: swap; src: url('{{ 'ardora-bodoni-moda-400-italic.woff2' | asset_url }}') format('woff2'); }
+    @font-face { font-family: 'Bodoni Moda'; font-style: normal; font-weight: 500; font-display: swap; src: url('{{ 'ardora-bodoni-moda-500.woff2' | asset_url }}') format('woff2'); }
+    @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 400; font-display: swap; src: url('{{ 'ardora-manrope-400.woff2' | asset_url }}') format('woff2'); }
+    @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 500; font-display: swap; src: url('{{ 'ardora-manrope-500.woff2' | asset_url }}') format('woff2'); }
+    @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 600; font-display: swap; src: url('{{ 'ardora-manrope-600.woff2' | asset_url }}') format('woff2'); }
+  {%- endif -%}
+
+  :root {
+    --ardora-obsidian: {{ ardora_obsidian }};
+    --ardora-obsidian-rgb: {{ ardora_obsidian | color_extract: 'red' }}, {{ ardora_obsidian | color_extract: 'green' }}, {{ ardora_obsidian | color_extract: 'blue' }};
+    --ardora-gold: {{ ardora_gold }};
+    --ardora-gold-rgb: {{ ardora_gold | color_extract: 'red' }}, {{ ardora_gold | color_extract: 'green' }}, {{ ardora_gold | color_extract: 'blue' }};
+    --ardora-gold-light: {{ ardora_gold | color_lighten: 14 }};
+    --ardora-gold-deep: {{ ardora_gold | color_darken: 22 }};
+    --ardora-ivory: {{ ardora_ivory }};
+    --ardora-ivory-rgb: {{ ardora_ivory | color_extract: 'red' }}, {{ ardora_ivory | color_extract: 'green' }}, {{ ardora_ivory | color_extract: 'blue' }};
+    --ardora-stone: {{ ardora_stone }};
+    --ardora-ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+    --ardora-page-transition: {{ settings.ardora_page_transition_ms | default: 300 }}ms;
+    --ardora-section-space: {{ settings.ardora_section_spacing_mobile | default: 72 }}px;
+    --ardora-logo-w-mobile: {{ settings.ardora_logo_width_mobile | default: 128 }}px;
+    --ardora-logo-w-desktop: {{ settings.ardora_logo_width_desktop | default: 180 }}px;
+    --a-heading-scale: {{ settings.ardora_heading_scale | default: 100 | divided_by: 100.0 }};
+    --a-heading-scale-mobile: {{ settings.ardora_heading_scale_mobile | default: 100 | divided_by: 100.0 }};
+    --ardora-intro-logo: {{ settings.ardora_intro_logo_size_mobile | default: 220 }}px;
+    {%- if settings.ardora_brand_fonts %}
+      --font-heading-family: 'Bodoni Moda', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-heading-style: normal;
+      --font-heading-weight: 400;
+      --font-body-family: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
+      --font-body-style: normal;
+      --font-body-weight: 400;
+      --font-body-weight-bold: 600;
+    {%- endif %}
+  }
+
+  @media screen and (min-width: 750px) {
+    :root {
+      --ardora-section-space: {{ settings.ardora_section_spacing_desktop | default: 120 }}px;
+      --ardora-intro-logo: {{ settings.ardora_intro_logo_size | default: 300 }}px;
+    }
+  }
+{% endstyle %}

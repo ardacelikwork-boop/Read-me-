@@ -1,0 +1,686 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "hero": {
+      "type": "ardora-page-hero",
+      "settings": {
+        "eyebrow": "Help",
+        "color_theme": "ivory"
+      }
+    },
+    "faq": {
+      "type": "ardora-faq",
+      "settings": {
+        "heading": "How can we help?",
+        "eyebrow": "Help center",
+        "show_tools": true,
+        "schema_markup": false
+      },
+      "blocks": {
+        "q01": {
+          "type": "question",
+          "settings": {
+            "question": "What is Ardora Wellness?",
+            "answer": "<p>Ardora Wellness is a skincare brand built around simple daily rituals: a small edit of cleansers, serums and creams designed to be used together, morning and night.</p>",
+            "category": "general",
+            "status": "ready"
+          }
+        },
+        "q02": {
+          "type": "question",
+          "settings": {
+            "question": "Where can I find the full ingredient list for a product?",
+            "answer": "<p>Every product page has an Ingredients (INCI) section with the complete list, in the order shown on the packaging.</p>",
+            "category": "general",
+            "status": "ready"
+          }
+        },
+        "q03": {
+          "type": "question",
+          "settings": {
+            "question": "How do I contact Ardora?",
+            "answer": "<p>Use the form on our Contact page. Include your order number if your question is about an order, and never send card details or passwords by message.</p>",
+            "category": "general",
+            "status": "ready"
+          }
+        },
+        "q04": {
+          "type": "question",
+          "settings": {
+            "question": "Do you ship outside the United States?",
+            "answer": "<p>[Owner decision needed: shipping countries.]</p>",
+            "category": "general",
+            "status": "pending"
+          }
+        },
+        "q05": {
+          "type": "question",
+          "settings": {
+            "question": "Which product should I start with?",
+            "answer": "<p>Start with the Radiant Glow Facial Wash, then add one serum that matches your main concern and finish with the Peptide Ageless AM/PM Cream. Find Your Ritual on our site can suggest a routine.</p>",
+            "category": "products",
+            "status": "ready"
+          }
+        },
+        "q06": {
+          "type": "question",
+          "settings": {
+            "question": "What sizes are the products?",
+            "answer": "<p>Sizes are listed on every product page, for example 30 ml / 1.01 fl oz for the serums and 50 ml / 1.69 fl oz for the Peptide Ageless AM/PM Cream.</p>",
+            "category": "products",
+            "status": "ready"
+          }
+        },
+        "q07": {
+          "type": "question",
+          "settings": {
+            "question": "Is Vitamin C Serum suitable for the morning?",
+            "answer": "<p>Yes. It is designed for daily use and can be used in your morning routine. Always finish your morning routine with sunscreen.</p>",
+            "category": "products",
+            "status": "ready"
+          }
+        },
+        "q08": {
+          "type": "question",
+          "settings": {
+            "question": "Can I use the Pigment Perfecting Serum with the Vitamin C Serum?",
+            "answer": "<p>Both are part of our brightening rituals. Introduce one new product at a time and patch test first; if your skin feels uncomfortable, use them at different times of day.</p>",
+            "category": "products",
+            "status": "ready"
+          }
+        },
+        "q09": {
+          "type": "question",
+          "settings": {
+            "question": "What is inside the Anti-Age Peptide Gift Box?",
+            "answer": "<p>The gift box contents are listed on its product page. Items in sets are not sold separately unless they have their own product page.</p>",
+            "category": "products",
+            "status": "ready"
+          }
+        },
+        "q10": {
+          "type": "question",
+          "settings": {
+            "question": "Are the product claims tested?",
+            "answer": "<p>We only describe what each product is designed to do and how it looks and feels on the skin. We do not make medical claims, and our products are not intended to treat any condition.</p>",
+            "category": "products",
+            "status": "ready"
+          }
+        },
+        "q11": {
+          "type": "question",
+          "settings": {
+            "question": "Are your products vegan or cruelty-free?",
+            "answer": "<p>[Owner decision needed: which certifications to state. Shown only after documents are verified.]</p>",
+            "category": "products",
+            "status": "pending"
+          }
+        },
+        "q12": {
+          "type": "question",
+          "settings": {
+            "question": "How should I store my products?",
+            "answer": "<p>Keep them closed, away from direct sunlight and heat. Use within the period shown on the packaging after opening.</p>",
+            "category": "products",
+            "status": "ready"
+          }
+        },
+        "q13": {
+          "type": "question",
+          "settings": {
+            "question": "What is a skincare ritual?",
+            "answer": "<p>A ritual is a short sequence you repeat every day: cleanse, treat, moisturize. Our product pages show where each product fits and whether it is for AM, PM or both.</p>",
+            "category": "rituals",
+            "status": "ready"
+          }
+        },
+        "q14": {
+          "type": "question",
+          "settings": {
+            "question": "In what order should I apply the products?",
+            "answer": "<p>From the lightest to the richest texture: cleanser, then gel or serum, then eye cream, then cream. In the morning, finish with sunscreen.</p>",
+            "category": "rituals",
+            "status": "ready"
+          }
+        },
+        "q15": {
+          "type": "question",
+          "settings": {
+            "question": "How do I patch test?",
+            "answer": "<p>Apply a small amount to the inside of your forearm or behind the ear once a day for a few days. If redness or irritation appears, do not use the product.</p>",
+            "category": "rituals",
+            "status": "ready"
+          }
+        },
+        "q16": {
+          "type": "question",
+          "settings": {
+            "question": "How long before I notice a difference?",
+            "answer": "<p>It differs from person to person. Use a routine consistently and give your skin a few weeks before judging how it looks and feels.</p>",
+            "category": "rituals",
+            "status": "ready"
+          }
+        },
+        "q17": {
+          "type": "question",
+          "settings": {
+            "question": "Which payment methods do you accept?",
+            "answer": "<p>All payments are processed securely by Shopify at checkout. Ardora never sees or stores your full card number. The methods available are shown at checkout.</p>",
+            "category": "orders",
+            "status": "ready"
+          }
+        },
+        "q18": {
+          "type": "question",
+          "settings": {
+            "question": "Can I change or cancel my order?",
+            "answer": "<p>Contact us as soon as possible with your order number. If your order has not been processed yet, we will do our best to help.</p>",
+            "category": "orders",
+            "status": "ready"
+          }
+        },
+        "q19": {
+          "type": "question",
+          "settings": {
+            "question": "Will I get an order confirmation?",
+            "answer": "<p>Yes. After checkout you receive an order confirmation email with your order number.</p>",
+            "category": "orders",
+            "status": "ready"
+          }
+        },
+        "q20": {
+          "type": "question",
+          "settings": {
+            "question": "Do discount codes combine?",
+            "answer": "<p>Combination rules are shown at checkout. If a code cannot be combined, checkout will tell you before you pay.</p>",
+            "category": "orders",
+            "status": "ready"
+          }
+        },
+        "q21": {
+          "type": "question",
+          "settings": {
+            "question": "How long does delivery take?",
+            "answer": "<p>[Owner decision needed: processing and delivery times per method. Do not publish estimates before they are confirmed with the fulfillment partner.]</p>",
+            "category": "shipping",
+            "status": "pending"
+          }
+        },
+        "q22": {
+          "type": "question",
+          "settings": {
+            "question": "How much does shipping cost?",
+            "answer": "<p>[Owner decision needed: shipping rates and any free-shipping threshold.]</p>",
+            "category": "shipping",
+            "status": "pending"
+          }
+        },
+        "q23": {
+          "type": "question",
+          "settings": {
+            "question": "How can I track my order?",
+            "answer": "<p>Once your order ships, you receive a shipping confirmation email with a tracking link. You can also use the Track Your Order page with your order number and email.</p>",
+            "category": "shipping",
+            "status": "ready"
+          }
+        },
+        "q24": {
+          "type": "question",
+          "settings": {
+            "question": "Can products and gifts arrive in separate parcels?",
+            "answer": "<p>We aim to pack your products, your Founders card and any gift in one parcel. If something is not in stock, we ask you before splitting the order, and we never add a shipping charge without your approval.</p>",
+            "category": "shipping",
+            "status": "ready"
+          }
+        },
+        "q25": {
+          "type": "question",
+          "settings": {
+            "question": "What is your return policy?",
+            "answer": "<p>[Legal review needed: return window, condition of items, who pays return shipping. See the Return &amp; Refund Policy draft.]</p>",
+            "category": "returns",
+            "status": "pending"
+          }
+        },
+        "q26": {
+          "type": "question",
+          "settings": {
+            "question": "My order arrived damaged. What should I do?",
+            "answer": "<p>Contact us with your order number and photos of the item and the parcel, and we will help you.</p>",
+            "category": "returns",
+            "status": "ready"
+          }
+        },
+        "q27": {
+          "type": "question",
+          "settings": {
+            "question": "How long do refunds take?",
+            "answer": "<p>[Owner decision needed: refund processing time. Banks may take additional days.]</p>",
+            "category": "returns",
+            "status": "pending"
+          }
+        },
+        "q28": {
+          "type": "question",
+          "settings": {
+            "question": "What happens to Founders membership if I return my first order?",
+            "answer": "<p>If your first qualifying order is cancelled, or refunded so that it falls below $100 in products, the Founders membership linked to it is removed. Returns of later orders do not affect membership.</p>",
+            "category": "returns",
+            "status": "ready"
+          }
+        }
+      },
+      "block_order": [
+        "q01",
+        "q02",
+        "q03",
+        "q04",
+        "q05",
+        "q06",
+        "q07",
+        "q08",
+        "q09",
+        "q10",
+        "q11",
+        "q12",
+        "q13",
+        "q14",
+        "q15",
+        "q16",
+        "q17",
+        "q18",
+        "q19",
+        "q20",
+        "q21",
+        "q22",
+        "q23",
+        "q24",
+        "q25",
+        "q26",
+        "q27",
+        "q28"
+      ]
+    },
+    "faq_members": {
+      "type": "ardora-faq",
+      "settings": {
+        "heading": "Membership, rewards and your account",
+        "eyebrow": "Founders 100",
+        "show_tools": true,
+        "schema_markup": false
+      },
+      "blocks": {
+        "q29": {
+          "type": "question",
+          "settings": {
+            "question": "What is Founders 100?",
+            "answer": "<p>Founders 100 is a limited membership for the first 100 eligible customers. Each member receives a numbered black-and-gold metal card (001 to 100) and member benefits.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q30": {
+          "type": "question",
+          "settings": {
+            "question": "How do I become a Founders member?",
+            "answer": "<p>Place an order of at least $100 in products (after discounts, before tax and shipping; gift card purchases do not count) while signed in to your account, and verify your mobile number. The first 100 eligible customers become members.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q31": {
+          "type": "question",
+          "settings": {
+            "question": "Can I have more than one Founders card?",
+            "answer": "<p>No. There is one membership and one card per customer account and per verified phone number.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q32": {
+          "type": "question",
+          "settings": {
+            "question": "When does my Founders card arrive?",
+            "answer": "<p>Your metal card ships with your first qualifying order.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q33": {
+          "type": "question",
+          "settings": {
+            "question": "How do I activate my Founders card?",
+            "answer": "<p>Sign in, open Activate Your Founders Card, enter the 16-digit activation number from your card and your verified phone number, then enter the code we text you. Each number can be activated once.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q34": {
+          "type": "question",
+          "settings": {
+            "question": "Is the Founders card a payment card?",
+            "answer": "<p>No. The 16-digit number is a membership activation number, not a bank or payment card number. It cannot be used to pay.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q35": {
+          "type": "question",
+          "settings": {
+            "question": "What if all 100 places are taken?",
+            "answer": "<p>The program closes automatically when the 100th membership is confirmed. The counter on our site shows remaining places from our membership system.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q36": {
+          "type": "question",
+          "settings": {
+            "question": "Does Founders membership give me shares or ownership in Ardora?",
+            "answer": "<p>No. Founders 100 is a customer membership program. It does not give shares, equity, ownership, profit rights or a partnership in Ardora Wellness, and it has no cash value.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q37": {
+          "type": "question",
+          "settings": {
+            "question": "Is my name printed on the metal card?",
+            "answer": "<p>No. The metal card shows your collection number only. Your name appears on your digital Founders card in your account.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q38": {
+          "type": "question",
+          "settings": {
+            "question": "What if my card is lost, stolen, or the wrong card arrives?",
+            "answer": "<p>Open the Support page and choose Card and phone. We deactivate the reported card so nobody else can use it and help you with a replacement. If we sent the wrong card, the replacement is on us.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        },
+        "q39": {
+          "type": "question",
+          "settings": {
+            "question": "What are Founders Milestone Rewards?",
+            "answer": "<p>[Launch approval needed.] Founders members unlock a gift when their total eligible purchases reach $250, $500, $1,000, $2,500 and $5,000. Each milestone is given once, the total never resets, and refunds and cancelled orders are deducted.</p>",
+            "category": "founders",
+            "status": "pending"
+          }
+        },
+        "q40": {
+          "type": "question",
+          "settings": {
+            "question": "What benefits do Founders members get?",
+            "answer": "<p>[Owner approval needed for the final benefit list.] Founders receive a numbered black-metal Founders card and Founders recognition in the Member Club; any further benefits are listed in the Founders terms.</p>",
+            "category": "founders",
+            "status": "pending"
+          }
+        },
+        "q41": {
+          "type": "question",
+          "settings": {
+            "question": "What are Monthly Rewards?",
+            "answer": "<p>[Launch approval needed.] Members receive a new reward on the 1st of each month based on their tier: Member, Gold or Elite.</p>",
+            "category": "rewards",
+            "status": "pending"
+          }
+        },
+        "q42": {
+          "type": "question",
+          "settings": {
+            "question": "How are tiers calculated?",
+            "answer": "<p>[Launch approval needed.] Your tier is based on eligible spend in the last 30 days: Gold from $50, Elite from $100. Refunds are deducted.</p>",
+            "category": "rewards",
+            "status": "pending"
+          }
+        },
+        "q43": {
+          "type": "question",
+          "settings": {
+            "question": "Can I use a reward more than once?",
+            "answer": "<p>[Launch approval needed.] No. You can choose one reward per month. It can be used once and expires at the end of the month. An activated Founders card is required.</p>",
+            "category": "rewards",
+            "status": "pending"
+          }
+        },
+        "q44": {
+          "type": "question",
+          "settings": {
+            "question": "Do unused monthly rewards carry over?",
+            "answer": "<p>[Launch approval needed.] No. Each reward is valid until the end of its month. We remind you a few days before it expires, and a new reward opens on the 1st.</p>",
+            "category": "rewards",
+            "status": "pending"
+          }
+        },
+        "q45": {
+          "type": "question",
+          "settings": {
+            "question": "How are physical rewards delivered?",
+            "answer": "<p>[Launch approval needed.] Physical rewards ship together with a qualifying order placed in the same month, so there is no separate shipping.</p>",
+            "category": "rewards",
+            "status": "pending"
+          }
+        },
+        "q46": {
+          "type": "question",
+          "settings": {
+            "question": "What is Gift Atelier?",
+            "answer": "<p>[Owner decision needed: gift thresholds and gift items.] Gift Atelier adds a thoughtfully designed accessory from the Ardora Ritual Collection to qualifying orders.</p>",
+            "category": "gift",
+            "status": "pending"
+          }
+        },
+        "q47": {
+          "type": "question",
+          "settings": {
+            "question": "Is the gift added automatically?",
+            "answer": "<p>No. When you qualify, the cart shows your gift and adds it only after you press Add my gift. You can remove it at any time, and a gift never adds a shipping charge.</p>",
+            "category": "gift",
+            "status": "ready"
+          }
+        },
+        "q48": {
+          "type": "question",
+          "settings": {
+            "question": "Can I gift an order to someone else?",
+            "answer": "<p>Yes. Enter the recipient's shipping address at checkout.</p>",
+            "category": "gift",
+            "status": "ready"
+          }
+        },
+        "q49": {
+          "type": "question",
+          "settings": {
+            "question": "Do I need an account to order?",
+            "answer": "<p>You can check out as a guest, but Founders membership and Monthly Rewards need a customer account so we can link your benefits to you.</p>",
+            "category": "account",
+            "status": "ready"
+          }
+        },
+        "q50": {
+          "type": "question",
+          "settings": {
+            "question": "How do you protect my data?",
+            "answer": "<p>Payments are handled by Shopify; we never store card numbers. Your verified phone number is stored only as a one-way code, and card activation numbers are encrypted until the cards are printed and are then kept only as a one-way code. See our Privacy Policy.</p>",
+            "category": "account",
+            "status": "ready"
+          }
+        },
+        "q51": {
+          "type": "question",
+          "settings": {
+            "question": "I never received my verification text. What now?",
+            "answer": "<p>Wait one minute and request a new code. For your security, codes are limited per hour; if you are locked out, try again after an hour or contact us.</p>",
+            "category": "account",
+            "status": "ready"
+          }
+        },
+        "q52": {
+          "type": "question",
+          "settings": {
+            "question": "Can I change my verified phone number?",
+            "answer": "<p>Yes, once a year. Open the Support page, choose Card and phone, and confirm your new number with the code we text you. A number already used by another account cannot be added.</p>",
+            "category": "account",
+            "status": "ready"
+          }
+        },
+        "q53": {
+          "type": "question",
+          "settings": {
+            "question": "Can I talk to a real person?",
+            "answer": "<p>Yes. On the Support page choose Talk to a person. Your request goes straight to our team and you get a request number to follow it.</p>",
+            "category": "account",
+            "status": "ready"
+          }
+        },
+        "q54": {
+          "type": "question",
+          "settings": {
+            "question": "How do I report a missing item or a missing gift?",
+            "answer": "<p>Open the Support page, choose Missing item or Missing gift and select your order. You get a request number, and you can add photos by link.</p>",
+            "category": "account",
+            "status": "ready"
+          }
+        },
+        "q55": {
+          "type": "question",
+          "settings": {
+            "question": "Will Ardora ever ask for my password?",
+            "answer": "<p>No. We never ask for your password, card number or verification codes by email, text or chat.</p>",
+            "category": "account",
+            "status": "ready"
+          }
+        },
+        "q56": {
+          "type": "question",
+          "settings": {
+            "question": "What is the Ardora Ritual Collection?",
+            "answer": "<p>[Launch approval needed.] A series of modular organizer pieces for your vanity: a base tray and stands for serums, creams, lipsticks, brushes and jewelry that click together. Founders members unlock pieces with their purchases and can find some in the monthly mystery box.</p>",
+            "category": "collection",
+            "status": "pending"
+          }
+        },
+        "q57": {
+          "type": "question",
+          "settings": {
+            "question": "How do I unlock a collection piece?",
+            "answer": "<p>[Amounts not final.] Some pieces unlock when your total eligible purchases reach a set amount; others come in the monthly mystery box. Refunds and cancelled orders are deducted from your total.</p>",
+            "category": "collection",
+            "status": "pending"
+          }
+        },
+        "q58": {
+          "type": "question",
+          "settings": {
+            "question": "Is a collection piece added to my order without asking me?",
+            "answer": "<p>No. When a piece is ready for you, you choose Add to my collection or No thanks. Nothing is reserved or shipped until you choose Add.</p>",
+            "category": "collection",
+            "status": "ready"
+          }
+        },
+        "q59": {
+          "type": "question",
+          "settings": {
+            "question": "Can I receive the same collection piece twice?",
+            "answer": "<p>No. Each piece is added to your collection once, and a mystery box never gives you a piece you already have.</p>",
+            "category": "collection",
+            "status": "ready"
+          }
+        },
+        "q60": {
+          "type": "question",
+          "settings": {
+            "question": "Can I arrange my pieces online?",
+            "answer": "<p>[Shown once the collection builder is live.] Yes. On your Founders card page you can place your pieces on a tray, rotate them and save your arrangement.</p>",
+            "category": "collection",
+            "status": "pending"
+          }
+        },
+        "q61": {
+          "type": "question",
+          "settings": {
+            "question": "Why does my piece say it is being made?",
+            "answer": "<p>[Owner decision needed: production times.] Collection pieces are made in small batches. If a piece is not in stock when you add it, we reserve it for you as soon as it passes our quality check and confirm with you how it will reach you.</p>",
+            "category": "collection",
+            "status": "pending"
+          }
+        },
+        "q62": {
+          "type": "question",
+          "settings": {
+            "question": "Does the LED mirror module need batteries or charging?",
+            "answer": "<p>[Owner decision needed: power source, safety certification and care instructions.]</p>",
+            "category": "collection",
+            "status": "pending"
+          }
+        },
+        "q63": {
+          "type": "question",
+          "settings": {
+            "question": "How do I know how much more I need to spend to join Founders 100?",
+            "answer": "<p>While places are available, your cart shows how much more in products you need to add. Tax, shipping and gift cards do not count, and membership is confirmed after payment.</p>",
+            "category": "founders",
+            "status": "ready"
+          }
+        }
+      },
+      "block_order": [
+        "q29",
+        "q30",
+        "q31",
+        "q32",
+        "q33",
+        "q34",
+        "q35",
+        "q36",
+        "q37",
+        "q38",
+        "q39",
+        "q40",
+        "q41",
+        "q42",
+        "q43",
+        "q44",
+        "q45",
+        "q46",
+        "q47",
+        "q48",
+        "q49",
+        "q50",
+        "q51",
+        "q52",
+        "q53",
+        "q54",
+        "q55",
+        "q56",
+        "q57",
+        "q58",
+        "q59",
+        "q60",
+        "q61",
+        "q62",
+        "q63"
+      ]
+    },
+    "content": {
+      "type": "ardora-rich-content",
+      "settings": {
+        "source": "page",
+        "draft_notice": false
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "faq",
+    "faq_members",
+    "content"
+  ]
+}

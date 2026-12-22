@@ -1,0 +1,175 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "vendor": {
+          "type": "text",
+          "settings": {
+            "text": "{{ product.vendor }}",
+            "text_style": "uppercase"
+          }
+        },
+        "title": {
+          "type": "title",
+          "settings": {}
+        },
+        "price": {
+          "type": "price",
+          "settings": {}
+        },
+        "variant_picker": {
+          "type": "variant_picker",
+          "settings": {
+            "picker_type": "button",
+            "swatch_shape": "circle"
+          }
+        },
+        "quantity_selector": {
+          "type": "quantity_selector",
+          "settings": {}
+        },
+        "buy_buttons": {
+          "type": "buy_buttons",
+          "settings": {
+            "show_dynamic_checkout": true,
+            "show_gift_card_recipient": true
+          }
+        },
+        "description": {
+          "type": "description",
+          "settings": {}
+        },
+        "share": {
+          "type": "share",
+          "settings": {
+            "share_label": "Share"
+          }
+        },
+        "judge_me_reviews_preview_badge_bDMQnx": {
+          "type": "shopify://apps/judge-me-reviews/blocks/preview_badge/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
+          "settings": {}
+        },
+        "ardora_meta": {
+          "type": "ardora_product_meta",
+          "settings": {}
+        },
+        "ardora_notes": {
+          "type": "ardora_product_notes",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "vendor",
+        "title",
+        "price",
+        "ardora_meta",
+        "variant_picker",
+        "quantity_selector",
+        "buy_buttons",
+        "ardora_notes",
+        "description",
+        "share",
+        "judge_me_reviews_preview_badge_bDMQnx"
+      ],
+      "settings": {
+        "enable_sticky_info": true,
+        "color_scheme": "scheme-1",
+        "media_size": "large",
+        "constrain_to_viewport": true,
+        "media_fit": "contain",
+        "gallery_layout": "thumbnail_slider",
+        "mobile_thumbnails": "hide",
+        "media_position": "left",
+        "image_zoom": "lightbox",
+        "hide_variants": true,
+        "enable_video_looping": true,
+        "padding_top": 24,
+        "padding_bottom": 24
+      }
+    },
+    "related-products": {
+      "type": "related-products",
+      "settings": {
+        "heading": "You may also like",
+        "heading_size": "h2",
+        "products_to_show": 4,
+        "columns_desktop": 4,
+        "columns_mobile": "2",
+        "color_scheme": "scheme-34370a1e-b96e-48c1-9a2e-d2b97e3a8faa",
+        "image_ratio": "adapt",
+        "image_shape": "default",
+        "show_secondary_image": false,
+        "show_vendor": false,
+        "show_rating": false,
+        "padding_top": 36,
+        "padding_bottom": 68
+      }
+    },
+    "17660071692075ba2d": {
+      "type": "apps",
+      "blocks": {
+        "judge_me_reviews_review_widget_Xpzw49": {
+          "type": "shopify://apps/judge-me-reviews/blocks/review_widget/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
+          "settings": {
+            "review_data": "sample_data",
+            "max_width": 1200,
+            "show_shop_reviews": true,
+            "empty_state": "empty_widget"
+          }
+        }
+      },
+      "block_order": [
+        "judge_me_reviews_review_widget_Xpzw49"
+      ],
+      "settings": {
+        "include_margins": true
+      }
+    },
+    "1766008467c91cad97": {
+      "type": "apps",
+      "settings": {
+        "include_margins": true
+      }
+    },
+    "ardora-details": {
+      "type": "ardora-product-details",
+      "settings": {}
+    },
+    "ardora-complete": {
+      "type": "ardora-complete-ritual",
+      "settings": {}
+    },
+    "ardora-sticky": {
+      "type": "ardora-sticky-atc",
+      "settings": {}
+    },
+    "ardora-tools": {
+      "type": "ardora-shopper-tools",
+      "settings": {
+        "show_recent": true
+      }
+    },
+    "ardora-routine": {
+      "type": "ardora-routine",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main",
+    "ardora-tools",
+    "ardora-details",
+    "ardora-routine",
+    "ardora-complete",
+    "related-products",
+    "17660071692075ba2d",
+    "1766008467c91cad97",
+    "ardora-sticky"
+  ]
+}

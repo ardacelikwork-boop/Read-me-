@@ -1,0 +1,48 @@
+/* Ardora Wellness: Founders member card (digital). Builds on .a-fcard from ardora-sections.css. */
+.a-fmember__grid { display: grid; gap: 5.6rem; align-items: center; }
+@media screen and (min-width: 990px) { .a-fmember__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 9.6rem; } }
+.a-fmember__title { margin: 0 0 1.6rem; }
+.a-fmember__note { margin-top: 1.6rem; max-width: 44rem; opacity: 0.8; }
+.a-fmember__perks { list-style: none; margin: 4rem 0 0; padding: 0; border-top: 1px solid var(--a-line); }
+.a-fmember__perks li { padding: 2.4rem 0; border-bottom: 1px solid var(--a-line); display: grid; gap: 0.8rem; }
+.a-fmember__code { margin: 0.4rem 0 0; display: flex; gap: 1.2rem; align-items: baseline; flex-wrap: wrap; }
+.a-fmember__code strong { font: 600 1.5rem/1.2 var(--font-body-family); letter-spacing: 0.12em; color: var(--ardora-gold); overflow-wrap: anywhere; }
+.a-fmember__visual { display: grid; justify-items: center; gap: 2.4rem; }
+.a-fmember__copy--empty { grid-column: 1 / -1; max-width: 64rem; }
+
+/* card with front/back */
+.a-mcard { width: 100%; touch-action: pan-y; }
+.a-mcard__inner { position: relative; transform-style: preserve-3d; transition: transform 0.8s var(--ardora-ease, ease); }
+.a-mcard.is-flipped .a-mcard__inner { transform: rotateY(180deg); }
+.a-mcard__face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.a-mcard__back { position: absolute; inset: 0; transform: rotateY(180deg); align-items: center; justify-content: center; gap: 1.2rem; text-align: center; }
+.a-mcard__hint { color: rgba(var(--ardora-gold-rgb), 0.8); max-width: 30rem; }
+.a-mcard__name { font-family: var(--font-heading-family); font-size: 2.6rem; line-height: 1.05; color: var(--ardora-gold-light, #e6d3b5); overflow-wrap: anywhere; }
+@media screen and (min-width: 750px) { .a-mcard__name { font-size: 3.8rem; } }
+.a-mcard__flip { min-width: 26rem; }
+
+/* holographic foil: a soft spectral band that follows the pointer or the card's tilt */
+.a-mcard__holo {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0.22;
+  background:
+    linear-gradient(calc(110deg + var(--hx, 0) * 40deg), transparent 20%, rgba(215, 185, 138, 0.55) 35%, rgba(170, 210, 230, 0.45) 45%,
+      rgba(230, 180, 220, 0.45) 55%, rgba(215, 185, 138, 0.5) 65%, transparent 80%);
+  background-size: 220% 220%; background-position: calc(50% + var(--hx, 0) * 60%) calc(50% + var(--hy, 0) * 60%);
+  transition: opacity 0.3s ease;
+}
+.a-mcard:hover .a-mcard__holo, .a-mcard.is-touching .a-mcard__holo { opacity: 0.42; }
+.a-founders--static .a-mcard__holo { opacity: 0.12; }
+
+/* opening animation: the card slides out of a black sleeve */
+.a-mcard.is-revealing .a-mcard__inner { animation: a-mcard-rise 1.6s var(--ardora-ease, ease) both; }
+.a-mcard.is-revealing .a-mcard__holo { animation: a-mcard-flash 1.6s ease-out both; }
+@keyframes a-mcard-rise {
+  0% { opacity: 0; transform: translateY(18%) rotateX(32deg) scale(0.92); filter: brightness(0.4); }
+  55% { opacity: 1; filter: brightness(1.15); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes a-mcard-flash { 0%, 40% { opacity: 0; background-position: 120% 50%; } 70% { opacity: 0.6; } 100% { opacity: 0.22; background-position: -20% 50%; } }
+@media (prefers-reduced-motion: reduce) {
+  .a-mcard__inner { transition: none; }
+  .a-mcard.is-revealing .a-mcard__inner, .a-mcard.is-revealing .a-mcard__holo { animation: none; }
+}

@@ -1,0 +1,202 @@
+{%- comment -%}
+  Ardora Wellness: Ardora ingredient spotlight.
+  Ingredient cards. Text must come from supplier (Selfnamed) documentation; no claims are prefilled.
+{%- endcomment -%}
+{%- if section.blocks.size > 0 or request.design_mode -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-ingredients"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container">
+    {%- if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank -%}
+    <div class="a-head{% if section.settings.heading_alignment == 'center' %} a-head--center{% endif %}">
+      <div>
+        {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+        {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
+      </div>
+      
+    </div>
+  {%- endif -%}
+    <div class="a-ingredients__grid">
+      {%- for block in section.blocks -%}
+        <article class="a-ingredients__item" {{ block.shopify_attributes }} {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>
+          {%- if block.settings.image != blank or request.design_mode -%}
+          <div class="a-media a-ratio-square">
+            {%- render 'ardora-image', image: block.settings.image, sizes: '(min-width: 990px) 30vw, 80vw', placeholder: 'Ingredient image' -%}
+          </div>
+          {%- endif -%}
+          {%- if block.settings.caption != blank -%}<p class="a-caption">{{ block.settings.caption | escape }}</p>{%- endif -%}
+          <h3 class="a-h3">{{ block.settings.name | escape }}</h3>
+          {%- if block.settings.text != blank -%}<div class="a-small">{{ block.settings.text }}</div>{%- endif -%}
+          {%- if block.settings.link != blank -%}<a class="a-btn a-btn--link" href="{{ block.settings.link }}">{{ block.settings.link_label | default: 'Learn more' | escape }}</a>{%- endif -%}
+        </article>
+      {%- endfor -%}
+    </div>
+    {%- if section.settings.disclaimer != blank -%}<p class="a-small a-ingredients__note">{{ section.settings.disclaimer | escape }}</p>{%- endif -%}
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora ingredients",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Inside the formula"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Ingredient spotlight"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "default": "left",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "disclaimer",
+      "label": "Footnote",
+      "info": "Optional. Keep claims to what the supplier documentation supports."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "blocks": [
+    {
+      "type": "ingredient",
+      "name": "Ingredient",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "caption",
+          "label": "Caption",
+          "info": "e.g. INCI name"
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Name",
+          "default": "[Ingredient]"
+        },
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "Description",
+          "info": "Only supplier-verified information. No medical claims."
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        },
+        {
+          "type": "text",
+          "id": "link_label",
+          "label": "Link label",
+          "default": "Learn more"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [
+    {
+      "name": "Ardora ingredients"
+    }
+  ]
+}
+{% endschema %}

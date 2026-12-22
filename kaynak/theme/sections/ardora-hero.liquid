@@ -1,0 +1,246 @@
+{%- comment -%}
+  Ardora Wellness: Ardora cinematic hero.
+  Full-screen image or video hero. Headline is real HTML (SEO). CSS-only line reveal.
+  Without media it shows a dark obsidian/gold light background (no fake product imagery).
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign has_media = false
+  if s.image != blank or s.video != blank
+    assign has_media = true
+  endif
+-%}
+<section
+  id="a-{{ section.id }}"
+  class="a-hero a-hero--{{ s.height }} a-hero--{{ s.content_position }} a-theme-obsidian"
+  style="--a-overlay: {{ s.overlay_opacity | divided_by: 100.0 }}; --a-obj-pos: {{ s.mobile_focus }};"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-hero__media{% if has_media == false %} a-hero__media--light{% endif %}">
+    {%- if s.video != blank or s.video_mobile != blank -%}
+      {%- render 'ardora-video-media', video_desktop: s.video, video_mobile: s.video_mobile, poster: s.image, autoplay: true, loop: true, controls: s.show_video_toggle, position: s.mobile_focus, eager: true -%}
+    {%- else -%}
+      {%- if s.image != blank -%}
+        <picture class="a-hero__picture">
+          {%- if s.image_mobile != blank -%}
+            <source media="(max-width: 749px)" srcset="{{ s.image_mobile | image_url: width: 750 }} 750w, {{ s.image_mobile | image_url: width: 1100 }} 1100w, {{ s.image_mobile | image_url: width: 1500 }} 1500w" sizes="100vw">
+          {%- endif -%}
+          {%- render 'ardora-image', image: s.image, eager: true, class: 'a-hero__img', sizes: '100vw' -%}
+        </picture>
+      {%- endif -%}
+    {%- endif -%}
+    <div class="a-hero__shade" aria-hidden="true"></div>
+    {%- if s.concept_label != blank -%}<span class="a-concept-label">{{ s.concept_label | escape }}</span>{%- endif -%}
+  </div>
+  <div class="a-hero__content a-container">
+    <div class="a-hero__copy">
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow a-hero__line" style="--d: 0">{{ s.eyebrow | escape }}</p>{%- endif -%}
+      {%- if s.heading != blank -%}
+        <h1 class="a-display a-hero__title" id="a-{{ section.id }}-title">
+          <span class="a-hero__line" style="--d: 1">{{ s.heading }}</span>
+        </h1>
+      {%- endif -%}
+      {%- if s.text != blank -%}<div class="a-lead a-hero__text a-hero__line" style="--d: 2">{{ s.text }}</div>{%- endif -%}
+      {%- if s.button_label_1 != blank or s.button_label_2 != blank -%}
+        <div class="a-btn-row a-btn-row--stack a-hero__line" style="--d: 3">
+          {%- if s.button_label_1 != blank -%}<a class="a-btn a-btn--gold" href="{{ s.button_link_1 | default: routes.all_products_collection_url }}">{{ s.button_label_1 | escape }}</a>{%- endif -%}
+          {%- if s.button_label_2 != blank -%}<a class="a-btn a-btn--outline" href="{{ s.button_link_2 | default: '#' }}">{{ s.button_label_2 | escape }}</a>{%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+  {%- if s.show_scroll_cue -%}
+    <a class="a-hero__cue" href="#a-{{ section.id }}-after"><span>Scroll</span><i aria-hidden="true"></i></a>
+  {%- endif -%}
+</section>
+<span id="a-{{ section.id }}-after"></span>
+
+{% schema %}
+{
+  "name": "Ardora cinematic hero",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Media"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Image, desktop",
+      "info": "Owner photography only. 2400 x 1350 px or larger."
+    },
+    {
+      "type": "image_picker",
+      "id": "image_mobile",
+      "label": "Image, mobile",
+      "info": "Optional 4:5 or 9:16 crop. 1080 x 1350 px or larger."
+    },
+    {
+      "type": "video",
+      "id": "video",
+      "label": "Video, desktop",
+      "info": "Optional. Muted, looping MP4 uploaded to Shopify Files. The image is used as poster."
+    },
+    {
+      "type": "video",
+      "id": "video_mobile",
+      "label": "Video, mobile",
+      "info": "Optional vertical cut. Falls back to the desktop video."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_video_toggle",
+      "label": "Show play/pause button",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "mobile_focus",
+      "label": "Mobile crop focus",
+      "default": "center",
+      "options": [
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "30% 50%",
+          "label": "Left of center"
+        },
+        {
+          "value": "70% 50%",
+          "label": "Right of center"
+        },
+        {
+          "value": "50% 20%",
+          "label": "Top"
+        },
+        {
+          "value": "50% 80%",
+          "label": "Bottom"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Overlay darkness",
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "unit": "%",
+      "default": 40
+    },
+    {
+      "type": "text",
+      "id": "concept_label",
+      "label": "Concept label",
+      "info": "Shown on the image, e.g. 'Concept render'. Leave empty for final photography."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "height",
+      "label": "Height",
+      "default": "full",
+      "options": [
+        {
+          "value": "full",
+          "label": "Full screen"
+        },
+        {
+          "value": "large",
+          "label": "Large"
+        },
+        {
+          "value": "medium",
+          "label": "Medium"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "content_position",
+      "label": "Content position",
+      "default": "bottom-left",
+      "options": [
+        {
+          "value": "bottom-left",
+          "label": "Bottom left"
+        },
+        {
+          "value": "center-left",
+          "label": "Middle left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "bottom-center",
+          "label": "Bottom center"
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_scroll_cue",
+      "label": "Show scroll cue",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Ardora Wellness"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Make Every Day <em>a Ritual.</em>",
+      "info": "Use italic for the accent words."
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "text",
+      "id": "button_label_1",
+      "label": "Button 1 label",
+      "default": "Discover the Collection"
+    },
+    {
+      "type": "url",
+      "id": "button_link_1",
+      "label": "Button 1 link"
+    },
+    {
+      "type": "text",
+      "id": "button_label_2",
+      "label": "Button 2 label"
+    },
+    {
+      "type": "url",
+      "id": "button_link_2",
+      "label": "Button 2 link"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora cinematic hero"
+    }
+  ]
+}
+{% endschema %}

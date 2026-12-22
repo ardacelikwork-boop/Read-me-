@@ -1,0 +1,319 @@
+/* =========================================================================
+   Ardora Wellness: visual foundation (Stage 1)
+   Loaded after base.css. Tokens come from snippets/ardora-design-tokens.liquid.
+   Rules:
+   - content is always visible without JavaScript (hidden states need html.ardora-js)
+   - motion only uses transform and opacity
+   - prefers-reduced-motion and "Animation intensity: Off" disable motion
+   ========================================================================= */
+
+/* ---------- Typography ---------- */
+body.ardora {
+  letter-spacing: 0.01em;
+}
+.ardora h1, .ardora h2, .ardora h3, .ardora .h0, .ardora .h1, .ardora .h2, .ardora .h3 {
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+.ardora-display {
+  font-family: var(--font-heading-family);
+  font-weight: 400;
+  font-size: clamp(4rem, 2.6rem + 4vw, 4.8rem); /* 40–48px mobile */
+  line-height: 1.02;
+  margin: 0;
+}
+.ardora-section-title {
+  font-family: var(--font-heading-family);
+  font-weight: 400;
+  font-size: clamp(4rem, 3.4rem + 1.2vw, 4.4rem); /* 40–44px mobile */
+  line-height: 1.05;
+  margin: 0;
+}
+@media screen and (min-width: 990px) {
+  .ardora-display { font-size: 9.6rem; line-height: 1; }      /* 96px desktop hero */
+  .ardora-section-title { font-size: 6rem; }                     /* 60px desktop sections */
+}
+.ardora-eyebrow {
+  font-family: var(--font-body-family);
+  font-size: 1.1rem;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.ardora-gold-text {
+  background: linear-gradient(100deg, var(--ardora-gold-deep) 0%, var(--ardora-gold) 30%, var(--ardora-gold-light) 50%, var(--ardora-gold) 70%, var(--ardora-gold-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ardora-section-space {
+  padding-top: var(--ardora-section-space);
+  padding-bottom: var(--ardora-section-space);
+}
+
+/* ---------- Buttons: champagne-gold light sweep (micro-interaction) ---------- */
+.ardora .button,
+.ardora .shopify-payment-button__button--unbranded {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.ardora .button:not([disabled]) {
+  background-image: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.32) 50%, transparent 62%);
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  background-repeat: no-repeat;
+}
+.ardora-motion--subtle .button:not([disabled]),
+.ardora-motion--medium .button:not([disabled]) {
+  transition: background-position 0.8s var(--ardora-ease), box-shadow var(--duration-short) ease;
+}
+.ardora .button:not([disabled]):hover {
+  background-position: -30% 0;
+}
+
+/* ---------- Header: transparent over hero, black on scroll ---------- */
+.ardora .section-header .header-wrapper {
+  transition: background-color 0.45s var(--ardora-ease), border-color 0.45s ease;
+}
+.ardora-header--transparent.template-index .section-header {
+  margin-bottom: calc(-1 * var(--header-height, 0px));
+}
+.ardora-header--transparent.template-index:not(.ardora-scrolled) .section-header:not(.scrolled-past-header):not(.menu-open) .header-wrapper {
+  background: transparent;
+  --color-foreground: var(--ardora-ivory-rgb);
+  --color-background: var(--ardora-obsidian-rgb);
+  border-bottom-color: transparent;
+}
+.ardora .section-header.scrolled-past-header .header-wrapper,
+.ardora.ardora-scrolled .section-header .header-wrapper {
+  background: rgba(var(--ardora-obsidian-rgb), 0.92);
+  --color-foreground: var(--ardora-ivory-rgb);
+  --color-background: var(--ardora-obsidian-rgb);
+  border-bottom: 1px solid rgba(var(--ardora-gold-rgb), 0.18);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .ardora .section-header.scrolled-past-header .header-wrapper,
+  .ardora.ardora-scrolled .section-header .header-wrapper {
+    backdrop-filter: blur(10px);
+  }
+}
+.ardora .header__menu-item:hover span,
+.ardora .header__active-menu-item {
+  text-decoration-color: rgb(var(--ardora-gold-rgb));
+  text-underline-offset: 0.6rem;
+}
+/* the standard mouse cursor is kept everywhere: no custom cursor rules */
+
+/* ---------- Scroll reveal (new Ardora sections use data-ardora-reveal) ---------- */
+html.ardora-js .ardora-reveal-on [data-ardora-reveal] {
+  opacity: 0;
+  transform: translateY(2.4rem);
+}
+html.ardora-js .ardora-reveal-on [data-ardora-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+  transition: opacity 1s var(--ardora-ease), transform 1s var(--ardora-ease);
+  transition-delay: calc(var(--ardora-reveal-order, 0) * 110ms);
+}
+.ardora-motion--subtle [data-ardora-reveal] { --ardora-reveal-distance: 1.2rem; }
+html.ardora-js .ardora-motion--subtle.ardora-reveal-on [data-ardora-reveal] { transform: translateY(1.2rem); }
+
+/* ---------- Slow product imagery + subtle zoom ---------- */
+.ardora-motion--medium .ardora-slow-media img,
+.ardora-motion--subtle .ardora-slow-media img {
+  transition: transform 2.4s var(--ardora-ease);
+}
+.ardora-motion--medium .ardora-slow-media:hover img { transform: scale(1.05); }
+.ardora-motion--subtle .ardora-slow-media:hover img { transform: scale(1.025); }
+
+/* Page transitions: emitted from layout/theme.liquid only when enabled (needs a top-level @view-transition rule). */
+
+/* ---------- Original brand logo (header, menu, footer) ---------- */
+.ardora-logo { display: block; height: auto; max-width: 100%; }
+.header__heading-logo-wrapper.ardora-header-logo-wrapper { width: var(--ardora-logo-w-mobile); max-width: 100%; }
+.ardora-header-logo { width: 100%; }
+@media screen and (min-width: 990px) {
+  .header__heading-logo-wrapper.ardora-header-logo-wrapper { width: var(--ardora-logo-w-desktop); }
+}
+.scrolled-past-header .header__heading-logo-wrapper.ardora-header-logo-wrapper { width: calc(var(--ardora-logo-w-mobile) * 0.85); }
+@media screen and (min-width: 990px) {
+  .scrolled-past-header .header__heading-logo-wrapper.ardora-header-logo-wrapper { width: calc(var(--ardora-logo-w-desktop) * 0.8); }
+}
+.ardora-menu-brand { display: flex; justify-content: center; padding: 3.2rem 0 1.6rem; }
+.ardora-menu-brand .ardora-logo { width: 7.2rem; }
+.ardora-footer-brand { display: flex; justify-content: center; padding-bottom: 3.6rem; }
+.ardora-footer-brand__link { display: inline-block; }
+.ardora-footer-brand .ardora-logo { width: 12rem; }
+@media screen and (min-width: 750px) { .ardora-footer-brand .ardora-logo { width: 16rem; } }
+
+/* Automatic header logo color: black wordmark on the light header, gold on dark states */
+.ardora-header-logo--on-dark { display: none; }
+.ardora-header--transparent.template-index:not(.ardora-scrolled) .section-header:not(.scrolled-past-header) .ardora-header-logo--on-dark,
+.ardora .section-header.scrolled-past-header .ardora-header-logo--on-dark,
+.ardora.ardora-scrolled .section-header .ardora-header-logo--on-dark,
+.ardora .section-header.menu-open .ardora-header-logo--on-dark { display: block; }
+.ardora-header--transparent.template-index:not(.ardora-scrolled) .section-header:not(.scrolled-past-header) .ardora-header-logo--on-light,
+.ardora .section-header.scrolled-past-header .ardora-header-logo--on-light,
+.ardora.ardora-scrolled .section-header .ardora-header-logo--on-light,
+.ardora .section-header.menu-open .ardora-header-logo--on-light { display: none; }
+
+/* ---------- Cinematic intro ---------- */
+.ardora-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--ardora-gold);
+  /* CSS-only end: hides itself even if JavaScript fails */
+  animation: ardora-intro-out calc(var(--ardora-intro-d) * 0.14) ease calc(var(--ardora-intro-d) * 0.86) forwards;
+}
+.ardora-intro.is-skipped { animation: ardora-intro-out 0.3s ease forwards; }
+.ardora-intro__light {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(38% 30% at 50% 50%, rgba(var(--ardora-gold-rgb), 0.26), transparent 70%);
+  opacity: 0;
+  animation: ardora-fade-in calc(var(--ardora-intro-d) * 0.175) ease forwards;
+}
+.ardora-intro__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 2rem;
+}
+.ardora-intro__emblem {
+  width: 9rem;
+  margin-bottom: 2.8rem;
+  opacity: 0;
+  transform: scale(0.92);
+  filter: blur(6px);
+  animation: ardora-emblem calc(var(--ardora-intro-d) * 0.25) var(--ardora-ease) calc(var(--ardora-intro-d) * 0.175) forwards;
+}
+.ardora-intro__emblem img { width: 100%; height: auto; display: block; }
+.ardora-intro__wordmark {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-heading-family);
+  font-size: clamp(3.4rem, 9vw, 6.4rem);
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+  line-height: 1;
+  overflow: hidden;
+  opacity: 0;
+  animation: ardora-wordmark calc(var(--ardora-intro-d) * 0.2) var(--ardora-ease) calc(var(--ardora-intro-d) * 0.425) forwards;
+}
+.ardora-intro__wordmark span {
+  background: linear-gradient(100deg, var(--ardora-gold-deep) 0%, var(--ardora-gold) 35%, #fff3dc 50%, var(--ardora-gold) 65%, var(--ardora-gold-deep) 100%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ardora-sweep calc(var(--ardora-intro-d) * 0.3) ease-in-out calc(var(--ardora-intro-d) * 0.45) forwards;
+}
+.ardora-intro__rule {
+  display: block;
+  height: 1px;
+  width: 0;
+  margin: 2.2rem 0 1.6rem;
+  background: linear-gradient(90deg, transparent, var(--ardora-gold), transparent);
+  animation: ardora-rule calc(var(--ardora-intro-d) * 0.2) var(--ardora-ease) calc(var(--ardora-intro-d) * 0.6) forwards;
+}
+.ardora-intro__tagline {
+  margin: 0;
+  font-family: var(--font-body-family);
+  font-size: 1.1rem;
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  padding-left: 0.5em;
+  opacity: 0;
+  animation: ardora-fade-in calc(var(--ardora-intro-d) * 0.12) ease calc(var(--ardora-intro-d) * 0.75) forwards;
+}
+/* Original logo: three stacked layers in one frame (emblem, ARDORA, WELLNESS) */
+.ardora-intro__lockup {
+  position: relative;
+  width: min(var(--ardora-intro-logo, 30rem), 80vw, 46vh);
+  aspect-ratio: 2934 / 3489;
+}
+.ardora-intro__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.ardora-intro__layer--emblem {
+  transform: scale(0.94);
+  filter: blur(6px);
+  animation: ardora-emblem calc(var(--ardora-intro-d) * 0.25) var(--ardora-ease) calc(var(--ardora-intro-d) * 0.175) forwards;
+}
+.ardora-intro__layer--wordmark {
+  transform: translateY(0.8rem);
+  animation: ardora-emblem calc(var(--ardora-intro-d) * 0.2) var(--ardora-ease) calc(var(--ardora-intro-d) * 0.425) forwards;
+}
+.ardora-intro__layer--tagline {
+  animation: ardora-fade-in calc(var(--ardora-intro-d) * 0.12) ease calc(var(--ardora-intro-d) * 0.75) forwards;
+}
+/* metallic light sweep, clipped to the original ARDORA letterforms */
+.ardora-intro__sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 42%, rgba(255, 243, 220, 0.95) 50%, transparent 58%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-mask: var(--ardora-intro-mask) center / 100% 100% no-repeat;
+  mask: var(--ardora-intro-mask) center / 100% 100% no-repeat;
+  opacity: 0;
+  animation:
+    ardora-fade-in 0.01s linear calc(var(--ardora-intro-d) * 0.45) forwards,
+    ardora-sweep calc(var(--ardora-intro-d) * 0.3) ease-in-out calc(var(--ardora-intro-d) * 0.45) forwards;
+}
+.ardora-intro__skip {
+  position: absolute;
+  right: 2rem;
+  bottom: 2rem;
+  min-height: 4.4rem;
+  padding: 0 1.8rem;
+  background: transparent;
+  border: 1px solid rgba(var(--ardora-gold-rgb), 0.55);
+  color: var(--ardora-gold);
+  font: 600 1.1rem/1 var(--font-body-family);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ardora-intro__skip:focus-visible { outline: 2px solid var(--ardora-gold); outline-offset: 3px; }
+@keyframes ardora-fade-in { to { opacity: 1; } }
+@keyframes ardora-emblem { to { opacity: 1; transform: none; filter: none; } }
+@keyframes ardora-wordmark { to { opacity: 1; } }
+@keyframes ardora-sweep { to { background-position: 0 0; } }
+@keyframes ardora-rule { to { width: 22rem; } }
+@keyframes ardora-intro-out { to { opacity: 0; visibility: hidden; } }
+
+/* ---------- Motion off / reduced motion ---------- */
+.ardora-motion--off *,
+.ardora-motion--off *::before,
+.ardora-motion--off *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ardora-intro { display: none !important; }
+  html.ardora-js .ardora-reveal-on [data-ardora-reveal] { opacity: 1; transform: none; }
+  .ardora .button:not([disabled]) { transition: none; }
+  .ardora-slow-media img { transition: none !important; transform: none !important; }
+}
+
+/* ---------- Safety ---------- */
+html.ardora-js body.ardora { overflow-x: clip; }

@@ -1,0 +1,72 @@
+{%- comment -%}
+  Ardora Wellness: cinematic intro.
+  - Rendered from layout/theme.liquid only on the homepage when enabled in Ardora Design Settings.
+  - Plays once per browser session (sessionStorage), never during shopping.
+  - Skip button visible from the first frame; Escape and any click also skip.
+  - Hidden for prefers-reduced-motion and when Animation intensity is Off (checked in layout/theme.liquid).
+  - The page below loads in parallel; the overlay never delays HTML, images or scripts.
+  - Pure CSS timeline: the overlay hides itself at the end even if JavaScript fails.
+  Timeline (share of total duration, 4 s default):
+    0–17.5%  black + subtle golden light
+    17.5–42.5%  emblem reveal
+    42.5–75%  wordmark + metallic light sweep
+    75–100%  tagline + fade into the homepage
+  Logo: by default the owner's original detailed logo is used (assets/ardora-intro-layer-*.svg).
+  The three layers share one frame, so together they reproduce the original lockup exactly.
+  If "Intro emblem" is set in Ardora Design Settings, that image plus the text fields are used instead.
+{%- endcomment -%}
+{%- liquid
+  assign intro_duration = settings.ardora_intro_duration | default: 4
+  assign intro_emblem = settings.ardora_intro_emblem
+  assign intro_wordmark = settings.ardora_intro_wordmark | default: shop.name
+-%}
+<div
+  id="ArdoraIntro"
+  class="ardora-intro"
+  style="--ardora-intro-d: {{ intro_duration }}s;"
+  data-total="{{ intro_duration | times: 0.9 }}"
+  data-duration="{{ intro_duration }}"
+>
+  <script>
+    (function () {
+      var el = document.getElementById('ArdoraIntro');
+      var seen = false;
+      try { seen = sessionStorage.getItem('ardora_intro_seen') === '1'; } catch (e) {}
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (seen || reduce) { el.parentNode.removeChild(el); return; }
+      try { sessionStorage.setItem('ardora_intro_seen', '1'); } catch (e) {}
+      document.documentElement.classList.add('ardora-intro-playing');
+      document.documentElement.style.setProperty('--ardora-intro-total', el.getAttribute('data-total') + 's');
+      var skip = function () { el.classList.add('is-skipped'); };
+      el.addEventListener('click', skip);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') skip(); });
+    })();
+  </script>
+  <div class="ardora-intro__light" aria-hidden="true"></div>
+  <div class="ardora-intro__stage" aria-hidden="true">
+    {%- if intro_emblem == blank -%}
+      <div class="ardora-intro__lockup">
+        <img class="ardora-intro__layer ardora-intro__layer--emblem" src="{{ 'ardora-intro-layer-emblem.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
+        <img class="ardora-intro__layer ardora-intro__layer--wordmark" src="{{ 'ardora-intro-layer-wordmark.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
+        <span class="ardora-intro__sweep" style="--ardora-intro-mask: url('{{ 'ardora-intro-layer-wordmark.svg' | asset_url }}');"></span>
+        <img class="ardora-intro__layer ardora-intro__layer--tagline" src="{{ 'ardora-intro-layer-tagline.svg' | asset_url }}" alt="" width="2934" height="3489" loading="eager" decoding="async">
+      </div>
+    {%- else -%}
+      {%- if intro_emblem != blank -%}
+        <div class="ardora-intro__emblem">
+          {{
+            intro_emblem
+            | image_url: width: 360
+            | image_tag: alt: '', loading: 'eager', sizes: '180px', widths: '180, 360'
+          }}
+        </div>
+      {%- endif -%}
+      <p class="ardora-intro__wordmark"><span>{{ intro_wordmark | escape }}</span></p>
+      <span class="ardora-intro__rule"></span>
+      {%- if settings.ardora_intro_tagline != blank -%}
+        <p class="ardora-intro__tagline">{{ settings.ardora_intro_tagline | escape }}</p>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+  <button type="button" class="ardora-intro__skip" data-ardora-intro-skip>Skip intro</button>
+</div>

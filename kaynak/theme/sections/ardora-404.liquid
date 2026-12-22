@@ -1,0 +1,39 @@
+{%- comment -%} Ardora Wellness V8: branded 404 with search and helpful links (status 404 is set by Shopify). {%- endcomment -%}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+<section id="a-{{ section.id }}" class="a-section a-theme-ivory a-404"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: 104px; --a-pb-m: 64px;"
+  aria-labelledby="a-{{ section.id }}-title">
+  <div class="a-container a-container--narrow">
+    <p class="a-404__code" aria-hidden="true">404</p>
+    <h1 class="a-h1" id="a-{{ section.id }}-title">{{ section.settings.heading | escape }}</h1>
+    <div class="a-lead" style="margin: 1.6rem auto 3.2rem; max-width: 52rem">{{ section.settings.text }}</div>
+    <form action="{{ routes.search_url }}" method="get" role="search" class="a-faq__search" style="max-width: 52rem; margin-inline: auto">
+      <label><span class="visually-hidden">Search the store</span>
+        <input type="search" name="q" placeholder="Search products" autocomplete="off"></label>
+      <input type="hidden" name="options[prefix]" value="last">
+    </form>
+    <div class="a-btn-row" style="justify-content:center">
+      <a class="a-btn a-btn--gold" href="{{ routes.all_products_collection_url }}">Shop all</a>
+      {%- for block in section.blocks -%}
+        {%- if block.settings.link != blank -%}<a class="a-btn a-btn--outline" href="{{ block.settings.link }}" {{ block.shopify_attributes }}>{{ block.settings.label | escape }}</a>{%- endif -%}
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+{% schema %}
+{
+  "name": "Ardora 404",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "enabled_on": { "templates": ["404"] },
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "This page has moved on" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>The page you are looking for doesn't exist or was moved. Try a search, or start from our collection.</p>" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Top", "default": 160 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Bottom", "default": 120 }
+  ],
+  "blocks": [ { "type": "link", "name": "Link", "settings": [ { "type": "text", "id": "label", "label": "Label", "default": "Help center" }, { "type": "url", "id": "link", "label": "Link" } ] } ],
+  "max_blocks": 3,
+  "presets": [ { "name": "Ardora 404" } ]
+}
+{% endschema %}

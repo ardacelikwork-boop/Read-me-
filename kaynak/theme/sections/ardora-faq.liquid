@@ -1,0 +1,263 @@
+{%- comment -%}
+  Ardora Wellness: Ardora FAQ.
+  Accessible FAQ (details/summary) with optional search + category filter (V8) and optional FAQPage structured data.
+  Answers marked 'pending' are hidden from customers and from the structured data.
+{%- endcomment -%}
+{%- if section.blocks.size > 0 or request.design_mode -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-faq"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container a-container--narrow">
+    {%- if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank -%}
+    <div class="a-head{% if section.settings.heading_alignment == 'center' %} a-head--center{% endif %}">
+      <div>
+        {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+        {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>{{ section.settings.text }}</div>{%- endif -%}
+      </div>
+      
+    </div>
+  {%- endif -%}
+    {%- liquid
+      assign cats = 'general,products,rituals,orders,shipping,returns,founders,rewards,gift,collection,account' | split: ','
+      assign cat_names = 'General Questions|Products & Ingredients|Skincare Rituals|Orders & Payments|Shipping & Delivery|Returns & Refunds|Founders 100|Monthly Rewards|Gift Atelier|Ritual Collection|Account & Security' | split: '|'
+      assign used = ''
+      for block in section.blocks
+        if block.settings.status == 'ready' or request.design_mode
+          assign used = used | append: ',' | append: block.settings.category | append: ','
+        endif
+      endfor
+    -%}
+    {%- if section.settings.show_tools -%}
+      <ardora-faq class="a-faq__tools" data-section="{{ section.id }}">
+        <label class="a-faq__search">
+          <span class="visually-hidden">Search questions</span>
+          <input type="search" placeholder="Search questions" autocomplete="off" data-faq-search aria-controls="a-{{ section.id }}-list">
+        </label>
+        <div class="a-faq__chips" role="group" aria-label="Filter by category">
+          <button type="button" class="a-chip" aria-pressed="true" data-faq-cat="all">All</button>
+          {%- for c in cats -%}
+            {%- assign needle = ',' | append: c | append: ',' -%}
+            {%- if used contains needle -%}
+              <button type="button" class="a-chip" aria-pressed="false" data-faq-cat="{{ c }}">{{ cat_names[forloop.index0] | escape }}</button>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+        <p class="a-small a-faq__count" role="status" aria-live="polite" data-faq-count></p>
+      </ardora-faq>
+    {%- endif -%}
+    <div class="a-accordion" id="a-{{ section.id }}-list">
+      {%- for block in section.blocks -%}
+        {%- if block.settings.status == 'ready' or request.design_mode -%}
+        <details {{ block.shopify_attributes }} data-faq-item data-cat="{{ block.settings.category }}">
+          <summary>{{ block.settings.question | escape }}{% if block.settings.status != 'ready' %} <span class="a-badge a-badge--draft">Draft, hidden from customers</span>{% endif %}</summary>
+          <div class="a-accordion__body">{{ block.settings.answer }}</div>
+        </details>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+    <p class="a-lead a-faq__empty" hidden data-faq-empty>{{ section.settings.empty_text | escape }}</p>
+  </div>
+</section>
+{%- if section.settings.show_tools -%}
+  <script src="{{ 'ardora-faq.js' | asset_url }}" defer></script>
+{%- endif -%}
+{%- if section.settings.schema_markup and section.blocks.size > 0 -%}
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {%- assign first = true -%}
+      {%- for block in section.blocks -%}{%- if block.settings.status == 'ready' -%}
+        {% unless first %},{% endunless %}{%- assign first = false -%}{"@type": "Question", "name": {{ block.settings.question | json }}, "acceptedAnswer": {"@type": "Answer", "text": {{ block.settings.answer | strip_html | json }}}}
+      {%- endif -%}{%- endfor -%}
+    ]
+  }
+</script>
+{%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora FAQ",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_tools",
+      "label": "Show search and category filter",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "empty_text",
+      "label": "No results text",
+      "default": "No questions match your search. Try another word or contact us."
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Questions"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Frequently asked"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "default": "left",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "schema_markup",
+      "label": "Add FAQ structured data",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "ivory",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "blocks": [
+    {
+      "type": "question",
+      "name": "Question",
+      "settings": [
+        {
+          "type": "text",
+          "id": "question",
+          "label": "Question",
+          "default": "[Question]"
+        },
+        {
+          "type": "richtext",
+          "id": "answer",
+          "label": "Answer",
+          "default": "<p>[Owner-approved answer]</p>"
+        },
+        {
+          "type": "select",
+          "id": "category",
+          "label": "Category",
+          "default": "general",
+          "options": [
+            { "value": "general", "label": "General Questions" },
+            { "value": "products", "label": "Products and Ingredients" },
+            { "value": "rituals", "label": "Skincare Rituals" },
+            { "value": "orders", "label": "Orders and Payments" },
+            { "value": "shipping", "label": "Shipping and Delivery" },
+            { "value": "returns", "label": "Returns and Refunds" },
+            { "value": "founders", "label": "Founders 100" },
+            { "value": "rewards", "label": "Monthly Rewards" },
+            { "value": "gift", "label": "Gift Atelier" },
+            { "value": "collection", "label": "Ritual Collection" },
+            { "value": "account", "label": "Account and Security" }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "status",
+          "label": "Status",
+          "default": "ready",
+          "options": [
+            { "value": "ready", "label": "Ready, visible to customers" },
+            { "value": "pending", "label": "Pending decision, hidden from customers" }
+          ],
+          "info": "Answers that still need an owner or legal decision stay hidden on the storefront."
+        }
+      ]
+    }
+  ],
+  "max_blocks": 50,
+  "presets": [
+    {
+      "name": "Ardora FAQ"
+    }
+  ]
+}
+{% endschema %}

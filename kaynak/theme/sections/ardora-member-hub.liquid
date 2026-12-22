@@ -1,0 +1,232 @@
+{%- comment -%}
+  Ardora Wellness V8.2: Founders member panel (below the digital card section on the Founders card page).
+  Monthly mystery box with countdown and expiry, lifetime purchases and Milestone Rewards progress with an unlock
+  animation, earned and used rewards, the member's collection, order history with tracking, and support shortcuts
+  (lost card, phone change, where is my order). Read-only: the theme never decides a reward.
+  Data: customer metafields written by the Founders service (ardora.lifetime_spend, ardora.milestones,
+  ardora.reward_month, ardora.rewards_summary, ardora.collection). Orders come from Shopify (customer.orders).
+  While "Monthly Rewards service live" is off, reward and milestone blocks show a neutral "coming soon" note;
+  sample content appears only in the theme editor and is labelled "Sample". Founders membership gives no shares.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign live = settings.ardora_rewards_service_live
+  assign m = customer.metafields.ardora
+  assign is_member = false
+  if customer and m.founders_number.value != blank
+    assign is_member = true
+  endif
+  assign sample = false
+  if request.design_mode and s.editor_preview
+    assign sample = true
+    assign is_member = true
+  endif
+  assign show_rewards = false
+  if sample or live
+    assign show_rewards = true
+  endif
+  assign ms = m.milestones.value
+  assign month = m.reward_month.value
+  assign summary = m.rewards_summary.value
+  assign collection = m.collection.value
+  assign lifetime = m.lifetime_spend.value | default: 0
+  if sample
+    assign lifetime = 180
+  endif
+-%}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+{{ 'ardora-member-hub.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ardora-member-hub.js' | asset_url }}" defer></script>
+
+{%- if is_member -%}
+<section id="a-{{ section.id }}" class="a-section a-theme-obsidian a-hub"
+  style="--a-pt: {{ s.padding_top }}px; --a-pb: {{ s.padding_bottom }}px; --a-pt-m: {{ s.padding_top_mobile }}px; --a-pb-m: {{ s.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title">
+  <ardora-member-hub class="a-container" data-tz="{{ s.store_timezone | escape }}"{% if sample %} data-sample{% endif %}>
+    <div class="a-head"><div>
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+      <h2 class="a-h2" id="a-{{ section.id }}-title">{{ s.heading | escape }}</h2>
+      {%- if sample -%}<span class="a-sample">Sample, editor only</span>{%- endif -%}
+    </div></div>
+
+    <nav class="a-hub__tabs" aria-label="Member panel">
+      <a href="#a-{{ section.id }}-month">This month</a>
+      <a href="#a-{{ section.id }}-milestones">Milestones</a>
+      <a href="#a-{{ section.id }}-collection">Collection</a>
+      <a href="#a-{{ section.id }}-orders">Orders</a>
+      <a href="#a-{{ section.id }}-help">Help</a>
+    </nav>
+
+    <div class="a-hub__grid">
+      {%- comment -%} 1. Monthly mystery box {%- endcomment -%}
+      <article class="a-hub__panel" id="a-{{ section.id }}-month" aria-labelledby="a-{{ section.id }}-month-h">
+        <h3 class="a-h3" id="a-{{ section.id }}-month-h">This month's box</h3>
+        {%- if show_rewards -%}
+          <div class="a-mbox" data-mbox>
+            <button class="a-mbox__btn" type="button" data-mbox-open aria-describedby="a-{{ section.id }}-mbox-t">
+              <span class="a-mbox__box" aria-hidden="true"><span class="a-mbox__lid"></span><span class="a-mbox__glow"></span><span class="a-mbox__body"></span></span>
+              <span class="visually-hidden">Open this month's box</span>
+            </button>
+            <p class="a-small a-mbox__reveal" id="a-{{ section.id }}-mbox-t" aria-live="polite" data-mbox-text
+              data-reveal="{% if sample %}Sample reward: a members-only gift (editor only).{% elsif month.title != blank %}{{ month.title | escape }}{% else %}{{ s.box_empty | escape }}{% endif %}">Tap the box to see this month's reward.</p>
+          </div>
+          <p class="a-eyebrow">New rewards in</p>
+          <div class="a-countdown" data-countdown aria-live="off">
+            <span><b data-d>--</b><small>Days</small></span><span><b data-h>--</b><small>Hours</small></span><span><b data-m>--</b><small>Min</small></span>
+          </div>
+          <p class="a-small" data-expiry>{{ s.expiry_text | escape }} <strong data-expiry-date></strong></p>
+          {%- if s.rewards_page != blank -%}<a class="a-btn a-btn--gold" href="{{ s.rewards_page.url }}">Choose this month's reward</a>{%- endif -%}
+        {%- else -%}
+          <p class="a-small">{{ s.coming_soon | escape }}</p>
+        {%- endif -%}
+      </article>
+
+      {%- comment -%} 2. Lifetime purchases and milestones {%- endcomment -%}
+      <article class="a-hub__panel" id="a-{{ section.id }}-milestones" aria-labelledby="a-{{ section.id }}-ms-h">
+        <h3 class="a-h3" id="a-{{ section.id }}-ms-h">Founders milestones</h3>
+        {%- if show_rewards -%}
+          {%- liquid
+            if sample
+              assign next_t = 250
+              assign remaining = 70
+              assign prog = 0.72
+              assign next_title = 'Limited 3D Collection Gift'
+            else
+              assign next_t = ms.next_threshold
+              assign remaining = ms.remaining
+              assign prog = ms.progress | default: 0
+              assign next_title = ms.next_title
+            endif
+            assign pct = prog | times: 100 | round
+          -%}
+          <p class="a-hub__big"><span class="a-caption">Lifetime eligible purchases</span>{{ lifetime | times: 100 | money_without_trailing_zeros }}</p>
+          {%- if next_t != blank -%}
+            <div class="a-hub__progress" style="--p: {{ prog }}" role="progressbar" aria-label="Progress to the next milestone"
+              aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}"><span></span></div>
+            <p class="a-small">{{ remaining | times: 100 | money_without_trailing_zeros }} to go until <strong>{{ next_title | escape }}</strong> at {{ next_t | times: 100 | money_without_trailing_zeros }}.</p>
+          {%- endif -%}
+          <ol class="a-hub__steps" role="list">
+            {%- if sample -%}
+              {%- assign sample_steps = '250,500,1000,2500,5000' | split: ',' -%}
+              {%- for t in sample_steps -%}
+                <li class="a-hub__step{% if forloop.first %} is-next{% endif %}" data-unlock><span class="a-hub__gem" aria-hidden="true"></span><span>${{ t }}</span></li>
+              {%- endfor -%}
+            {%- else -%}
+              {%- for st in ms.milestones -%}
+                <li class="a-hub__step{% if st.reached %} is-reached{% endif %}" data-unlock{% if st.reached %} data-unlocked{% endif %}>
+                  <span class="a-hub__gem" aria-hidden="true"></span>
+                  <span>{{ st.threshold | times: 100 | money_without_trailing_zeros }}<br><small>{{ st.title | escape }}</small></span>
+                  <span class="visually-hidden">{% if st.reached %}Unlocked{% else %}Locked{% endif %}</span>
+                </li>
+              {%- endfor -%}
+            {%- endif -%}
+          </ol>
+          <p class="a-small">{{ s.milestone_rule | escape }}</p>
+        {%- else -%}
+          <p class="a-small">{{ s.coming_soon | escape }}</p>
+        {%- endif -%}
+      </article>
+
+      {%- comment -%} 3. Rewards earned and used {%- endcomment -%}
+      <article class="a-hub__panel" aria-labelledby="a-{{ section.id }}-rw-h">
+        <h3 class="a-h3" id="a-{{ section.id }}-rw-h">Your rewards</h3>
+        {%- if sample -%}
+          <dl class="a-hub__stats"><div><dt>Earned</dt><dd>3</dd></div><div><dt>Used</dt><dd>2</dd></div></dl>
+          <ul class="a-hub__list" role="list"><li><span>Sample reward</span><span class="a-badge">Used</span></li></ul>
+        {%- elsif show_rewards and summary != blank -%}
+          <dl class="a-hub__stats"><div><dt>Earned</dt><dd>{{ summary.earned | default: 0 }}</dd></div><div><dt>Used</dt><dd>{{ summary.used | default: 0 }}</dd></div></dl>
+          <ul class="a-hub__list" role="list">
+            {%- for r in summary.recent limit: 6 -%}<li><span>{{ r.title | escape }} <small>{{ r.month | escape }}</small></span><span class="a-badge">{{ r.status | escape }}</span></li>{%- endfor -%}
+          </ul>
+        {%- else -%}
+          <p class="a-small">{{ s.no_rewards | escape }}</p>
+        {%- endif -%}
+      </article>
+
+      {%- comment -%} 4. Collection {%- endcomment -%}
+      <article class="a-hub__panel" id="a-{{ section.id }}-collection" aria-labelledby="a-{{ section.id }}-col-h">
+        <h3 class="a-h3" id="a-{{ section.id }}-col-h">Your Ardora collection</h3>
+        {%- if sample -%}
+          <ul class="a-hub__collection" role="list"><li><span class="a-hub__piece" aria-hidden="true"></span>Sample piece</li><li class="is-empty"><span class="a-hub__piece" aria-hidden="true"></span>Locked</li><li class="is-empty"><span class="a-hub__piece" aria-hidden="true"></span>Locked</li></ul>
+        {%- elsif collection != blank -%}
+          <ul class="a-hub__collection" role="list">
+            {%- for c in collection limit: 24 -%}<li><span class="a-hub__piece" aria-hidden="true"></span>{{ c.name | escape }}</li>{%- endfor -%}
+          </ul>
+        {%- else -%}
+          <p class="a-small">{{ s.no_collection | escape }}</p>
+        {%- endif -%}
+      </article>
+
+      {%- comment -%} 5. Orders and tracking (Shopify data) {%- endcomment -%}
+      <article class="a-hub__panel a-hub__panel--wide" id="a-{{ section.id }}-orders" aria-labelledby="a-{{ section.id }}-ord-h">
+        <h3 class="a-h3" id="a-{{ section.id }}-ord-h">Orders and tracking</h3>
+        {%- if customer and customer.orders.size > 0 -%}
+          <ul class="a-hub__orders" role="list">
+            {%- for order in customer.orders limit: 5 -%}
+              <li>
+                <a href="{{ order.customer_url }}">{{ order.name }}</a>
+                <span>{{ order.created_at | date: '%b %-d, %Y' }}</span>
+                <span>{{ order.fulfillment_status_label }}</span>
+                {%- assign tracked = false -%}
+                {%- for li in order.line_items -%}
+                  {%- if tracked == false and li.fulfillment.tracking_url != blank -%}
+                    <a class="a-btn a-btn--link" href="{{ li.fulfillment.tracking_url }}" rel="noopener" target="_blank">Track parcel</a>
+                    {%- assign tracked = true -%}
+                  {%- endif -%}
+                {%- endfor -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- elsif sample -%}
+          <p class="a-small">Orders appear here with tracking links (sample).</p>
+        {%- else -%}
+          <p class="a-small">You have no orders yet.</p>
+        {%- endif -%}
+      </article>
+
+      {%- comment -%} 6. Help {%- endcomment -%}
+      <article class="a-hub__panel a-hub__panel--wide" id="a-{{ section.id }}-help" aria-labelledby="a-{{ section.id }}-help-h">
+        <h3 class="a-h3" id="a-{{ section.id }}-help-h">Help with your membership</h3>
+        {%- if s.support_page != blank -%}
+          <div class="a-btn-row">
+            <a class="a-btn a-btn--outline" href="{{ s.support_page.url }}?kind=where_is_order">Where is my order?</a>
+            <a class="a-btn a-btn--outline" href="{{ s.support_page.url }}?kind=lost_card">Lost or stolen card</a>
+            <a class="a-btn a-btn--outline" href="{{ s.support_page.url }}?kind=phone_change">Change my phone number</a>
+            <a class="a-btn a-btn--outline" href="{{ s.support_page.url }}?kind=missing_gift">Missing gift</a>
+          </div>
+        {%- endif -%}
+        {%- if s.notice != blank -%}<p class="a-small a-hub__notice">{{ s.notice | escape }}</p>{%- endif -%}
+      </article>
+    </div>
+  </ardora-member-hub>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora member panel",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Founders 100" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Your member panel" },
+    { "type": "text", "id": "store_timezone", "label": "Store time zone (IANA)", "default": "America/Los_Angeles", "info": "Rewards renew at midnight on the 1st in this zone. Must match the Founders service." },
+    { "type": "page", "id": "rewards_page", "label": "Monthly Rewards page" },
+    { "type": "page", "id": "support_page", "label": "Support page" },
+    { "type": "text", "id": "box_empty", "label": "Box text when no reward is chosen", "default": "Choose your reward for this month on the Monthly Rewards page." },
+    { "type": "text", "id": "expiry_text", "label": "Expiry text", "default": "This month's reward is valid until" },
+    { "type": "text", "id": "milestone_rule", "label": "Milestone rule", "default": "Each milestone is given once. Your total never resets; refunds and cancelled orders are deducted." },
+    { "type": "text", "id": "coming_soon", "label": "Text while the rewards service is off", "default": "Monthly Rewards and Milestones open soon." },
+    { "type": "text", "id": "no_rewards", "label": "Text with no rewards yet", "default": "Your rewards will appear here." },
+    { "type": "text", "id": "no_collection", "label": "Text with an empty collection", "default": "Gifts you receive from Ardora will appear here." },
+    { "type": "textarea", "id": "notice", "label": "Membership notice", "default": "Founders 100 is a customer membership program. It does not give shares, equity, ownership, profit rights or a partnership in Ardora Wellness, and it has no cash value." },
+    { "type": "checkbox", "id": "editor_preview", "label": "Show sample content in the theme editor", "default": true, "info": "Editor only. Customers never see sample content." },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 160, "step": 4, "unit": "px", "label": "Top (desktop)", "default": 60 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "label": "Bottom (desktop)", "default": 100 },
+    { "type": "range", "id": "padding_top_mobile", "min": 0, "max": 120, "step": 4, "unit": "px", "label": "Top (mobile)", "default": 40 },
+    { "type": "range", "id": "padding_bottom_mobile", "min": 0, "max": 120, "step": 4, "unit": "px", "label": "Bottom (mobile)", "default": 64 }
+  ],
+  "presets": [{ "name": "Ardora member panel" }]
+}
+{% endschema %}

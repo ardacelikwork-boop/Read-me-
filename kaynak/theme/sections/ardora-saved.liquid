@@ -1,0 +1,61 @@
+{%- comment -%}
+  Ardora Wellness V8: Favorites, Recently viewed and Compare in one page. Lists live on the shopper's device only.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+-%}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+<section id="a-{{ section.id }}" class="a-section a-theme-ivory a-saved"
+  style="--a-pt: {{ s.padding_top }}px; --a-pb: {{ s.padding_bottom }}px; --a-pt-m: {{ s.padding_top_mobile }}px; --a-pb-m: {{ s.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title">
+  <div class="a-container">
+    <div class="a-head"><div>
+      {%- if s.eyebrow != blank -%}<p class="a-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+      <h1 class="a-h1" id="a-{{ section.id }}-title">{{ s.heading | escape }}</h1>
+      {%- if s.text != blank -%}<div class="a-lead a-measure">{{ s.text }}</div>{%- endif -%}
+    </div></div>
+
+    <h2 class="a-h2 a-saved__h" id="favorites">Favorites <span class="a-saved__count" data-ardora-count="save" hidden></span></h2>
+    <ardora-saved-list kind="save" limit="50">
+      <div class="a-grid a-grid--4 a-saved__grid" data-grid></div>
+      <p class="a-lead" data-empty hidden>{{ s.empty_favorites | escape }}</p>
+    </ardora-saved-list>
+
+    {%- if settings.ardora_compare_enabled -%}
+    <h2 class="a-h2 a-saved__h" id="compare">Compare <span class="a-saved__count" data-ardora-count="compare" hidden></span></h2>
+    <ardora-compare class="a-compare">
+      <div class="a-compare__grid" data-grid></div>
+      <p class="a-lead" data-empty hidden>{{ s.empty_compare | escape }}</p>
+    </ardora-compare>
+    {%- endif -%}
+
+    <h2 class="a-h2 a-saved__h" id="recent">Recently viewed</h2>
+    <ardora-saved-list kind="recent" limit="12">
+      <div class="a-grid a-grid--4 a-saved__grid" data-grid></div>
+      <p class="a-lead" data-empty hidden>{{ s.empty_recent | escape }}</p>
+    </ardora-saved-list>
+    <p class="a-small a-saved__privacy">{{ s.privacy_note | escape }}</p>
+  </div>
+</section>
+<script src="{{ 'ardora-shopper.js' | asset_url }}" defer></script>
+{% schema %}
+{
+  "name": "Ardora saved and compare",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Your edit" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Saved for later" },
+    { "type": "richtext", "id": "text", "label": "Text" },
+    { "type": "text", "id": "empty_favorites", "label": "Empty favorites", "default": "Tap the heart on any product to keep it here." },
+    { "type": "text", "id": "empty_compare", "label": "Empty compare", "default": "Add up to three products to compare them side by side." },
+    { "type": "text", "id": "empty_recent", "label": "Empty recently viewed", "default": "Products you view will appear here." },
+    { "type": "text", "id": "privacy_note", "label": "Privacy note", "default": "Saved on this device only. Clearing your browser data removes these lists." },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Top", "default": 144 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Bottom", "default": 120 },
+    { "type": "range", "id": "padding_top_mobile", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Top (mobile)", "default": 104 },
+    { "type": "range", "id": "padding_bottom_mobile", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Bottom (mobile)", "default": 72 }
+  ],
+  "presets": [ { "name": "Ardora saved and compare" } ]
+}
+{% endschema %}

@@ -1,0 +1,69 @@
+{%- comment -%}
+  Ardora product card. All data is live Shopify data (title, price, availability, media).
+  Accepts:
+  - card_product: product object (blank renders an editor-only placeholder card)
+  - show_secondary: show second image on hover (default true)
+  - ratio: 'portrait' | 'square' | 'tall' (default portrait)
+  - sizes: image sizes attribute
+  - eager: load first image eagerly
+  - show_quick_add: show Add to bag for single-variant products
+{%- endcomment -%}
+{%- liquid
+  assign r = ratio | default: 'portrait'
+  assign card_sizes = sizes | default: '(min-width: 990px) 25vw, 50vw'
+  assign card_loading = 'lazy'
+  if eager
+    assign card_loading = 'eager'
+  endif
+-%}
+{%- if card_product != blank -%}
+  {%- liquid
+    assign first = card_product.featured_media
+    assign second = card_product.media[1]
+    assign subtitle = card_product.metafields.ardora.subtitle.value | default: card_product.metafields.ardora.category.value
+    assign card_alt = first.alt | default: card_product.title | escape
+  -%}
+  <article class="a-card" {% if settings.ardora_scroll_reveal %}data-ardora-reveal{% endif %}>
+    <div class="a-card__media a-media a-ratio-{{ r }}">
+      {%- if first != blank -%}
+        {{ first.preview_image | image_url: width: 1500 | image_tag: widths: '275, 375, 550, 750, 1100, 1500', sizes: card_sizes, loading: card_loading, alt: card_alt }}
+        {%- if show_secondary != false and second != blank and settings.ardora_product_image_hover -%}
+          {{ second.preview_image | image_url: width: 1500 | image_tag: widths: '275, 375, 550, 750, 1100, 1500', sizes: card_sizes, loading: 'lazy', class: 'a-card__alt', alt: '' }}
+        {%- endif -%}
+      {%- else -%}
+        <div class="a-placeholder">Photo coming soon</div>
+      {%- endif -%}
+      {%- unless card_product.available -%}
+        <span class="a-card__badge">Sold out</span>
+      {%- endunless -%}
+      {%- if settings.ardora_wishlist_enabled -%}
+        <button type="button" class="a-card__save" data-ardora-save="{{ card_product.handle }}" data-title="{{ card_product.title | escape }}" aria-pressed="false">
+          <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span class="visually-hidden">Save {{ card_product.title | escape }} to favorites</span>
+        </button>
+      {%- endif -%}
+    </div>
+    <div class="a-card__body">
+      <div>
+        <h3 class="a-card__title"><a href="{{ card_product.url }}">{{ card_product.title | escape }}</a></h3>
+        {%- if subtitle != blank -%}<p class="a-card__meta">{{ subtitle | escape }}</p>{%- endif -%}
+      </div>
+      <p class="a-card__price">
+        {%- if card_product.price_varies -%}From {% endif -%}
+        {{ card_product.price_min | money }}
+      </p>
+    </div>
+    {%- if show_quick_add and card_product.has_only_default_variant and card_product.available -%}
+      <form method="post" action="{{ routes.cart_add_url }}" class="a-card__quick" data-ardora-quick-add>
+        <input type="hidden" name="id" value="{{ card_product.selected_or_first_available_variant.id }}">
+        <input type="hidden" name="quantity" value="1">
+        <button type="submit" class="a-btn a-btn--outline a-btn--block">Add to bag</button>
+      </form>
+    {%- endif -%}
+  </article>
+{%- elsif request.design_mode -%}
+  <article class="a-card">
+    <div class="a-card__media a-media a-ratio-{{ r }}"><div class="a-placeholder">Product</div></div>
+    <div class="a-card__body"><div><p class="a-card__title">[Product name]</p><p class="a-card__meta">Editor preview only</p></div><p class="a-card__price">[Price]</p></div>
+  </article>
+{%- endif -%}

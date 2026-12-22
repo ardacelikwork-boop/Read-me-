@@ -1,0 +1,32 @@
+{%- comment -%}
+  Ardora Wellness V8: one product column for the compare view. Rendered only through the Section Rendering API
+  (/products/<handle>?section_id=ardora-compare-row) by <ardora-compare>. Live Shopify data and product metafields only.
+{%- endcomment -%}
+{%- liquid
+  assign m = product.metafields.ardora
+  assign img = product.featured_media
+  assign img_alt = img.alt | default: product.title
+-%}
+{%- if product != blank -%}
+<div class="a-compare__card" data-compare-col>
+  <a class="a-media a-ratio-portrait" href="{{ product.url }}">
+    {%- if img != blank -%}
+      {{ img.preview_image | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 990px) 25vw, 45vw', loading: 'lazy', alt: img_alt }}
+    {%- else -%}<div class="a-placeholder">Photo coming soon</div>{%- endif -%}
+  </a>
+  <h3 class="a-h3"><a href="{{ product.url }}">{{ product.title | escape }}</a></h3>
+  <dl class="a-compare__dl">
+    <dt>Price</dt><dd>{% if product.price_varies %}From {% endif %}{{ product.price_min | money }}</dd>
+    <dt>Type</dt><dd>{{ product.type | default: '&mdash;' }}</dd>
+    <dt>Size</dt><dd>{{ m.size.value | default: '&mdash;' }}</dd>
+    <dt>Ritual</dt><dd>{{ m.routine_time.value | join: ', ' | default: '&mdash;' }}</dd>
+    <dt>Skin types</dt><dd>{{ m.skin_types.value | join: ', ' | default: '&mdash;' }}</dd>
+    <dt>Concerns</dt><dd>{{ m.skin_concerns.value | join: ', ' | default: '&mdash;' }}</dd>
+    <dt>Availability</dt><dd>{% if product.available %}In stock{% else %}Sold out{% endif %}</dd>
+  </dl>
+  <button type="button" class="a-btn a-btn--link" data-ardora-compare="{{ product.handle }}" data-title="{{ product.title | escape }}" data-on="Remove" data-off="Add"><span data-label>Remove</span><span class="visually-hidden"> {{ product.title | escape }} from compare</span></button>
+</div>
+{%- endif -%}
+{% schema %}
+{ "name": "Ardora compare column", "tag": "div", "class": "ardora-section-wrapper", "settings": [] }
+{% endschema %}

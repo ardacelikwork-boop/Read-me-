@@ -1,0 +1,54 @@
+{%- comment -%}
+  Ardora Wellness: Founders members-only content.
+  Renders its blocks only for signed-in customers whose account carries a Founders number (written by the Founders service).
+  This hides content in the storefront; it is not a purchase restriction. Restricting checkout to members needs a server or
+  checkout rule (see FOUNDERS_TEKNIK_TASARIM.md). Off by default: tick "Live" once the owner approves the offer.
+{%- endcomment -%}
+{%- liquid
+  assign is_member = false
+  if customer and customer.metafields.ardora.founders_number.value != blank
+    assign is_member = true
+  endif
+  assign show = false
+  if section.settings.live and is_member
+    assign show = true
+  endif
+  if request.design_mode
+    assign show = true
+  endif
+-%}
+{%- if show -%}
+<section id="a-{{ section.id }}" class="a-section a-theme-{{ section.settings.color_theme }}" style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top }}px; --a-pb-m: {{ section.settings.padding_bottom }}px;" aria-labelledby="a-{{ section.id }}-title">
+  <div class="a-container">
+    {%- if request.design_mode -%}<p class="a-placeholder" style="display:block">Editor preview. {% if section.settings.live %}Visible to Founders members only.{% else %}Not live: hidden from every customer.{% endif %}</p>{%- endif -%}
+    {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+    <h2 class="a-h1" id="a-{{ section.id }}-title">{{ section.settings.heading | escape }}</h2>
+    {%- if section.settings.text != blank -%}<div class="a-lead a-measure">{{ section.settings.text }}</div>{%- endif -%}
+    {%- if section.settings.collection != blank -%}
+      <div class="a-grid" style="--a-cols:4;--a-cols-t:3;--a-cols-m:2;margin-top:4rem">
+        {%- for p in section.settings.collection.products limit: section.settings.limit -%}{% render 'ardora-product-card', card_product: p %}{%- endfor -%}
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ardora members only",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    { "type": "checkbox", "id": "live", "label": "Live for Founders members", "default": false, "info": "Leave off until the owner approves the offer. Members are identified by the customer metafield ardora.founders_number." },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Founders only" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "For our first hundred" },
+    { "type": "richtext", "id": "text", "label": "Text" },
+    { "type": "collection", "id": "collection", "label": "Products" },
+    { "type": "range", "id": "limit", "min": 2, "max": 12, "step": 1, "label": "Products to show", "default": 4 },
+    { "type": "select", "id": "color_theme", "label": "Colour", "default": "ivory", "options": [ { "value": "ivory", "label": "Ivory" }, { "value": "obsidian", "label": "Obsidian" }, { "value": "stone", "label": "Stone" } ] },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Top spacing", "default": 96 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Bottom spacing", "default": 96 }
+  ],
+  "presets": [ { "name": "Ardora members only" } ]
+}
+{% endschema %}

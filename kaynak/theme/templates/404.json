@@ -1,0 +1,46 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "ardora-404",
+      "blocks": {
+        "help": {
+          "type": "link",
+          "settings": {
+            "label": "Help center",
+            "link": "/pages/faq"
+          }
+        },
+        "track": {
+          "type": "link",
+          "settings": {
+            "label": "Track an order",
+            "link": "/pages/track-order"
+          }
+        }
+      },
+      "block_order": [
+        "help",
+        "track"
+      ],
+      "settings": {}
+    },
+    "featured": {
+      "type": "ardora-featured-products",
+      "settings": {
+        "eyebrow": "",
+        "heading": "You may be looking for"
+      },
+      "disabled": true
+    }
+  },
+  "order": [
+    "main",
+    "featured"
+  ]
+}

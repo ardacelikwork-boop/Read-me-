@@ -1,0 +1,50 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "card": {
+      "type": "ardora-founders-member",
+      "blocks": {
+        "discount": {
+          "type": "benefit",
+          "settings": {
+            "title": "10% off your next order",
+            "text": "<p>A single-use code for your next order, linked to your account.</p>",
+            "approved": true,
+            "show_code": true
+          }
+        },
+        "early_access": {
+          "type": "benefit",
+          "settings": {
+            "title": "Early access to new formulas",
+            "text": "<p>Not yet announced. Tick \"Approved and live\" only once the owner confirms it.</p>",
+            "approved": false
+          }
+        }
+      },
+      "block_order": [
+        "discount",
+        "early_access"
+      ],
+      "settings": {}
+    },
+    "panel": {
+      "type": "ardora-member-hub",
+      "settings": {}
+    },
+    "collection": {
+      "type": "ardora-ritual-collection",
+      "settings": {}
+    }
+  },
+  "order": [
+    "card",
+    "panel",
+    "collection"
+  ]
+}

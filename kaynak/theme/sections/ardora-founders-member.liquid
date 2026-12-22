@@ -1,0 +1,189 @@
+{%- comment -%}
+  Ardora Wellness: Founders member card (digital).
+  Shows the signed-in customer's Founders card from customer metafields written by the Founders service
+  (ardora.founders_number, ardora.founders_status, ardora.founders_card_activated, ardora.founders_card_last4,
+  ardora.founders_discount_code, ardora.rewards_tier, ardora.rewards_spend_30d, ardora.rewards_to_next).
+  V8: no QR code. The physical card's 16-digit activation number is never sent to the theme; only its last
+  four digits are shown, masked, after activation.
+  The theme never decides membership: it only displays what the server stored. Without those fields it shows
+  a neutral message. Benefit blocks are rendered only when marked approved by the owner.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign m = customer.metafields.ardora
+  assign number = m.founders_number.value
+  assign is_member = false
+  if customer and number != blank
+    assign is_member = true
+  endif
+  assign preview = false
+  if request.design_mode and s.editor_preview
+    assign preview = true
+    assign is_member = true
+  endif
+  assign cap = 100
+  if is_member
+    if preview
+      assign num_label = '027'
+      assign member_name = 'Member Name'
+      assign status = 'active'
+      assign activated = true
+      assign last4 = '0000'
+      assign code = 'FOUNDER-027-PREVIEW'
+      assign tier = 'gold'
+      assign spend = 62
+      assign to_next = 38
+    else
+      assign num_label = number | prepend: '00' | slice: -3, 3
+      assign member_name = customer.name
+      assign status = m.founders_status.value | default: 'provisional'
+      assign activated = m.founders_card_activated.value
+      assign last4 = m.founders_card_last4.value
+      assign code = m.founders_discount_code.value
+      assign tier = m.rewards_tier.value
+      assign spend = m.rewards_spend_30d.value
+      assign to_next = m.rewards_to_next.value
+    endif
+  endif
+-%}
+{{ 'ardora-founders-member.css' | asset_url | stylesheet_tag }}
+{{ 'ardora-v8.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ardora-founders-member.js' | asset_url }}" defer></script>
+
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-obsidian a-fmember{% unless settings.ardora_founders_card_effects %} a-founders--static{% endunless %}"
+  style="--a-pt: {{ s.padding_top }}px; --a-pb: {{ s.padding_bottom }}px; --a-pt-m: {{ s.padding_top_mobile }}px; --a-pb-m: {{ s.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container a-fmember__grid">
+    {%- if is_member -%}
+      <div class="a-fmember__copy">
+        {%- if s.eyebrow != blank -%}<p class="a-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+        <h1 class="a-display a-fmember__title" id="a-{{ section.id }}-title">{{ s.member_heading | escape }}</h1>
+        <p class="a-lead">No. {{ num_label }} / {{ cap }}</p>
+        {%- if status == 'provisional' and s.provisional_note != blank -%}<div class="a-small a-fmember__note">{{ s.provisional_note }}</div>{%- endif -%}
+        {%- assign has_benefit = false -%}
+        {%- for block in section.blocks -%}{%- if block.settings.approved -%}{%- assign has_benefit = true -%}{%- endif -%}{%- endfor -%}
+        {%- if has_benefit -%}
+          <ul class="a-fmember__perks" role="list">
+            {%- for block in section.blocks -%}
+              {%- if block.settings.approved -%}
+                <li {{ block.shopify_attributes }}>
+                  <p class="a-h3">{{ block.settings.title | escape }}</p>
+                  {%- if block.settings.text != blank -%}<div class="a-small">{{ block.settings.text }}</div>{%- endif -%}
+                  {%- if block.settings.show_code and code != blank -%}
+                    <p class="a-fmember__code"><span class="a-caption">Your code</span> <strong>{{ code | escape }}</strong></p>
+                  {%- endif -%}
+                </li>
+              {%- endif -%}
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+        {%- if s.show_tier and tier != blank -%}
+          {%- liquid
+            assign t_label = tier | capitalize
+            assign p = 1
+            if to_next != blank and to_next > 0
+              assign total = spend | plus: to_next
+              assign p = spend | times: 1.0 | divided_by: total
+            endif
+          -%}
+          <div class="a-tier" style="--p: {{ p }}; margin-top: 4rem;">
+            <span class="a-tier__badge"><i aria-hidden="true"></i>{{ t_label }} tier</span>
+            <div class="a-tier__bar" role="progressbar" aria-label="Progress to next tier" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p | times: 100 | round }}"><span></span></div>
+            <p class="a-small">{% if to_next != blank and to_next > 0 %}{{ to_next | times: 100 | money_without_trailing_zeros }} more in eligible purchases within 30 days to reach the next tier.{% else %}You are in our highest tier.{% endif %}</p>
+            {%- if s.rewards_page != blank -%}<a class="a-btn a-btn--link" href="{{ s.rewards_page.url }}">Your monthly rewards</a>{%- endif -%}
+          </div>
+        {%- endif -%}
+      </div>
+      <div class="a-fmember__visual">
+        <ardora-member-card class="a-fcard-wrap a-mcard" data-reveal="{{ s.reveal_animation }}">
+          <div class="a-mcard__inner">
+            <div class="a-fcard a-mcard__face a-mcard__front" role="img" aria-label="Founders card number {{ num_label }} of {{ cap }} for {{ member_name | escape }}">
+              <span class="a-fcard__watermark" aria-hidden="true">{% render 'ardora-logo', kind: 'emblem-detailed', color: 'gold', width: 320, alt: '' %}</span>
+              <span class="a-mcard__holo" aria-hidden="true"></span>
+              <span class="a-fcard__glare" aria-hidden="true"></span>
+              <span class="a-fcard__row"><span class="a-fcard__emblem">{% render 'ardora-logo', kind: 'emblem', color: 'gold', width: 40, alt: '' %}</span><span class="a-fcard__label">Founders</span></span>
+              <span class="a-fcard__main">
+                <span class="a-mcard__name">{{ member_name | escape }}</span>
+                <span class="a-fcard__no">No. {{ num_label }} / {{ cap }}</span>
+              </span>
+              <span class="a-fcard__row"><span class="a-fcard__wordmark">{% render 'ardora-logo', kind: 'wordmark', color: 'gold', width: 96, alt: '' %}</span><span class="a-fcard__label">{{ s.card_year | escape }}</span></span>
+            </div>
+            <div class="a-fcard a-mcard__face a-mcard__back" aria-hidden="true">
+              <span class="a-fcard__label">Membership number</span>
+              <span class="a-mcard__digits">{% if activated and last4 != blank %}&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; {{ last4 | escape }}{% else %}&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;{% endif %}</span>
+              <span class="a-mcard__legal">Membership number. Not a payment card.</span>
+              {%- if activated -%}
+                <span class="a-mcard__state a-mcard__state--on">Card activated</span>
+              {%- else -%}
+                <span class="a-mcard__state a-mcard__state--off">Not activated yet</span>
+              {%- endif -%}
+            </div>
+          </div>
+        </ardora-member-card>
+        <button type="button" class="a-btn a-btn--outline a-mcard__flip" aria-pressed="false" data-flip>Show card back</button>
+        {%- unless activated -%}
+          {%- if s.activate_page != blank -%}<a class="a-btn a-btn--gold" href="{{ s.activate_page.url }}">Activate your card</a>{%- endif -%}
+        {%- endunless -%}
+      </div>
+    {%- else -%}
+      <div class="a-fmember__copy a-fmember__copy--empty">
+        {%- if s.eyebrow != blank -%}<p class="a-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+        <h1 class="a-display a-fmember__title" id="a-{{ section.id }}-title">{{ s.guest_heading | escape }}</h1>
+        {%- if customer -%}
+          <div class="a-lead">{{ s.no_card_text }}</div>
+          {%- if s.founders_page != blank -%}<div class="a-btn-row"><a class="a-btn a-btn--gold" href="{{ s.founders_page.url }}">About Founders 100</a></div>{%- endif -%}
+        {%- else -%}
+          <div class="a-lead">{{ s.guest_text }}</div>
+          <div class="a-btn-row"><a class="a-btn a-btn--gold" href="{{ routes.account_login_url }}">Sign in</a></div>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Ardora Founders card",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    { "type": "paragraph", "content": "Shows the signed-in customer's digital Founders card. Membership data comes only from the Founders service (customer metafields ardora.founders_*). The theme cannot grant or change a membership." },
+    { "type": "checkbox", "id": "editor_preview", "label": "Show a sample card in the editor", "default": true, "info": "Editor only. Customers never see sample data." },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Founders 100" },
+    { "type": "text", "id": "member_heading", "label": "Heading for members", "default": "Your Founders card" },
+    { "type": "text", "id": "card_year", "label": "Year on card", "default": "2027" },
+    { "type": "richtext", "id": "provisional_note", "label": "Note while membership is provisional", "info": "V8: membership is permanent from the start, so this note normally never shows." },
+    { "type": "page", "id": "activate_page", "label": "Activate your card page" },
+    { "type": "checkbox", "id": "show_tier", "label": "Show Monthly Rewards tier", "default": false, "info": "Turn on only after Monthly Rewards is approved and the service writes the tier." },
+    { "type": "page", "id": "rewards_page", "label": "Monthly Rewards page" },
+    { "type": "select", "id": "reveal_animation", "label": "Card opening animation", "default": "once", "options": [ { "value": "once", "label": "First visit in a session" }, { "value": "always", "label": "Every visit" }, { "value": "off", "label": "Off" } ] },
+    { "type": "header", "content": "Not a member" },
+    { "type": "text", "id": "guest_heading", "label": "Heading", "default": "Founders 100" },
+    { "type": "richtext", "id": "guest_text", "label": "Text when signed out", "default": "<p>Sign in to see your Founders card.</p>" },
+    { "type": "richtext", "id": "no_card_text", "label": "Text when signed in without a card", "default": "<p>There is no Founders card on this account yet.</p>" },
+    { "type": "page", "id": "founders_page", "label": "Founders 100 page" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Top", "default": 160 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 240, "step": 8, "unit": "px", "label": "Bottom", "default": 120 },
+    { "type": "range", "id": "padding_top_mobile", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Top (mobile)", "default": 112 },
+    { "type": "range", "id": "padding_bottom_mobile", "min": 0, "max": 200, "step": 8, "unit": "px", "label": "Bottom (mobile)", "default": 80 }
+  ],
+  "blocks": [
+    {
+      "type": "benefit",
+      "name": "Benefit",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title" },
+        { "type": "richtext", "id": "text", "label": "Text" },
+        { "type": "checkbox", "id": "approved", "label": "Approved and live", "default": false, "info": "Hidden from customers until ticked. Do not tick benefits that are not yet decided." },
+        { "type": "checkbox", "id": "show_code", "label": "Show the member's discount code", "default": false }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [ { "name": "Ardora Founders card" } ]
+}
+{% endschema %}

@@ -1,0 +1,28 @@
+/*
+ * ------------------------------------------------------------
+ * Ardora Wellness template. Generated for the development theme.
+ * Edit in the Shopify theme editor; the editor rewrites this file.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "atelier": {
+      "type": "ardora-gift-atelier",
+      "settings": {
+        "padding_top": 200,
+        "padding_top_mobile": 140
+      }
+    },
+    "content": {
+      "type": "ardora-rich-content",
+      "settings": {
+        "source": "page",
+        "draft_notice": true
+      }
+    }
+  },
+  "order": [
+    "atelier",
+    "content"
+  ]
+}

@@ -1,0 +1,14 @@
+/*
+ * Ardora Wellness V8 template. Assign it to a page in Shopify admin (Online Store > Pages) after approval.
+ */
+{
+  "sections": {
+    "saved": {
+      "type": "ardora-saved",
+      "settings": {}
+    }
+  },
+  "order": [
+    "saved"
+  ]
+}

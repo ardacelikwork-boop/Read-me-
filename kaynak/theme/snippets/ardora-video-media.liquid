@@ -1,0 +1,71 @@
+{%- comment -%}
+  Ardora cinematic video media (used by Hero and Video sections).
+  Only Shopify-hosted videos uploaded by the owner are used. No external or stock video.
+  Accepts:
+  - video_desktop, video_mobile: Shopify video objects (mobile falls back to desktop)
+  - poster: image shown before playback, for reduced motion and without JavaScript
+  - autoplay: muted autoplay when visible (also needs Ardora Design Settings > Video muted autoplay)
+  - loop, controls: booleans
+  - position: object-position for mobile crop (e.g. 'center', '30% 50%')
+  - eager: true above the fold
+  - label: accessible description of the video
+{%- endcomment -%}
+{%- liquid
+  assign vd = video_desktop | default: video_mobile
+  assign vm = video_mobile | default: video_desktop
+  assign src_d = ''
+  assign best = 0
+  for source in vd.sources
+    if source.mime_type == 'video/mp4' and source.height <= 1080 and source.height > best
+      assign best = source.height
+      assign src_d = source.url
+    endif
+  endfor
+  assign src_m = ''
+  assign best = 0
+  for source in vm.sources
+    if source.mime_type == 'video/mp4' and source.height <= 720 and source.height > best
+      assign best = source.height
+      assign src_m = source.url
+    endif
+  endfor
+  if src_m == blank
+    assign src_m = src_d
+  endif
+  assign poster_image = poster | default: vd.preview_image
+  assign can_autoplay = false
+  if autoplay and settings.ardora_video_autoplay and settings.ardora_motion_intensity != 'off'
+    assign can_autoplay = true
+  endif
+-%}
+<ardora-video
+  class="a-video"
+  data-autoplay="{{ can_autoplay }}"
+  style="--a-obj-pos: {{ position | default: 'center' }};"
+>
+  <div class="a-video__poster">
+    {%- if poster_image != blank -%}
+      {%- render 'ardora-image', image: poster_image, eager: eager, alt: '' -%}
+    {%- endif -%}
+  </div>
+  {%- if src_d != blank -%}
+    <video
+      class="a-video__el"
+      muted
+      playsinline
+      {% if loop %}loop{% endif %}
+      preload="none"
+      {% if poster_image != blank %}poster="{{ poster_image | image_url: width: 1600 }}"{% endif %}
+      data-src-desktop="{{ src_d }}"
+      data-src-mobile="{{ src_m }}"
+      {% if label != blank %}aria-label="{{ label | escape }}"{% else %}aria-hidden="true"{% endif %}
+    ></video>
+    {%- if controls -%}
+      <button type="button" class="a-video__toggle" aria-pressed="false" hidden>
+        <span class="a-video__icon-pause">{% render 'ardora-icon', icon: 'pause', class: 'a-icon--sm' %}</span>
+        <span class="a-video__icon-play">{% render 'ardora-icon', icon: 'play', class: 'a-icon--sm' %}</span>
+        <span class="a-video__toggle-label">Play film</span>
+      </button>
+    {%- endif -%}
+  {%- endif -%}
+</ardora-video>

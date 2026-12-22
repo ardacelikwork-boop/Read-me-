@@ -1,0 +1,161 @@
+{%- comment -%}
+  Ardora Wellness: Ardora newsletter.
+  Shopify-native customer form (newsletter tag). No third-party service.
+{%- endcomment -%}
+<section
+  id="a-{{ section.id }}"
+  class="a-section a-theme-{{ section.settings.color_theme }} a-newsletter"
+  style="--a-pt: {{ section.settings.padding_top }}px; --a-pb: {{ section.settings.padding_bottom }}px; --a-pt-m: {{ section.settings.padding_top_mobile }}px; --a-pb-m: {{ section.settings.padding_bottom_mobile }}px;"
+  aria-labelledby="a-{{ section.id }}-title"
+>
+  <div class="a-container a-container--narrow a-center">
+    {%- if section.settings.eyebrow != blank -%}<p class="a-eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+    {%- if section.settings.heading != blank -%}<h2 class="a-h1" id="a-{{ section.id }}-title">{{ section.settings.heading }}</h2>{%- endif -%}
+    {%- if section.settings.text != blank -%}<div class="a-lead a-measure" style="margin-top: 1.6rem">{{ section.settings.text }}</div>{%- endif -%}
+    {%- assign form_id = 'ArdoraNewsletter-' | append: section.id -%}
+    {%- form 'customer', id: form_id, class: 'a-newsletter__form' -%}
+      <input type="hidden" name="contact[tags]" value="newsletter">
+      <div class="a-inline-form">
+        <label class="a-sr" for="ArdoraNewsletterEmail-{{ section.id }}">Email address</label>
+        <input
+          class="a-input"
+          id="ArdoraNewsletterEmail-{{ section.id }}"
+          type="email"
+          name="contact[email]"
+          value="{{ form.email }}"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          required
+          placeholder="Email address"
+          {% if form.errors %}aria-invalid="true" aria-describedby="ArdoraNewsletterMsg-{{ section.id }}"{% endif %}
+        >
+        <button type="submit" class="a-btn">{{ section.settings.button_label | escape }}</button>
+      </div>
+      <div id="ArdoraNewsletterMsg-{{ section.id }}" role="status">
+        {%- if form.errors -%}
+          <p class="a-form-msg a-form-msg--error">{{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}</p>
+        {%- elsif form.posted_successfully? -%}
+          <p class="a-form-msg a-form-msg--success">{{ section.settings.success_message | escape }}</p>
+        {%- endif -%}
+      </div>
+      {%- if section.settings.consent != blank -%}<div class="a-small a-newsletter__consent">{{ section.settings.consent }}</div>{%- endif -%}
+    {%- endform -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Ardora newsletter",
+  "tag": "div",
+  "class": "ardora-section-wrapper",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Letters from Ardora"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Join the ritual"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>Occasional notes on new arrivals and rituals.</p>"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label",
+      "default": "Subscribe"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Success message",
+      "default": "Thank you. You are on the list."
+    },
+    {
+      "type": "richtext",
+      "id": "consent",
+      "label": "Consent note",
+      "default": "<p>By subscribing you agree to receive marketing emails from Ardora Wellness. You can unsubscribe at any time. See our Privacy Policy.</p>",
+      "info": "Link to your Privacy Policy here once it is published."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "color_theme",
+      "label": "Color theme",
+      "default": "stone",
+      "options": [
+        {
+          "value": "ivory",
+          "label": "Ivory (light)"
+        },
+        {
+          "value": "obsidian",
+          "label": "Obsidian (dark)"
+        },
+        {
+          "value": "stone",
+          "label": "Warm Stone"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom spacing, desktop",
+      "min": 0,
+      "max": 200,
+      "step": 8,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom spacing, mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ardora newsletter"
+    }
+  ]
+}
+{% endschema %}
