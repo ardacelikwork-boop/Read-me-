@@ -1,0 +1,99 @@
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.13.18
+[manager]	WARNING	Test in comment: runs is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: this is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: project is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: s is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: own is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: commands is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: own is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: local is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: server is not a test name or id, ignoring
+[tester]	WARNING	nosec encountered (B603), but no failed test on file tools/restore_drill.py:47
+[tester]	WARNING	nosec encountered (B603), but no failed test on file tools/restore_drill.py:106
+[tester]	WARNING	nosec encountered (B603), but no failed test on file tools/restore_drill.py:106
+[tester]	WARNING	nosec encountered (B603), but no failed test on file tools/restore_drill.py:106
+Run started:2026-12-22 03:22:23.049706+00:00
+
+Test results:
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: tools/build_v87_data.py:81:4
+80	                     "date": note.get("date"), "decision": "pending" if status == "decision_external" else None})
+81	    assert len(rows) == 73 and len({r["id"] for r in rows}) == 73, len(rows)
+82	    counts = {}
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: tools/faq83.py:38:4
+37	        order.append(k)
+38	    assert len(blocks) <= 50, (sid, len(blocks))
+39	    j["sections"][sid]["blocks"], j["sections"][sid]["block_order"] = blocks, order
+
+--------------------------------------------------
+>> Issue: [B311:blacklist] Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+   Severity: Low   Confidence: High
+   CWE: CWE-330 (https://cwe.mitre.org/data/definitions/330.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b311-random
+   Location: tools/local_parity.py:201:10
+200	                scen.append({"name": sc["name"], "ops": sc["ops"]})
+201	    rng = random.Random(a.seed)
+202	    for i in range(a.random):
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: tools/migration_dryrun.py:5:0
+4	3) V8.5 code opens the upgraded files again (rollback without restore);  4) restore the backup with V8.6 code."""
+5	import json, subprocess, sys, os
+6	v85, v86, work = sys.argv[1:4]
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: tools/migration_dryrun.py:9:10
+8	def run(code_dir, src):
+9	    out = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r)\n" % code_dir + src], capture_output=True, text=True, cwd=work)
+10	    if out.returncode: raise SystemExit(out.stderr)
+
+--------------------------------------------------
+>> Issue: [B311:blacklist] Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+   Severity: Low   Confidence: High
+   CWE: CWE-330 (https://cwe.mitre.org/data/definitions/330.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b311-random
+   Location: tools/profit_sweep.py:6:6
+5	
+6	rnd = random.Random(87)
+7	def m(lo, hi): return f"{rnd.randint(lo, hi) / 100:.2f}"
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 959
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 4
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 6
+		Medium: 0
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 6
+Files skipped (0):

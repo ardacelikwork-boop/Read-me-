@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="ardora-mode" content="demo">
-<title>Ardora Owner Panel · V8.9 local</title>
+<title>Ardora Owner Panel · V9.0 local</title>
 <style>
 :root{--ob:#0E0D0C;--ob2:#1A1A1A;--gold:#D7B98A;--gold2:#B8975F;--ivory:#FAF8F4;--stone:#D5CCBF;--ink:#1A1A1A;--mute:#5E5850;
 --ok:#2F6B45;--warn:#8A5A00;--bad:#9B2C2C;--line:#E4DCCF;--r:10px}
@@ -68,15 +68,18 @@ nav.side .menu-toggle{display:none;width:auto}
 </style>
 </head>
 <body>
-<div id="login" class="login hide">
+<main id="login" class="login hide">
   <h1>Ardora Owner Panel</h1>
-  <p class="muted">Local simulation. Paste the staff token printed by <code>admin_server.py --demo</code>. Tokens are kept in this tab only.</p>
-  <form id="loginForm"><label class="f"><span>Staff token</span><input id="tokenIn" type="password" autocomplete="off" required></label>
+  <p class="muted">Local simulation. Sign in with your staff id and access key. Owners also confirm a 6-digit code from an authenticator app.</p>
+  <form id="loginForm"><label class="f"><span>Staff id</span><input id="staffIn" autocomplete="username" autocapitalize="none" required></label>
+  <label class="f"><span>Access key</span><input id="tokenIn" type="password" autocomplete="current-password" required></label>
+  <div id="mfaBox" class="hide"><div id="mfaSetup"></div><label class="f"><span>6-digit code or recovery code</span><input id="codeIn" autocomplete="one-time-code" maxlength="20"></label></div>
   <p><button class="btn gold" type="submit">Sign in</button></p><p id="loginErr" class="err" role="alert"></p></form>
-</div>
+  <div id="recBox" class="hide"></div>
+</main>
 <div class="app hide" id="app">
   <nav class="side" id="side" aria-label="Owner panel sections">
-    <div class="brand">ARDORA<small>Owner panel · V8.9 local</small></div>
+    <div class="brand">ARDORA<small>Owner panel · V9.0 local</small></div>
     <button class="btn ghost small menu-toggle" id="menuBtn" aria-expanded="false" aria-controls="side">Menu</button>
     <ul id="nav"></ul>
     <div class="who" id="who"></div>
@@ -105,6 +108,7 @@ var DATA = {launch: J("data-launch"), media: J("data-media"), seo: J("data-seo")
 var SECTIONS = [["overview","Overview"],["catalog","Catalog & Pricing"],["profit","Profit Lab"],["founders","Founders 100"],
   ["club","Member Club"],["rewards","Monthly Rewards"],["inventory","Inventory & Fulfillment"],["local","Local Inventory"],["media","Media"],
   ["launch","Launch Readiness"],["audit","Audit Log"]];
+if (MODE === "server") SECTIONS.push(["security","Staff & Security"]);
 var esc = function(s){ return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
 var $ = function(s, r){ return (r || document).querySelector(s); };
 var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -112,18 +116,32 @@ function toast(msg, bad){ var s = $("#status"); s.textContent = msg; s.className
 function errMsg(e){ return (e && (e.message || e.error)) || "Something went wrong"; }
 
 /* ------------------------------------------------------------ backends */
-function ServerBackend(token){
+/* The session lives in an HttpOnly cookie that page scripts can't read; the CSRF value is kept in memory only. */
+function ServerBackend(){
+  var csrf = "";
   this.call = function(method, path, body){
-    var opt = {method: method, headers: {"Authorization": "Bearer " + token}};
-    if (method === "POST"){ opt.headers["Content-Type"] = "application/json"; opt.headers["X-Ardora-Ops"] = "1"; opt.body = JSON.stringify(body || {}); }
-    return fetch(path, opt).then(function(r){ return r.json().then(function(j){ if (!r.ok){ var e = new Error(j.message || j.error); e.code = j.error; e.status = r.status; e.fields = j.fields; throw e; } return j; }); });
+    var opt = {method: method, headers: {}, credentials: "same-origin"};
+    if (method === "POST"){ opt.headers = {"Content-Type": "application/json", "X-Ardora-Ops": "1", "X-CSRF-Token": csrf}; opt.body = JSON.stringify(body || {}); }
+    return fetch(path, opt).then(function(r){ return r.json().then(function(j){
+      if (!r.ok){ var e = new Error(j.message || j.error); e.code = j.error; e.status = r.status; e.fields = j.fields; if (r.status === 401 && ME){ ME = null; showLogin("Your session ended. Sign in again."); } throw e; }
+      if (j.csrf) csrf = j.csrf; return j; }); });
   };
+}
+/* Every stock and sale change carries a request id. The same change sent again (double click, lost answer) keeps its id
+   until the server has clearly answered, so it can only happen once. */
+var SENDING = {};
+function requestId(){ return "web-" + Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function(b){ return ("0" + b.toString(16)).slice(-2); }).join(""); }
+function send(path, body){
+  var k = path + JSON.stringify(body), s = SENDING[k] || (SENDING[k] = {id: requestId()});
+  if (!s.wait) s.wait = call("POST", path, Object.assign({request_id: s.id}, body)).then(function(r){ delete SENDING[k]; return r; },
+    function(e){ s.wait = null; if (e.status && e.status < 500 && e.status !== 401 && e.status !== 429) delete SENDING[k]; throw e; });
+  return s.wait;
 }
 
 /* In-browser demo backend: same routes, kept in localStorage. Real permission checks run on the server; here the
    role switch only shows what each role would see. */
 function DemoBackend(){
-  var KEY = "ardora-ops-demo-v87", st;
+  var KEY = "ardora-ops-demo-v90", st;
   var CAN = {view:["owner","operator","viewer"], edit:["owner","operator"], approve:["owner"], rollback:["owner"], import_apply:["owner"], export:["owner","operator"], cards:["owner","operator"], cards_owner:["owner"], local:["owner","operator"], local_owner:["owner"]};
   var LI = window.ArdoraLocal;
   function snSkus(){ var o = []; (st ? st.products : P.SAMPLE_CATALOG.map(function(r){ return {sku:r[0], source_sku:r[0]}; })).forEach(function(p){ o.push(p.sku); if (p.source_sku && o.indexOf(p.source_sku) < 0) o.push(p.source_sku); }); return o; }
@@ -321,7 +339,7 @@ function buildReport(products, rules){
 /* ------------------------------------------------------------ app state */
 var api, ME = null, CURRENT = "overview";
 function call(m, p, b){ return api.call(m, p, b); }
-function download(name, text, type){ var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type:type || "application/json"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function download(name, text, type){ var a = document.createElement("a"); a.hidden = true; a.href = URL.createObjectURL(new Blob([text], {type:type || "application/json"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 function can(p){ return ME && ME.can.indexOf(p) >= 0; }
 function statusPill(s){ var map = {verified:"ok", draft:"warn", unknown:"bad", meets_target:"ok", below_target:"warn", loss:"bad", breakeven:"warn", no_revenue:"bad", incomplete:"bad", approved_demo:"ok", pending:"warn", draft_rule:"", rejected:"bad", done:"ok", dev_test:"warn", decision_external:"warn", waiting:"", activated:"ok", in_review:"bad", lost_cancelled:"bad"}; return '<span class="pill ' + (map[s] || "") + '">' + esc(String(s).replace(/_/g, " ")) + "</span>"; }
 
@@ -331,7 +349,7 @@ function renderNav(){
 }
 function go(id){ CURRENT = id; location.hash = id; renderNav(); $("#title").textContent = SECTIONS.filter(function(s){ return s[0] === id; })[0][1]; $("#topActions").innerHTML = ""; $("#view").innerHTML = '<p class="muted">Loading…</p>'; (VIEWS[id] || VIEWS.overview)().then(fixScroll).catch(function(e){ $("#view").innerHTML = '<p class="err" role="alert">' + esc(errMsg(e)) + "</p>"; }); $("#main").focus({preventScroll:true}); }
 function refresh(){ go(CURRENT); }
-function fixScroll(){ $$(".panel, #plOut, #lTable").forEach(function(el){ if (el.scrollWidth > el.clientWidth + 1){ el.tabIndex = 0; el.setAttribute("role", "region"); if (!el.getAttribute("aria-label")){ var h = el.querySelector("h2,h3"); el.setAttribute("aria-label", (h ? h.textContent : "Scrollable table") + " (scrolls sideways)"); } } }); }
+function fixScroll(){ $$(".panel, #plOut, #lTable").forEach(function(el){ if (el.scrollWidth > el.clientWidth + 1){ el.tabIndex = 0; el.setAttribute("role", "region"); if (!el.getAttribute("aria-label")){ var h = el.querySelector("h2,h3"); var name = (h ? h.textContent : "Scrollable table") + " (scrolls sideways)", n = 1, label = name; while ($$("[aria-label]").some(function(o){ return o.getAttribute("aria-label") === label; })) label = name + " " + (++n); el.setAttribute("aria-label", label); } } }); }
 window.addEventListener("resize", function(){ clearTimeout(fixScroll.t); fixScroll.t = setTimeout(fixScroll, 150); });
 
 var VIEWS = {};
@@ -361,7 +379,7 @@ VIEWS.catalog = function(){
     $("#repBtn").onclick = function(){ call("GET","/api/report").then(function(r){ download("ardora-ops-report.html", r.html, "text/html"); toast("Report downloaded."); }).catch(function(e){ toast(errMsg(e), true); }); };
     var ed = can("edit");
     var h = '<p class="def">Source SKU is locked (Selfnamed reference). Empty cost = unknown, never 0. "Verified" needs a source (invoice) and a date. A new number on a verified cost falls back to draft. Saving uses the version you loaded: if someone else saved first you get a conflict instead of overwriting.</p>' +
-      '<div class="panel"><table><thead><tr><th>SKU / source</th><th>Supplier reference</th><th class="num">Draft price</th><th class="num">Unit cost</th><th>Cost status</th><th>Source</th><th>Date</th><th class="num">Packaging</th><th class="num">Shipping</th><th class="num">Stock</th><th>Images</th><th>v</th><th></th></tr></thead><tbody>' +
+      '<div class="panel"><table><thead><tr><th>SKU / source</th><th>Supplier reference</th><th class="num">Draft price</th><th class="num">Unit cost</th><th>Cost status</th><th>Source</th><th>Date</th><th class="num">Packaging</th><th class="num">Shipping</th><th class="num">Stock</th><th>Images</th><th>v</th><th><span class=sr>Actions</span></th></tr></thead><tbody>' +
       prods.map(function(p){ var d = ed ? "" : " disabled";
         return '<tr data-sku="' + esc(p.sku) + '" data-v="' + p.version + '"><td><b>' + esc(p.sku) + '</b><br><span class="muted" title="Selfnamed source SKU, locked">🔒 ' + esc(p.source_sku) + "</span> " + (p.kind === "set" ? '<span class="pill">set</span>' : "") + "</td><td>" + esc(p.name_ref) + "</td>" +
           cell("price_draft", p.price_draft, d, "Draft price " + p.sku) + cell("unit_cost", p.unit_cost, d, "Unit cost " + p.sku) +
@@ -399,7 +417,7 @@ function saveRow(tr, prods){
 function showHistory(sku){
   call("GET","/api/history?entity=product&key=" + encodeURIComponent(sku)).then(function(h){
     var cur = h.length ? h[h.length - 1].version : 0;
-    $("#histBox").innerHTML = '<div class="panel"><h3 style="margin-top:0">History · ' + esc(sku) + "</h3><table><tr><th>v</th><th>By</th><th>Reason</th><th class=\"num\">Cost</th><th>Status</th><th class=\"num\">Price</th><th></th></tr>" +
+    $("#histBox").innerHTML = '<div class="panel"><h3 style="margin-top:0">History · ' + esc(sku) + "</h3><table><tr><th>v</th><th>By</th><th>Reason</th><th class=\"num\">Cost</th><th>Status</th><th class=\"num\">Price</th><th><span class=sr>Actions</span></th></tr>" +
       h.slice().reverse().map(function(x){ return "<tr><td>" + x.version + "</td><td>" + esc(x.actor) + "</td><td>" + esc(x.reason) + '</td><td class="num">' + esc(x.data.unit_cost || "unknown") + "</td><td>" + esc(x.data.cost_status) + '</td><td class="num">' + esc(x.data.price_draft || "-") + "</td><td>" + (x.version < cur && can("rollback") ? '<button class="btn ghost small" data-rb="' + x.version + '">Roll back to v' + x.version + "</button>" : "") + "</td></tr>"; }).join("") + "</table></div>";
     $$("#histBox [data-rb]").forEach(function(b){ b.onclick = function(){ call("POST","/api/products/" + sku + "/rollback",{to_version:+b.dataset.rb, expected_version:cur}).then(function(r){ toast(sku + " rolled back (new version " + r.version + ")."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; });
     $("#histBox").scrollIntoView({block:"nearest"});
@@ -434,7 +452,7 @@ VIEWS.profit = function(){
     $("#view").innerHTML = '<p class="def">Example inputs from the previous price plan. Not invoices, not approved prices. Every number is editable; enter real invoices on Sunday. Contribution margin = contribution ÷ revenue (net product + shipping charged, tax excluded). The 30% target is a contribution margin, not a guaranteed net profit. The fixed payment fee is applied once per order.</p>' +
       '<div class="split"><div><div class="panel"><h2 style="margin-top:0">Basket</h2><div class="row" style="margin-bottom:8px">' + quick.map(function(q){ return '<button class="btn ghost small" data-q="' + q[1] + '">' + q[0] + "</button>"; }).join("") +
       '<button class="btn ghost small" data-th="99.99">$99.99</button><button class="btn ghost small" data-th="100.00">$100.00</button><button class="btn ghost small" data-th="100.01">$100.01</button></div>' +
-      '<table id="plLines"><thead><tr><th>SKU</th><th class="num">Qty</th><th class="num">Price $</th><th class="num">Unit cost $</th><th class="num">Item disc %</th><th>Free</th><th></th></tr></thead><tbody></tbody></table>' +
+      '<table id="plLines"><thead><tr><th>SKU</th><th class="num">Qty</th><th class="num">Price $</th><th class="num">Unit cost $</th><th class="num">Item disc %</th><th>Free</th><th><span class=sr>Actions</span></th></tr></thead><tbody></tbody></table>' +
       '<p class="row"><select id="plAdd" aria-label="Add product">' + prods.map(function(p){ return '<option value="' + esc(p.sku) + '">' + esc(p.sku + " · " + p.name_ref) + "</option>"; }).join("") + '</select><button class="btn small" id="plAddBtn">Add line</button></p>' +
       '<h3>Discount</h3><div class="grid"><label class="f"><span>Order discount</span><select id="od_kind"><option value="none">none</option><option value="pct">percent</option><option value="fixed">fixed $</option></select></label>' +
       '<label class="f"><span>Value</span><input id="od_value" inputmode="decimal"></label><label class="f"><span>Combine with item discounts</span><select id="discount_mode"><option value="stack">stack</option><option value="best">best one only</option></select></label>' +
@@ -562,7 +580,7 @@ VIEWS.rewards = function(){
   return Promise.all([call("GET","/api/rules"), call("GET","/api/products")]).then(function(r){
     var rules = r[0], ed = can("edit");
     $("#view").innerHTML = '<p class="def">Draft → submit → owner approval (demo only) → <b>activation disabled</b>. Minimum basket, point value, level thresholds and budget are your decisions (E06/E08); until they are filled, demo approval is refused. An approved version is never edited: a change makes a new draft and the approved one stays in history. Existing program rules in the code are not changed.</p>' +
-      '<div class="split"><div class="panel"><h2 style="margin-top:0">Rules</h2>' + (rules.length ? '<table><thead><tr><th>Rule</th><th>Month</th><th>State</th><th>Decisions pending</th><th>Used</th><th></th></tr></thead><tbody>' + rules.map(function(x){ return '<tr data-r="' + esc(x.rule_id) + '"><td><b>' + esc(x.rule_id) + "</b><br><span class=\"muted\">" + esc(x.data.title) + " · v" + x.version + "</span></td><td>" + esc(x.data.month) + "</td><td>" + statusPill(x.state) + "</td><td>" + esc(x.decisions_pending.join("; ") || "—") + "</td><td>" + x.usage.qty + " / $" + esc(x.usage.usd) + '</td><td class="row">' +
+      '<div class="split"><div class="panel"><h2 style="margin-top:0">Rules</h2>' + (rules.length ? '<table><thead><tr><th>Rule</th><th>Month</th><th>State</th><th>Decisions pending</th><th>Used</th><th><span class=sr>Actions</span></th></tr></thead><tbody>' + rules.map(function(x){ return '<tr data-r="' + esc(x.rule_id) + '"><td><b>' + esc(x.rule_id) + "</b><br><span class=\"muted\">" + esc(x.data.title) + " · v" + x.version + "</span></td><td>" + esc(x.data.month) + "</td><td>" + statusPill(x.state) + "</td><td>" + esc(x.decisions_pending.join("; ") || "—") + "</td><td>" + x.usage.qty + " / $" + esc(x.usage.usd) + '</td><td class="row">' +
         '<button class="btn ghost small" data-act="edit">Edit</button>' + (x.state === "draft" ? '<button class="btn small" data-act="submit"' + (ed ? "" : " disabled") + ">Submit</button>" : "") +
         (x.state === "pending" ? '<button class="btn gold small" data-act="approve_demo"' + (can("approve") ? "" : " disabled") + '>Approve (demo)</button><button class="btn ghost small" data-act="reject"' + (can("approve") ? "" : " disabled") + ">Reject</button>" : "") +
         (x.state === "approved_demo" ? '<button class="btn ghost small" data-act="reserve_sim">Simulate 1 use</button>' : "") +
@@ -587,7 +605,7 @@ VIEWS.rewards = function(){
     $$("tr[data-r] [data-act]").forEach(function(b){ b.onclick = function(){ var id = b.closest("tr").dataset.r, x = rules.filter(function(y){ return y.rule_id === id; })[0], a = b.dataset.act;
       if (a === "edit"){ var d = x.data; $("#r_id").value = id; $("#r_id").readOnly = true; $("#r_ver").value = x.version; $("#ruleFormTitle").textContent = "Edit " + id + " (v" + x.version + ", " + x.state + ")"; $("#r_title").value = d.title || ""; $("#r_month").value = d.month || ""; $$(".r_aud").forEach(function(c){ c.checked = (d.audience || []).indexOf(c.value) >= 0; });
         $("#r_min").value = d.min_net_spend || ""; $("#r_type").value = d.reward_type; $("#r_gift").value = d.gift_sku || ""; $("#r_points").value = d.points || ""; $("#r_disc").value = d.discount_value || ""; $("#r_budget").value = d.budget || ""; $("#r_qty").value = d.quantity || ""; $("#r_cost").value = d.unit_cost || ""; $("#r_cstat").value = d.cost_status; $("#r_from").value = d.valid_from || ""; $("#r_to").value = d.valid_to || ""; $("#r_comb").value = d.combine; $("#r_title").focus(); return; }
-      if (a === "hist") return call("GET","/api/history?entity=rule&key=" + encodeURIComponent(id)).then(function(h){ $("#ruleHist").innerHTML = "<h3>History · " + esc(id) + "</h3><table><tr><th>v</th><th>State</th><th>By</th><th>Reason</th><th></th></tr>" + h.slice().reverse().map(function(v){ return "<tr><td>" + v.version + "</td><td>" + statusPill(v.state || "-") + "</td><td>" + esc(v.actor) + "</td><td>" + esc(v.reason) + "</td><td>" + (v.version < x.version && can("rollback") ? '<button class="btn ghost small" data-rv="' + v.version + '">Copy v' + v.version + " into new draft</button>" : "") + "</td></tr>"; }).join("") + "</table>";
+      if (a === "hist") return call("GET","/api/history?entity=rule&key=" + encodeURIComponent(id)).then(function(h){ $("#ruleHist").innerHTML = "<h3>History · " + esc(id) + "</h3><table><tr><th>v</th><th>State</th><th>By</th><th>Reason</th><th><span class=sr>Actions</span></th></tr>" + h.slice().reverse().map(function(v){ return "<tr><td>" + v.version + "</td><td>" + statusPill(v.state || "-") + "</td><td>" + esc(v.actor) + "</td><td>" + esc(v.reason) + "</td><td>" + (v.version < x.version && can("rollback") ? '<button class="btn ghost small" data-rv="' + v.version + '">Copy v' + v.version + " into new draft</button>" : "") + "</td></tr>"; }).join("") + "</table>";
         $$("#ruleHist [data-rv]").forEach(function(bb){ bb.onclick = function(){ call("POST","/api/rules/" + id + "/rollback",{to_version:+bb.dataset.rv, expected_version:x.version}).then(function(){ toast("Rolled back into a new draft."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; }); });
       var body = a === "reserve_sim" ? {qty:1} : {expected_version:x.version};
       call("POST","/api/rules/" + id + "/" + a, body).then(function(res){ toast(a === "reserve_sim" ? "Simulated use: " + res.used_qty + " used, $" + res.used_usd : id + " is now " + res.state.replace(/_/g, " ") + "."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; });
@@ -607,7 +625,9 @@ VIEWS.inventory = function(){
 var LI_PAY = {cash:"Cash", card:"Card (POS)", link:"Payment link"}, LI_METHOD = {pickup:"Pickup", hand:"Hand delivery", uber:"Uber"};
 function usd(v){ return v === null || v === undefined ? "—" : "$" + v; }
 function liPill(s){ var m = {open:"warn", completed:"ok", cancelled:"", refunded:"bad", receive:"ok", sale:"", decrease:"warn", correct:"warn", "return":"ok"}; return '<span class="pill ' + (m[s] || "") + '">' + esc(s) + "</span>"; }
-function liCsv(rows){ return rows.map(function(r){ return r.map(function(c){ c = c === null || c === undefined ? "" : String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n") + "\n"; }
+function liCsv(rows){ return rows.map(function(r){ return r.map(function(c){ c = c === null || c === undefined ? "" : String(c); if (/^[=+@\t\r-]/.test(c) && !/^-?[0-9.]+$/.test(c)) c = "'" + c; return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n") + "\n"; }
+function liWhen(t){ return new Date(t * 1000).toLocaleString("en-US", {timeZone:"America/Los_Angeles", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) + " LA time"; }
+function liHeld(s){ return s.status !== "reserved" ? "" : '<br><span class="muted">' + (s.payment.status === "paid" ? "paid, waiting for handover" : s.reservation_active ? "held until " + esc(liWhen(s.reserved_until)) : "hold expired") + "</span>"; }
 function liToday(){ var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 VIEWS.local = function(){
   return Promise.all([call("GET","/api/local/summary"), call("GET","/api/local/sales?limit=25"), call("GET","/api/local/movements?limit=30"), call("GET","/api/local/check"), call("GET","/api/products")]).then(function(r){
@@ -616,11 +636,13 @@ VIEWS.local = function(){
     $("#view").innerHTML =
       '<p class="def">Only stock you bought and hold yourself in Orange County. Local SKUs start with <b>L-</b>; Selfnamed SKUs are refused here, and nothing on this page sends an order to Selfnamed or Shopify. Supplier stock stays under Inventory &amp; Fulfillment. ' +
       (chk.separate ? '<span class="pill ok">Separation check passed</span>' : '<span class="pill bad">Separation check failed</span>') + "</p>" +
-      '<div class="cards">' + kpi("Local SKUs", S.totals.skus) + kpi("Units on hand", S.totals.units) + kpi("Stock value at cost", usd(S.totals.value_cost)) + kpi("Stock value at price", usd(S.totals.value_retail)) +
-      kpi("Low-stock alerts", S.low_stock.length) + kpi("Today · orders / profit", S.today.orders + " / " + usd(S.today.profit)) + kpi("This month · profit", usd(S.month.profit)) + "</div>" +
+      '<div class="cards">' + kpi("Local SKUs", S.totals.skus) + kpi("Units on hand", S.totals.units) + kpi("Promised / free", S.totals.reserved + " / " + S.totals.available) + kpi("Stock value at cost", usd(S.totals.value_cost)) + kpi("Stock value at price", usd(S.totals.value_retail)) +
+      kpi("Low-stock alerts", S.low_stock.length) + kpi("Today · orders / profit", S.today.orders + " / " + usd(S.today.profit)) + kpi("This month · profit", usd(S.month.profit)) + kpi("This month · sales tax to remit", usd(S.month.tax)) + kpi("Paid, not handed over", S.paid_not_delivered.count + " / " + usd(S.paid_not_delivered.amount)) + "</div>" +
+      (S.over_promised.length ? '<div class="panel" role="alert"><h2 style="margin-top:0">More promised than in stock</h2><ul>' + S.over_promised.map(function(x){ return "<li><b>" + esc(x.sku) + "</b>: " + x.short + " short</li>"; }).join("") + "</ul></div>" : "") +
+      (chk.ledger_ok ? "" : '<p class="err" role="alert">Stock ledger mismatch: ' + esc(chk.ledger_mismatch.join(", ")) + "</p>") +
       (S.low_stock.length ? '<div class="panel" role="alert" id="liLow"><h2 style="margin-top:0">Low stock</h2><ul>' + S.low_stock.map(function(x){ return "<li><b>" + esc(x.sku) + "</b>: " + x.on_hand + " left (alert at " + x.low_stock + ")</li>"; }).join("") + "</ul></div>" : "") +
       '<div class="panel"><h2 style="margin-top:0">Local stock</h2>' + (items.length ? '<table id="liItems"><thead><tr><th>SKU</th><th>Product</th><th class="num">Cost</th><th class="num">Price</th><th class="num">On hand</th><th class="num">Alert at</th><th class="num">Value at cost</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-        items.map(function(x){ return '<tr data-sku="' + esc(x.sku) + '"><td><b>' + esc(x.sku) + "</b>" + (x.ref_sku ? '<br><span class="muted">ref ' + esc(x.ref_sku) + "</span>" : "") + "</td><td>" + esc(x.name) + '<br><span class="muted">v' + x.version + '</span></td><td class="num">' + usd(x.unit_cost) + '</td><td class="num">' + usd(x.price) + '</td><td class="num">' + x.on_hand + '</td><td class="num">' + x.low_stock + '</td><td class="num">' + usd(x.stock_value_cost) + "</td><td>" +
+        items.map(function(x){ return '<tr data-sku="' + esc(x.sku) + '"><td><b>' + esc(x.sku) + "</b>" + (x.ref_sku ? '<br><span class="muted">ref ' + esc(x.ref_sku) + "</span>" : "") + "</td><td>" + esc(x.name) + '<br><span class="muted">v' + x.version + '</span></td><td class="num">' + usd(x.unit_cost) + '</td><td class="num">' + usd(x.price) + '</td><td class="num">' + x.on_hand + (x.reserved ? '<br><span class="muted">' + x.reserved + " promised</span>" : "") + '</td><td class="num">' + x.low_stock + '</td><td class="num">' + usd(x.stock_value_cost) + "</td><td>" +
           (!x.active ? '<span class="pill">inactive</span>' : x.low ? '<span class="pill bad">low</span>' : '<span class="pill ok">ok</span>') + '</td><td class="row">' +
           '<button class="btn small" data-act="receive"' + ed + ' aria-label="Receive stock for ' + esc(x.sku) + '">Receive</button><button class="btn ghost small" data-act="decrease"' + ed + ' aria-label="Decrease stock for ' + esc(x.sku) + '">Decrease</button>' +
           '<button class="btn ghost small" data-act="correct"' + (own ? "" : " disabled") + ' aria-label="Correct count for ' + esc(x.sku) + '">Correct</button><button class="btn ghost small" data-act="edit"' + ed + ' aria-label="Edit ' + esc(x.sku) + '">Edit</button><button class="btn ghost small" data-act="history" aria-label="History of ' + esc(x.sku) + '">History</button></td></tr>'; }).join("") + "</tbody></table>" : '<p class="muted">No local products yet. Add the first one below.</p>') + "</div>" +
@@ -636,11 +658,12 @@ VIEWS.local = function(){
         '<label class="f"><span>Sales tax collected ($)</span><input id="liTax" inputmode="decimal" placeholder="0.00"></label>' +
         '<label class="f"><span>Reference (optional)</span><input id="liRef" placeholder="IG-DM-0001"></label>' +
         '<label class="f"><span>Note (no personal data)</span><input id="liNote" maxlength="200"></label></div>' +
-        '<p><label class="chk"><input type="checkbox" id="liDone" checked> Completed now (takes the units out of stock)</label></p><p><button class="btn gold" type="submit"' + ed + '>Save sale</button></p></form></div>' +
+        '<div class="grid"><label class="f"><span>Payment / receipt no. (optional)</span><input id="liPref" maxlength="40"></label><label class="f"><span>Save as</span><select id="liState"><option value="done">Paid and handed over now</option><option value="hold">Reserve the units</option><option value="offer">Offer only (holds nothing)</option></select></label><label class="f hide" id="liHoldF"><span>Hold for (hours, max 168)</span><input id="liHold" type="number" min="1" max="168" value="48"></label></div><p><button class="btn gold" type="submit"' + ed + '>Save sale</button></p></form></div>' +
         '<div class="panel" id="liQuote" aria-live="polite"><h2 style="margin-top:0">Order check</h2><p class="muted">Fill in a line to see revenue, costs and profit before saving.</p></div></div>' +
-      '<div class="panel"><h2 style="margin-top:0">Recent local sales</h2>' + (sales.length ? '<table id="liSales"><thead><tr><th>Sale</th><th>Date</th><th>Items</th><th>Delivery</th><th>Payment</th><th class="num">Revenue</th><th class="num">Profit</th><th>Status</th><th></th></tr></thead><tbody>' +
-        sales.map(function(s){ return '<tr data-id="' + s.id + '" data-v="' + s.version + '"><td><b>' + s.id + "</b>" + (s.ref ? '<br><span class="muted">' + esc(s.ref) + "</span>" : "") + "</td><td>" + esc(s.local_date || "open") + "</td><td>" + s.lines.map(function(l){ return esc(l.sku) + " ×" + l.qty; }).join("<br>") + "</td><td>" + esc(LI_METHOD[s.delivery.method]) + '<br><span class="muted">cost ' + usd(s.delivery.cost) + "</span></td><td>" + esc(LI_PAY[s.payment.method]) + '</td><td class="num">' + usd(P.fmt(P.money(s.items_net) + P.money(s.delivery.fee))) + '</td><td class="num">' + usd(s.profit) + "</td><td>" + liPill(s.status) + '</td><td class="row">' +
-          (s.status === "open" ? '<button class="btn small" data-sa="complete"' + ed + ">Complete</button><button class=\"btn ghost small\" data-sa=\"cancel\"" + ed + ">Cancel</button>" : "") + (s.status === "completed" ? '<button class="btn ghost small" data-sa="refund"' + (own ? "" : " disabled") + ">Refund</button>" : "") + "</td></tr>"; }).join("") + "</tbody></table>" : '<p class="muted">No local sales yet.</p>') + '<div id="liRefund"></div></div>' +
+      '<div class="panel"><h2 style="margin-top:0">Recent local sales</h2>' + (sales.length ? '<table id="liSales"><thead><tr><th>Sale</th><th>Date</th><th>Items</th><th>Delivery</th><th>Payment</th><th class="num">Revenue</th><th class="num">Profit</th><th>Status</th><th><span class=sr>Actions</span></th></tr></thead><tbody>' +
+        sales.map(function(s){ return '<tr data-id="' + s.id + '" data-v="' + s.version + '" data-paid="' + (s.payment.status === "paid" ? 1 : 0) + '"><td><b>' + s.id + "</b>" + (s.ref ? '<br><span class="muted">' + esc(s.ref) + "</span>" : "") + "</td><td>" + esc(s.local_date || "open") + "</td><td>" + s.lines.map(function(l){ return esc(l.sku) + " ×" + l.qty; }).join("<br>") + "</td><td>" + esc(LI_METHOD[s.delivery.method]) + '<br><span class="muted">cost ' + usd(s.delivery.cost) + "</span></td><td>" + esc(LI_PAY[s.payment.method]) + '</td><td class="num">' + usd(P.fmt(P.money(s.items_net) + P.money(s.delivery.fee))) + '</td><td class="num">' + usd(s.net_profit) + "</td><td>" + liPill(s.status) + liHeld(s) + '</td><td class="row">' +
+          (s.status === "open" || s.status === "reserved" ? '<button class="btn small" data-sa="complete"' + ed + ">Hand over</button>" + (s.payment.status === "paid" ? "" : '<button class="btn ghost small" data-sa="pay"' + ed + '>Mark paid</button><button class="btn ghost small" data-sa="reserve"' + ed + ">" + (s.status === "open" ? "Reserve" : "Extend 48 h") + "</button>") + '<button class="btn ghost small" data-sa="cancel"' + (s.payment.status === "paid" && !own ? " disabled" : ed) + ">Cancel</button>" : "") +
+          (s.status === "completed" || s.status === "partially_refunded" ? '<button class="btn ghost small" data-sa="refund"' + (own ? "" : " disabled") + ">Refund</button>" : "") + "</td></tr>"; }).join("") + "</tbody></table>" : '<p class="muted">No local sales yet.</p>') + '<div id="liRefund"></div></div>' +
       '<div class="panel"><h2 style="margin-top:0">Add a local product</h2><form id="liNew" class="grid">' +
         '<label class="f"><span>Start from catalog product</span><select id="liFrom"><option value="">— custom —</option>' + prods.map(function(p){ return '<option value="' + esc(p.sku) + '">' + esc(p.sku + " · " + p.name_ref) + "</option>"; }).join("") + "</select></label>" +
         '<label class="f"><span>Local SKU (starts with L-)</span><input id="liSku" required placeholder="L-A5857" autocapitalize="characters"></label><label class="f"><span>Name</span><input id="liName" required maxlength="80"></label>' +
@@ -656,47 +679,79 @@ VIEWS.local = function(){
     function body(){ var m = $("#liMethod").value;
       return {lines: $$(".liLine").map(function(l){ return {sku: l.querySelector(".liLs").value, qty: l.querySelector(".liLq").value, unit_price: l.querySelector(".liLp").value}; }),
         discount: $("#liDisc").value, packaging: $("#liPack").value, tax: $("#liTax").value, payment: $("#liPay").value, ref: $("#liRef").value, note: $("#liNote").value,
-        delivery: {method: m, fee: $("#liFee").value, miles: m === "hand" ? $("#liMiles").value : "", cost: m === "pickup" ? "" : $("#liCost").value}, complete: $("#liDone").checked}; }
+        delivery: {method: m, fee: $("#liFee").value, miles: m === "hand" ? $("#liMiles").value : "", cost: m === "pickup" ? "" : $("#liCost").value}, payment_ref: $("#liPref").value, complete: $("#liState").value === "done", reserve: $("#liState").value === "hold", hold_hours: $("#liState").value === "hold" ? $("#liHold").value : ""}; }
     function methodUI(){ var m = $("#liMethod").value; $("#liMilesF").classList.toggle("hide", m !== "hand"); $("#liCostF").classList.toggle("hide", m === "pickup");
       $("#liCost").placeholder = m === "uber" ? "from the Uber receipt" : "or leave empty and enter miles"; }
-    function quote(){ clearTimeout(quote.t); quote.t = setTimeout(function(){ if (!$$(".liLine").length){ $("#liQuote").innerHTML = '<h2 style="margin-top:0">Order check</h2><p class="muted">Add a line.</p>'; return; }
+    function quote(){ clearTimeout(quote.t); quote.t = setTimeout(function(){ var qb = $("#liQuote"); if (!qb) return; if (!$$(".liLine").length){ qb.innerHTML = '<h2 style="margin-top:0">Order check</h2><p class="muted">Add a line.</p>'; return; }
       call("POST","/api/local/quote", body()).then(function(q){
-        $("#liQuote").innerHTML = '<h2 style="margin-top:0">Order check ' + (q.stock_ok ? '<span class="pill ok">in stock</span>' : '<span class="pill bad">not enough stock</span>') + "</h2><table>" +
+        qb.innerHTML = '<h2 style="margin-top:0">Order check ' + (q.stock_ok ? '<span class="pill ok">in stock</span>' : '<span class="pill bad">not enough stock</span>') + "</h2><table>" +
           [["Items", q.subtotal], ["Discount", q.discount], ["Delivery fee charged", q.delivery.fee], ["Product cost", q.cogs], ["Payment fee", q.payment.fee], ["Packaging", q.packaging], ["Delivery cost", q.delivery.cost]].map(function(x){ return "<tr><td>" + x[0] + '</td><td class="num">' + usd(x[1]) + "</td></tr>"; }).join("") +
-          '<tr><th>Profit</th><th class="num">' + usd(q.profit) + '</th></tr></table><p class="muted">Sales tax ' + usd(q.tax) + " is collected for CDTFA and not counted as revenue.</p>";
-      }).catch(function(e){ $("#liQuote").innerHTML = '<h2 style="margin-top:0">Order check</h2><p class="err">' + esc(errMsg(e)) + "</p>"; }); }, 200); }
+          '<tr><th>Order profit</th><th class="num">' + usd(q.profit) + '</th></tr></table><p class="muted">Sales tax ' + usd(q.tax) + " is collected for CDTFA and not counted as revenue.</p>";
+      }).catch(function(e){ qb.innerHTML = '<h2 style="margin-top:0">Order check</h2><p class="err">' + esc(errMsg(e)) + "</p>"; }); }, 200); }
     if (active.length){ lineRow(active[0].sku); }
     $("#liAddLine").onclick = function(){ if (!active.length) return toast("Add a local product first.", true); lineRow(active[0].sku); quote(); };
     $("#liMethod").onchange = function(){ methodUI(); quote(); }; methodUI();
+    $("#liState").onchange = function(){ $("#liHoldF").classList.toggle("hide", $("#liState").value !== "hold"); };
     $("#liSale").addEventListener("input", quote); $("#liSale").addEventListener("change", quote); quote();
-    $("#liSale").onsubmit = function(ev){ ev.preventDefault(); call("POST","/api/local/sales", body()).then(function(s){ toast(s.id + (s.status === "completed" ? " saved and taken from stock. Profit $" + s.profit : " saved as open (stock not taken yet).")); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); };
+    $("#liSale").onsubmit = function(ev){ ev.preventDefault(); send("/api/local/sales", body()).then(function(s){ toast(s.id + (s.status === "completed" ? " saved and taken from stock. Profit $" + s.profit : s.status === "reserved" ? " saved. The units are held until " + liWhen(s.reserved_until) + "." : " saved as an offer. No units are held.")); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); };
     $("#liFrom").onchange = function(){ var p = prods.filter(function(x){ return x.sku === $("#liFrom").value; })[0]; if (!p) return; $("#liSku").value = "L-" + p.sku; $("#liName").value = p.name_ref + " (local stock)"; $("#liPrice").value = p.price_draft || ""; $("#liUCost").value = p.unit_cost || ""; };
-    $("#liNew").onsubmit = function(ev){ ev.preventDefault(); call("POST","/api/local/items", {sku:$("#liSku").value, name:$("#liName").value, unit_cost:$("#liUCost").value, price:$("#liPrice").value, initial_qty:$("#liQty").value, low_stock:$("#liLowIn").value, batch:$("#liBatch").value, ref_sku:$("#liFrom").value || null}).then(function(x){ toast(x.sku + " added with " + x.on_hand + " on hand."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); };
+    $("#liNew").onsubmit = function(ev){ ev.preventDefault(); send("/api/local/items", {sku:$("#liSku").value, name:$("#liName").value, unit_cost:$("#liUCost").value, price:$("#liPrice").value, initial_qty:$("#liQty").value, low_stock:$("#liLowIn").value, batch:$("#liBatch").value, ref_sku:$("#liFrom").value || null}).then(function(x){ toast(x.sku + " added with " + x.on_hand + " on hand."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); };
     $$("#liItems button[data-act]").forEach(function(b){ b.onclick = function(){ liAction(b.dataset.act, items.filter(function(x){ return x.sku === b.closest("tr").dataset.sku; })[0], own); }; });
     $$("#liSales button[data-sa]").forEach(function(b){ b.onclick = function(){ var tr = b.closest("tr"), id = tr.dataset.id, v = Number(tr.dataset.v), a = b.dataset.sa;
-      if (a === "refund"){ $("#liRefund").innerHTML = '<form id="liRf" class="row" style="margin-top:10px"><b>Refund ' + id + '</b><label class="chk"><input type="checkbox" id="liRs"> Unopened: put the units back in stock</label><label class="f" style="min-width:220px"><span>Reason</span><input id="liRr" required maxlength="120"></label><button class="btn small" type="submit">Confirm refund</button></form>';
-        $("#liRr").focus(); $("#liRf").onsubmit = function(ev){ ev.preventDefault(); call("POST","/api/local/sales/" + id + "/refund", {expected_version:v, restock:$("#liRs").checked, reason:$("#liRr").value}).then(function(){ toast(id + " refunded."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; return; }
-      call("POST","/api/local/sales/" + id + "/" + a, {expected_version:v}).then(function(s){ toast(s.id + " is now " + s.status + "."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }; });
+      if (a === "refund") return liRefundForm(sales.filter(function(x){ return x.id === id; })[0]);
+      if (a === "cancel" && b.closest("tr").dataset.paid === "1"){ $("#liRefund").innerHTML = '<form id="liCf" class="row" style="margin-top:10px"><b>Cancel ' + id + '</b><label class="f" style="min-width:220px"><span>Reason (the money goes back to the customer)</span><input id="liCr" required maxlength="120"></label><button class="btn small" type="submit">Confirm cancellation</button></form>';
+        $("#liCr").focus(); $("#liCf").onsubmit = function(ev){ ev.preventDefault(); act(id, "cancel", {expected_version:v, reason:$("#liCr").value}); }; return; }
+      act(id, a, {expected_version:v}); }; });
+    function act(id, a, body){ send("/api/local/sales/" + id + "/" + a, body).then(function(s){ toast(s.id + " is now " + s.status.replace("_", " ") + "."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); }
+    function liRefundForm(s){
+      var left = s.lines.filter(function(l){ return l.qty > l.refunded_qty; });
+      $("#liRefund").innerHTML = '<form id="liRf" style="margin-top:10px"><h3>Refund ' + s.id + "</h3>" + left.map(function(l, i){ var n = l.qty - l.refunded_qty;
+        return '<div class="row liRl" data-sku="' + esc(l.sku) + '" style="margin-bottom:6px"><label class="f" style="width:150px"><span>' + esc(l.sku) + " units back (max " + n + ')</span><input type="number" class="liRq" min="0" max="' + n + '" value="' + n + '"></label><label class="chk"><input type="checkbox" class="liRs"> Unopened: back in stock</label></div>'; }).join("") +
+        '<div class="grid"><label class="f"><span>Reason (kept in the history)</span><input id="liRr" required maxlength="120"></label><label class="f"><span>Payment fee you got back ($)</span><input id="liRp" inputmode="decimal" placeholder="0.00"></label><label class="f"><span>Delivery cost you got back ($)</span><input id="liRd" inputmode="decimal" placeholder="0.00"></label></div>' +
+        '<p><label class="chk"><input type="checkbox" id="liRfee" checked> Refund the delivery fee too</label></p><button class="btn small" type="submit">Confirm refund</button></form>';
+      $("#liRf input").focus();
+      $("#liRf").onsubmit = function(ev){ ev.preventDefault();
+        act(s.id, "refund", {expected_version:s.version, reason:$("#liRr").value, refund_delivery_fee:$("#liRfee").checked, payment_fee_returned:$("#liRp").value, delivery_cost_returned:$("#liRd").value,
+          lines: $$(".liRl").filter(function(r){ return Number(r.querySelector(".liRq").value) > 0; }).map(function(r){ return {sku:r.dataset.sku, qty:r.querySelector(".liRq").value, restock:r.querySelector(".liRs").checked}; })}); };
+    }
     var REP = null;
     $("#liPer").onchange = function(){ var d = $("#liDate").value; $("#liDate").value = $("#liPer").value === "month" ? d.slice(0, 7) : (d.length === 7 ? d + "-01" : d); };
     $("#liRun").onclick = function(){ call("GET","/api/local/report?period=" + $("#liPer").value + "&date=" + encodeURIComponent($("#liDate").value)).then(function(x){ REP = x; $("#liRep").innerHTML = liReport(x); fixScroll(); }).catch(function(e){ $("#liRep").innerHTML = '<p class="err" role="alert">' + esc(errMsg(e)) + "</p>"; }); };
-    $("#liCsv").onclick = function(){ if (!REP) return toast("Show a report first.", true); var x = REP, rows = [["Ardora local report", x.period, x.key, x.timezone], [], ["metric","usd"]];
-      ["revenue","discounts","delivery_fees","cogs","payment_fees","packaging","delivery_costs","gross_profit"].forEach(function(k){ rows.push([k, x[k]]); }); rows.push(["refunds_revenue", x.refunds.revenue], ["net_revenue", x.net_revenue], ["net_profit", x.net_profit], ["margin_pct", x.margin_pct], ["orders", x.orders], ["units", x.units], [], ["date","orders","revenue","profit","refunds"]);
-      x.days.forEach(function(d){ rows.push([d.date, d.orders, d.revenue, d.profit, d.refunds]); }); rows.push([], ["sku","units_end","value_cost","value_retail"]); x.stock_end.items.forEach(function(s){ rows.push([s.sku, s.units, s.value_cost, s.value_retail]); });
-      download("ardora-local-" + x.key + ".csv", liCsv(rows), "text/csv"); };
+    $("#liCsv").onclick = function(){ if (!REP) return toast("Show a report first.", true); download("ardora-local-" + REP.key + ".csv", liCsv(liReportRows(REP)), "text/csv"); };
     $("#liRun").click();
   });
 };
 function liMoves(moves){ return moves.length ? '<table><thead><tr><th>#</th><th>When (LA)</th><th>SKU</th><th>Type</th><th class="num">Change</th><th class="num">After</th><th>Batch</th><th>Reason / ref</th><th>Who</th></tr></thead><tbody>' +
   moves.map(function(m){ return "<tr><td>" + m.id + "</td><td>" + esc(m.local_date) + "</td><td>" + esc(m.sku) + "</td><td>" + liPill(m.kind) + '</td><td class="num">' + (m.qty > 0 ? "+" : "") + m.qty + '</td><td class="num">' + m.on_hand_after + "</td><td>" + esc(m.batch || "") + "</td><td>" + esc([m.reason, m.ref].filter(Boolean).join(" · ")) + (m.unit_cost ? ' <span class="muted">@ $' + esc(m.unit_cost) + "</span>" : "") + "</td><td>" + esc(m.actor) + "</td></tr>"; }).join("") + "</tbody></table>" : '<p class="muted">No movements yet.</p>'; }
+/* CSV cells that a spreadsheet would run as a formula are written as text. */
+function liReportRows(x){
+  var rows = [["Ardora local report", x.period, x.key, x.timezone], [x.profit_note], [], ["metric","usd"]];
+  function table(name, list, cols){ rows.push([], [name], cols); list.forEach(function(r){ rows.push(cols.map(function(c){ return r[c]; })); }); }
+  ["subtotal","discounts","delivery_fees","revenue","cogs","payment_fees","packaging","delivery_costs","gross_profit"].forEach(function(k){ rows.push([k, x[k]]); });
+  ["revenue","tax","cogs_reversed","payment_fees_returned","delivery_costs_returned","profit_effect"].forEach(function(k){ rows.push(["refunds_" + k, x.refunds[k]]); });
+  rows.push(["cancelled_payment_fees_lost", x.cancelled_after_payment.payment_fees_lost], ["net_revenue", x.net_revenue], ["net_order_contribution", x.net_profit], ["tax_collected", x.tax.collected], ["tax_refunded", x.tax.refunded], ["tax_net", x.tax.net], ["margin_pct", x.margin_pct], ["orders", x.orders], ["units", x.units]);
+  table("days", x.days, ["date","orders","revenue","refunds","refund_revenue","net_revenue","tax","profit"]);
+  table("products", x.by_sku, ["sku","units","gross_revenue","discount","revenue","refunded_units","refunds","net_revenue","cogs"]);
+  table("delivery", x.by_method, ["method","orders","revenue","refunds","net_revenue","delivery_costs","profit"]);
+  table("payment", x.by_payment, ["payment","orders","collected","refunded","net_collected","fees"]);
+  table("sales tax entries", x.tax_entries, ["date","type","id","sale","ref","payment","payment_ref","amount","tax"]);
+  table("stock at end", x.stock_end.items, ["sku","units","value_cost","value_retail"]);
+  rows.push([], ["stock value movement","usd"]); Object.keys(x.stock_ledger).forEach(function(k){ rows.push([k, x.stock_ledger[k]]); });
+  rows.push([], ["reconciliation","ok"]); Object.keys(x.reconciliation).forEach(function(k){ rows.push([k, x.reconciliation[k]]); });
+  return rows;
+}
 function liReport(x){
-  var t = [["Revenue (items after discount + delivery fees)", x.revenue], ["Discounts", x.discounts], ["Product cost", x.cogs], ["Payment fees", x.payment_fees], ["Packaging", x.packaging], ["Delivery costs", x.delivery_costs], ["Profit before refunds", x.gross_profit], ["Refunds (" + x.refunds.count + ")", x.refunds.revenue], ["Net revenue", x.net_revenue], ["Net profit", x.net_profit]];
-  return '<div class="cards" style="margin-top:10px">' + kpi("Orders", x.orders) + kpi("Units sold", x.units) + kpi("Net profit", usd(x.net_profit)) + kpi("Margin", x.margin_pct === null ? "—" : x.margin_pct + "%") + kpi("Average order", usd(x.avg_order)) + kpi("Stock value at period end", usd(x.stock_end.value_cost)) + "</div>" +
-    '<div class="split"><div><h3>' + (x.period === "day" ? "Day " : "Month ") + esc(x.key) + ' <span class="muted">(' + esc(x.timezone) + ")</span></h3><table>" + t.map(function(r){ return "<tr><td>" + esc(r[0]) + '</td><td class="num">' + usd(r[1]) + "</td></tr>"; }).join("") + "</table></div>" +
-    '<div><h3>By delivery</h3><table><tr><th>Delivery</th><th class="num">Orders</th><th class="num">Revenue</th><th class="num">Delivery cost</th><th class="num">Profit</th></tr>' + x.by_method.map(function(m){ return "<tr><td>" + esc(LI_METHOD[m.method]) + '</td><td class="num">' + m.orders + '</td><td class="num">' + usd(m.revenue) + '</td><td class="num">' + usd(m.delivery_costs) + '</td><td class="num">' + usd(m.profit) + "</td></tr>"; }).join("") + "</table>" +
-    '<h3>By product</h3><table><tr><th>SKU</th><th class="num">Units</th><th class="num">Item revenue</th></tr>' + (x.by_sku.length ? x.by_sku.map(function(s){ return "<tr><td>" + esc(s.sku) + '</td><td class="num">' + s.units + '</td><td class="num">' + usd(s.revenue) + "</td></tr>"; }).join("") : '<tr><td colspan="3" class="muted">No sales</td></tr>') + "</table></div></div>" +
-    (x.period === "month" ? '<h3>Days</h3><table><tr><th>Date</th><th class="num">Orders</th><th class="num">Revenue</th><th class="num">Profit</th><th class="num">Refunds</th></tr>' + (x.days.length ? x.days.map(function(d){ return "<tr><td>" + esc(d.date) + '</td><td class="num">' + d.orders + '</td><td class="num">' + usd(d.revenue) + '</td><td class="num">' + usd(d.profit) + '</td><td class="num">' + d.refunds + "</td></tr>"; }).join("") : '<tr><td colspan="5" class="muted">No sales</td></tr>') + "</table>" : "") +
-    '<h3>Stock at period end</h3><table><tr><th>SKU</th><th class="num">Units</th><th class="num">Value at cost</th><th class="num">Value at price</th></tr>' + x.stock_end.items.map(function(s){ return "<tr><td>" + esc(s.sku) + '</td><td class="num">' + s.units + '</td><td class="num">' + usd(s.value_cost) + '</td><td class="num">' + usd(s.value_retail) + "</td></tr>"; }).join("") + '</table><p class="muted">' + esc(x.stock_end.note) + ". Sales tax is not revenue.</p>";
+  function table(head, rows){ return "<table><tr>" + head.map(function(h, i){ return "<th" + (i ? ' class="num"' : "") + ">" + h + "</th>"; }).join("") + "</tr>" + rows.map(function(r){ return "<tr>" + r.map(function(c, i){ return "<td" + (i ? ' class="num"' : "") + ">" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>"; }
+  var L = x.stock_ledger, C = x.cancelled_after_payment;
+  return '<div class="cards" style="margin-top:10px">' + kpi("Orders", x.orders) + kpi("Units sold", x.units) + kpi("Net revenue", usd(x.net_revenue)) + kpi("Net order profit", usd(x.net_profit)) + kpi("Sales tax to remit", usd(x.tax.net)) + kpi("Margin", x.margin_pct === null ? "—" : x.margin_pct + "%") + "</div>" +
+    '<p class="muted">' + esc(x.profit_note) + " Days are Los Angeles days. " + (x.reconciliation.all ? '<span class="pill ok">All breakdowns agree</span>' : '<span class="pill bad">Breakdowns do not agree</span>') + "</p>" +
+    '<div class="split"><div><h3>Result</h3>' + table(["Line", "$"], [["Items before discount", x.subtotal], ["Discounts", x.discounts], ["Delivery fees", x.delivery_fees], ["Revenue", x.revenue], ["Product cost", x.cogs], ["Payment fees", x.payment_fees], ["Packaging", x.packaging], ["Delivery costs", x.delivery_costs], ["Order profit before refunds", x.gross_profit], ["Refunds (" + x.refunds.count + ")", x.refunds.revenue], ["Product cost back in stock", x.refunds.cogs_reversed], ["Fees and delivery cost got back", P.fmt(P.money(x.refunds.payment_fees_returned) + P.money(x.refunds.delivery_costs_returned))], ["Fees lost on cancelled paid sales", C.payment_fees_lost], ["Net revenue", x.net_revenue], ["Net order profit", x.net_profit]]) + "</div><div><h3>Sales tax</h3>" +
+    table(["Line", "$"], [["Collected", x.tax.collected], ["Refunded", x.tax.refunded], ["To remit", x.tax.net]]) + "<h3>Stock value</h3>" + table(["Line", "$"], [["Start", L.opening], ["Received", L.received], ["Sold", L.sold], ["Returned", L.returned], ["Written off", L.written_off], ["Count corrections", L.corrected], ["Cost corrections", L.revalued], ["End", L.closing]]) + "</div></div>" +
+    (x.by_sku.length ? "<h3>By product</h3>" + table(["SKU", "Sold", "Before discount", "Revenue", "Returned", "Refunds", "Net revenue", "Product cost"], x.by_sku.map(function(r){ return [r.sku, r.units, r.gross_revenue, r.revenue, r.refunded_units, r.refunds, r.net_revenue, r.cogs]; })) : "") +
+    "<h3>By delivery</h3>" + table(["Method", "Orders", "Revenue", "Refunds", "Net revenue", "Delivery cost", "Net profit"], x.by_method.map(function(r){ return [LI_METHOD[r.method], r.orders, r.revenue, r.refunds, r.net_revenue, r.delivery_costs, r.profit]; })) +
+    "<h3>By payment (tax included)</h3>" + table(["Payment", "Orders", "Collected", "Refunded", "Net", "Fees"], x.by_payment.map(function(r){ return [LI_PAY[r.payment], r.orders, r.collected, r.refunded, r.net_collected, r.fees]; })) +
+    (x.days.length ? "<h3>By day</h3>" + table(["Date", "Orders", "Revenue", "Refunds", "Net revenue", "Tax", "Net profit"], x.days.map(function(r){ return [r.date, r.orders, r.revenue, r.refund_revenue, r.net_revenue, r.tax, r.profit]; })) : "") +
+    "<h3>Stock at the end of the period</h3>" + table(["SKU", "Units", "Value at cost", "Value at price"], x.stock_end.items.map(function(r){ return [r.sku, r.units, r.value_cost, r.value_retail]; }));
 }
 function liAction(act, x, own){
   var box = $("#liAct"), v = x.version, h;
@@ -713,10 +768,10 @@ function liAction(act, x, own){
   $("#aForm").onsubmit = function(ev){ ev.preventDefault(); var p;
     if (act === "edit"){ var ch = {}; if ($("#eName").value.trim() !== x.name) ch.name = $("#eName").value; if ($("#ePrice").value.trim() !== x.price) ch.price = $("#ePrice").value; if (Number($("#eLow").value) !== x.low_stock) ch.low_stock = $("#eLow").value;
       if (own && $("#eCost").value.trim() !== x.unit_cost) ch.unit_cost = $("#eCost").value; if (own && $("#eAct").checked !== x.active) ch.active = $("#eAct").checked;
-      p = call("POST","/api/local/items/" + x.sku, {changes:ch, expected_version:v}); }
-    else if (act === "receive") p = call("POST","/api/local/items/" + x.sku + "/adjust", {kind:"receive", qty:$("#aQty").value, unit_cost:$("#aCost").value, batch:$("#aBatch").value, reason:$("#aReason").value, expected_version:v});
-    else if (act === "decrease") p = call("POST","/api/local/items/" + x.sku + "/adjust", {kind:"decrease", qty:$("#aQty").value, reason:$("#aReason").value, note:$("#aNote").value, batch:$("#aBatch").value, expected_version:v});
-    else p = call("POST","/api/local/items/" + x.sku + "/adjust", {kind:"correct", counted:$("#aCount").value, reason:$("#aReason").value, expected_version:v});
+      p = send("/api/local/items/" + x.sku, {changes:ch, expected_version:v}); }
+    else if (act === "receive") p = send("/api/local/items/" + x.sku + "/adjust", {kind:"receive", qty:$("#aQty").value, unit_cost:$("#aCost").value, batch:$("#aBatch").value, reason:$("#aReason").value, expected_version:v});
+    else if (act === "decrease") p = send("/api/local/items/" + x.sku + "/adjust", {kind:"decrease", qty:$("#aQty").value, reason:$("#aReason").value, note:$("#aNote").value, batch:$("#aBatch").value, expected_version:v});
+    else p = send("/api/local/items/" + x.sku + "/adjust", {kind:"correct", counted:$("#aCount").value, reason:$("#aReason").value, expected_version:v});
     p.then(function(r){ var it = r.item || r; toast(it.sku + ": " + it.on_hand + " on hand."); refresh(); }).catch(function(e){ toast(errMsg(e), true); }); };
 }
 
@@ -770,23 +825,51 @@ VIEWS.audit = function(){
   });
 };
 
+/* ---------- Staff & Security (server mode) */
+VIEWS.security = function(){
+  if (!can("staff")){ $("#view").innerHTML = '<p class="muted">Only the owner manages staff.</p>'; return Promise.resolve(); }
+  return call("GET","/api/staff").then(function(rows){
+    $("#view").innerHTML = '<p class="def">Access keys end after 90 days and are shown once. A session ends after 30 minutes without use, and after 12 hours at the latest. Every action here signs that person out.</p><div id="secKey" role="status"></div>' +
+      '<div class="panel"><table id="secTable"><thead><tr><th>Person</th><th>Role</th><th>Key valid until</th><th>Second step</th><th class="num">Open sessions</th><th>Actions</th></tr></thead><tbody>' + rows.map(function(r){
+        return '<tr data-id="' + esc(r.staff_id) + '"><td><b>' + esc(r.staff_id) + "</b>" + (r.you ? " (you)" : "") + "</td><td>" + esc(r.role) + "</td><td>" + (r.active ? new Date(r.key_expires_at * 1000).toISOString().slice(0, 10) : '<span class="pill">deactivated</span>') + "</td><td>" + (r.mfa ? "on" : r.role === "owner" ? "set up at next sign-in" : "not required") + '</td><td class="num">' + r.sessions + '</td><td class="row">' +
+          (r.active ? [["end_sessions","Sign out"],["rotate_key","New key"],["reset_mfa","Reset second step"],["deactivate","Deactivate"]].map(function(a){ return '<button class="btn ghost small" data-sec="' + a[0] + '" aria-label="' + a[1] + " for " + esc(r.staff_id) + '">' + a[1] + "</button>"; }).join("") : "") + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<div class="panel"><h2 style="margin-top:0">Add a person</h2><form id="secAdd" class="row"><label class="f"><span>Staff id (lowercase)</span><input id="secId" required pattern="[a-z][a-z0-9-]{2,40}"></label><label class="f"><span>Role</span><select id="secRole"><option>viewer</option><option>operator</option><option>owner</option></select></label><button class="btn" type="submit">Add</button></form></div>';
+    function key(id, k){ $("#secKey").innerHTML = '<div class="panel"><b>New access key for ' + esc(id) + ". It is shown only now:</b><p><code>" + esc(k) + "</code></p></div>"; }
+    $$("[data-sec]").forEach(function(b){ var armed = false; b.onclick = function(){ var id = b.closest("tr").dataset.id;
+      if (!armed){ armed = true; var label = b.textContent; b.textContent = "Confirm?"; setTimeout(function(){ armed = false; b.textContent = label; }, 5000); return; }
+      call("POST","/api/staff/" + id + "/" + b.dataset.sec).then(function(r){ return VIEWS.security().then(function(){ if (r.key) key(id, r.key); toast("Done for " + id + "."); }); }).catch(function(e){ toast(errMsg(e), true); }); }; });
+    $("#secAdd").onsubmit = function(ev){ ev.preventDefault(); call("POST","/api/staff", {staff_id:$("#secId").value, role:$("#secRole").value}).then(function(r){ return VIEWS.security().then(function(){ key(r.staff_id, r.key); }); }).catch(function(e){ toast(errMsg(e), true); }); };
+  });
+};
+
 /* ------------------------------------------------------------ boot */
 function start(){
   $("#login").classList.add("hide"); $("#app").classList.remove("hide");
   call("GET","/api/whoami").then(function(w){ ME = w;
     var who = $("#who");
-    who.innerHTML = "Signed in as <b>" + esc(w.staff_id) + "</b><br>Role: " + esc(w.role) + "<br>" + esc(w.shop);
+    if (MODE === "server"){ setTimeout(function(){ $("#outBtn").onclick = function(){ call("POST","/api/session/logout").then(function(){ ME = null; showLogin("Signed out."); }).catch(function(e){ toast(errMsg(e), true); }); }; }, 0); }
+    who.innerHTML = "Signed in as <b>" + esc(w.staff_id) + "</b><br>Role: " + esc(w.role) + "<br>" + esc(w.shop) + (MODE === "server" ? '<br><button class="btn ghost small" id="outBtn" style="margin-top:8px">Sign out</button>' : "");
     if (MODE === "demo"){ who.innerHTML += '<br><label class="f" style="margin-top:8px;color:#CFC6B8"><span>Demo role (preview only)</span><select id="roleSel" style="color:#1A1A1A"><option>owner</option><option>operator</option><option>viewer</option></select></label><button class="btn ghost small" id="resetDemo" style="margin-top:8px">Reset demo data</button>';
       $("#roleSel").value = w.role; $("#roleSel").onchange = function(){ api.setRole($("#roleSel").value); start(); }; $("#resetDemo").onclick = function(){ api.reset(); toast("Demo data reset."); start(); }; }
     $("#modeTag").textContent = MODE === "server" ? "Local server · roles enforced server-side" : "Browser demo · data in this browser only";
     var h = (location.hash || "").slice(1); go(SECTIONS.some(function(s){ return s[0] === h; }) ? h : "overview");
-  }).catch(function(e){ if (MODE === "server"){ sessionStorage.removeItem("ardora-ops-token"); showLogin(errMsg(e)); } else toast(errMsg(e), true); });
+  }).catch(function(e){ if (MODE === "server") showLogin(e.status === 401 ? "" : errMsg(e)); else toast(errMsg(e), true); });
 }
-function showLogin(msg){ $("#app").classList.add("hide"); $("#login").classList.remove("hide"); $("#loginErr").textContent = msg || ""; $("#tokenIn").focus(); }
+function showLogin(msg){ $("#app").classList.add("hide"); $("#login").classList.remove("hide"); $("#loginErr").textContent = msg || ""; $("#mfaBox").classList.add("hide"); $("#codeIn").value = ""; $("#staffIn").focus(); }
 $("#menuBtn").onclick = function(){ var o = $("#side").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", String(o)); };
-$("#loginForm").onsubmit = function(ev){ ev.preventDefault(); var t = $("#tokenIn").value.trim(); sessionStorage.setItem("ardora-ops-token", t); api = new ServerBackend(t); start(); };
+$("#loginForm").onsubmit = function(ev){ ev.preventDefault(); $("#loginErr").textContent = "";
+  call("POST","/api/session/login", {staff_id:$("#staffIn").value.trim(), key:$("#tokenIn").value.trim(), code:$("#codeIn").value.trim()}).then(function(r){
+    if (r.status !== "signed_in"){ $("#mfaBox").classList.remove("hide"); $("#codeIn").value = "";
+      $("#mfaSetup").innerHTML = r.status === "mfa_setup" ? '<p>First sign-in: add this key to an authenticator app (time based, 6 digits), then type the code it shows.</p><p><code id="mfaSecret" style="word-break:break-all">' + esc(r.secret) + "</code></p>" : "";
+      $("#codeIn").focus(); return; }
+    $("#tokenIn").value = ""; $("#codeIn").value = "";
+    if (!r.recovery_codes) return start();
+    $("#loginForm").classList.add("hide"); $("#recBox").classList.remove("hide");
+    $("#recBox").innerHTML = "<h2>Recovery codes</h2><p>Each code signs you in once if you lose the authenticator app. They are shown only now. Store them in a safe place.</p><pre>" + r.recovery_codes.map(esc).join("\n") + '</pre><button class="btn gold" id="recOk" type="button">I stored them</button>';
+    $("#recOk").focus(); $("#recOk").onclick = function(){ $("#recBox").innerHTML = ""; $("#recBox").classList.add("hide"); $("#loginForm").classList.remove("hide"); start(); };
+  }).catch(function(e){ $("#loginErr").textContent = e.status === 429 ? "Too many failed sign-ins. Wait 15 minutes and try again." : errMsg(e); $("#codeIn").value = ""; }); };
 window.addEventListener("hashchange", function(){ var h = location.hash.slice(1); if (h !== CURRENT && SECTIONS.some(function(s){ return s[0] === h; }) && ME) go(h); });
-if (MODE === "server"){ var t = sessionStorage.getItem("ardora-ops-token"); if (t){ api = new ServerBackend(t); start(); } else showLogin(); }
+if (MODE === "server"){ api = new ServerBackend(); start(); }
 else { api = new DemoBackend(); start(); }
 window.__ardoraPanel = {plInput: plInput, P: P, refresh: refresh};
 })();

@@ -1,6 +1,6 @@
-# Ardora Founders + Member Club service V8.5 (development only)
+# Ardora Founders + Member Club service V9.0 (development only)
 
-Standard-library Python 3.11+ reference backend. SQLite, no network calls; every Shopify / SMS / email action is queued in the
+Python 3.11+ reference backend: standard library plus `cryptography` (requirements.txt). SQLite, no network calls; every Shopify / SMS / email action is queued in the
 `outbox` table and sent only by `outbox.py` with real adapters (not configured here).
 
 | Module | What it does |
@@ -26,12 +26,20 @@ Standard-library Python 3.11+ reference backend. SQLite, no network calls; every
 | opsadmin.py, admin_server.py | V8.7: owner/operations store and local owner panel server (127.0.0.1 only); build the panel with build_panel.py |
 | localinv.py (+ web/localinv.js) | V8.9: Local Inventory: own physical stock (L- SKUs, Selfnamed SKUs refused), receive/decrease/correct, local sales (pickup/hand/Uber), reports, movement history |
 
-Secrets only from the environment: SHOPIFY_API_KEY, SHOPIFY_API_SECRET, SHOP_DOMAIN, PHONE_PEPPER, PRINT_KEY (32+ bytes in production).
+| localinv.py V9.0 | Every change needs a request id; value ledger per movement; reservations, payment and handover as separate states; partial refunds; tax and net breakdowns |
+| staffauth.py, vault.py | V9.0: staff sign-in (90-day keys, TOTP for owners, sessions, limits); AES-256-GCM helper |
+| backup.py | V9.0: encrypted backup, verify, restore into an empty folder, age check, prune |
+
+Lasting panel database: `python3 admin_server.py --db /data/owner.db --init-owner NAME` (see .env.example). Throw-away demo: `--demo`.
+
+Secrets only from the environment: SHOPIFY_API_KEY, SHOPIFY_API_SECRET, SHOP_DOMAIN, PHONE_PEPPER, PRINT_KEY (32+ bytes in production), ARDORA_SECRET_KEY, ARDORA_BACKUP_KEY.
 
 Run the tests:
 
     python3 -m unittest test_founders test_founders_owner test_founders_v7 test_founders_v8 test_loyalty test_ops test_rewards test_v81   # 216
     python3 -m unittest -v test_v82                                                                                                  # 47
-    python3 -m unittest discover -p "test_*.py"                                                                                      # 563 (V8.9)
+    python3 -m unittest discover -p "test_*.py"                                                                                      # 621 (V9.0)
     node tests_js/localinv.test.js     # V8.9: Python = JS parity of Local Inventory (RANDOM=300 scenarios by default)
     node tests_js/panel.test.js        # owner panel, Playwright + axe (needs build_panel.py first)
+    python3 tools/repro_v90.py .       # V9.0: audit findings F01-F08, expected 0 of 10
+    python3 tools/restore_drill.py     # V9.0: backup, delete, restore, compare (add --v89 <V8.9 server folder> for the rollback part)

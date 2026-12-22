@@ -1,4 +1,4 @@
-"""Local Inventory parity runner (V8.9).
+"""Local Inventory parity runner (V8.9, extended in V9.0).
 
 Runs operation scenarios through localinv.py (SQLite) and prints scenarios + results as JSON. tests_js/localinv.test.js
 runs the same scenarios through web/localinv.js and must get identical results.
@@ -31,10 +31,13 @@ def run(ops):
         tok["viewer"] = s.add_staff(tok["owner"], "viewer-demo", "viewer")
         li = L.LocalInventory(s)
         out = []
-        for op in ops:
+        for n, op in enumerate(ops):
             clock[0] = op["at"]
             t = tok[op.get("as", "owner")]
             a = resolve(li, tok["owner"], op.get("args", {}), op)
+            a.setdefault("request_id", "parity-%06d" % n)      # a scenario can set its own id to test repeats
+            if isinstance(a.get("body"), dict):
+                a["body"].setdefault("request_id", a["request_id"])
             try:
                 r = call(li, t, op["op"], a)
                 out.append({"ok": r})
@@ -69,7 +72,7 @@ def call(li, t, name, a):
     if name == "create_item":
         return li.create_item(t, a["body"])
     if name == "update_item":
-        return li.update_item(t, a["sku"], a.get("changes"), a.get("expected_version"))
+        return li.update_item(t, a["sku"], a.get("changes"), a.get("expected_version"), a.get("request_id"))
     if name == "adjust":
         return li.adjust(t, a["sku"], a["body"])
     if name == "create_sale":
@@ -139,20 +142,45 @@ def random_ops(rng, n):
                 dl["fee"] = money(3, 8)
             body = {"lines": lines, "delivery": dl, "payment": rng.choice(["cash", "card", "link", "card"] * 3 + ["iou"]),
                     "discount": rng.choice([None, "0", money(1, 10), None, money(1, 5)] * 2 + ["999"]), "tax": rng.choice([None, money(2, 9)]),
-                    "packaging": rng.choice([None, "0", "2.00"]), "complete": rng.random() < 0.7,
+                    "packaging": rng.choice([None, "0", "2.00"]), "complete": rng.random() < 0.55, "reserve": rng.random() < 0.5, "hold_hours": rng.choice([None, 1, 24, 168, 169]),
+                    "payment_ref": rng.choice([None, "pay-77", "bad ref"] if rng.random() < 0.1 else [None, "pay-77"]),
                     "ref": rng.choice([None, None, "IG-%d" % rng.randint(1, 5)]), "note": rng.choice([None, "met at cafe", "ana@example.com"])}
             ops.append({"at": at, "as": role, "op": rng.choice(["create_sale"] * 5 + ["quote"]), "args": {"body": body}})
         elif k < 0.85:
-            act = rng.choice(["complete", "cancel", "refund", "refund"])
+            act = rng.choice(["complete", "cancel", "reserve", "pay", "refund", "refund", "refund"])
             body = {"expected_version": rng.choice(["@current"] * 6 + [7])}
             if act == "refund":
                 body.update({"restock": rng.choice([True, False, "yes"]), "reason": rng.choice(["unopened", "reaction", ""])})
+                if rng.random() < 0.6:
+                    body["lines"] = [{"sku": s3, "qty": rng.randint(1, 2), **({"restock": rng.random() < 0.5} if rng.random() < 0.4 else {})}
+                                     for s3 in rng.sample(skus[:3], rng.randint(1, 2))]
+                if rng.random() < 0.3:
+                    body["refund_delivery_fee"] = rng.random() < 0.6
+                if rng.random() < 0.2:
+                    body.update({"payment_fee_returned": money(0, 1), "delivery_cost_returned": rng.choice(["0", money(0, 9)])})
+            elif act == "reserve":
+                body["hold_hours"] = rng.choice([None, 2, 72, 0, 500])
+            elif act == "pay":
+                body["payment_ref"] = rng.choice([None, "POS-9"])
+            elif act == "complete" and rng.random() < 0.3:
+                body["delivery"] = rng.choice([{"method": "uber", "cost": money(8, 20)}, {"method": "hand", "miles": "4.5"}, {"method": "pickup"}, {}])
+            elif act == "cancel":
+                body["reason"] = rng.choice(["changed mind", ""])
             ops.append({"at": at, "as": role, "op": "sale_action", "args": {"id": "LS-%06d" % rng.randint(1, max(2, i // 3)), "act": act, "body": body}})
+        elif k < 0.88:       # the same request sent again (double click, lost connection), sometimes with other content
+            writes = [(n, o) for n, o in enumerate(ops) if o["op"] in ("create_item", "adjust", "create_sale", "sale_action")]
+            n, o = rng.choice(writes)
+            again = json.loads(json.dumps(o))
+            again["at"] = at
+            again["args"]["request_id"] = o["args"].get("request_id", "parity-%06d" % n)
+            if rng.random() < 0.2:
+                again["args"]["body"]["batch"] = "other"
+            ops.append(again)
         else:
-            day = L.local_date(at)
+            day = L.local_date(at if rng.random() < 0.6 else at - 86400 * rng.randint(1, 20))   # today or an older period
             ops.append({"at": at, "as": role, "op": rng.choice(["report", "report", "summary", "check", "movements", "sales", "items"]),
                         "args": {"period": rng.choice(["day", "month"]), "date": None, "sku": rng.choice([None, "L-A5857"]), "limit": 50,
-                                 "status": rng.choice([None, "completed", "open"]), "_day": day}})
+                                 "status": rng.choice([None, "completed", "open", "reserved"]), "_day": day}})
             a = ops[-1]["args"]
             a["date"] = day if a["period"] == "day" else day[:7]
     return ops

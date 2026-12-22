@@ -1,0 +1,52 @@
+{
+ "utc": "2026-12-22T03:23:49Z",
+ "commit": "local",
+ "passed": true,
+ "results": [
+  {
+   "suite": "unittest",
+   "exit": 0,
+   "result": "Ran 621 tests, OK"
+  },
+  {
+   "suite": "localinv-python-js",
+   "exit": 0,
+   "result": "18926 passed, 0 failed"
+  },
+  {
+   "suite": "node-profit",
+   "exit": 0,
+   "result": "2159 passed, 0 failed"
+  },
+  {
+   "suite": "node-analytics",
+   "exit": 0,
+   "result": "12 passed, 0 failed"
+  },
+  {
+   "suite": "panel-playwright-axe",
+   "exit": 0,
+   "result": "144 passed, 0 failed"
+  },
+  {
+   "suite": "optik-bulgulari",
+   "exit": 0,
+   "result": "0 of 10 checks reproduce"
+  },
+  {
+   "suite": "geri-yukleme-provasi",
+   "exit": 0,
+   "result": "0 steps failed"
+  },
+  {
+   "suite": "bandit-prod",
+   "exit": 0,
+   "result": "Düşük 0, Orta 0, Yüksek 0"
+  },
+  {
+   "suite": "bandit-tools",
+   "exit": 1,
+   "result": "Düşük 6, Orta 0, Yüksek 0"
+  }
+ ]
+}

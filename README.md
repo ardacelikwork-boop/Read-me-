@@ -2,7 +2,7 @@
 
 Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herkese açık kopyası. Tüm veriler sahte/demo verisidir; gerçek API anahtarı, token, şifre veya müşteri verisi yoktur. Canlı mağazaya bağlı değildir.
 
-**Güncel sürüm: V8.9 Local Inventory** (Owner Panel'e kendi elimizdeki stok için yeni bölüm; yerel prototip, sahte veri) · Başlangıç: [raporlar/v8.9/00-OKU-BENI.md](raporlar/v8.9/00-OKU-BENI.md) · Kullanım: [LOCAL_INVENTORY_KULLANIM_REHBERI.md](raporlar/v8.9/LOCAL_INVENTORY_KULLANIM_REHBERI.md) · Tüm sürümler: [SURUMLER.md](SURUMLER.md) · Her dosyanın doğrudan bağlantısı: [DOSYA-LISTESI.md](DOSYA-LISTESI.md)
+**Güncel sürüm: V9.0 Production Readiness** (Optik bulguları F01-F08 yerelde düzeltildi; **canlıya hazır değil**, Optik yeniden denetimi bekleniyor) · Başlangıç: [raporlar/v9.0/00-OKU-BENI.md](raporlar/v9.0/00-OKU-BENI.md) · Test özeti: [OZET.md](test-sonuclari/v9.0/OZET.md) · Tüm sürümler: [SURUMLER.md](SURUMLER.md) · Her dosyanın doğrudan bağlantısı: [DOSYA-LISTESI.md](DOSYA-LISTESI.md)
 
 **V9.0 öncesi durum raporu (mimari, testler, bilinen eksikler):** [raporlar/v9.0-hazirlik/V9_0_ONCESI_DURUM_RAPORU.md](raporlar/v9.0-hazirlik/V9_0_ONCESI_DURUM_RAPORU.md)
 
@@ -11,6 +11,9 @@ Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herke
 | Klasör | İçerik |
 |---|---|
 | [kaynak/founders-server/](kaynak/founders-server/) | Sunucu ve panel kaynak kodu (her sürümde aynı yolda güncellenir, böylece commit farkları görünür) |
+| [raporlar/v9.0/](raporlar/v9.0/) | **V9.0:** bulgu kapanışı, tehdit modeli, yedek ve geri dönüş, Shopify test mağazası planı, kılavuz, kararlar |
+| [test-sonuclari/v9.0/](test-sonuclari/v9.0/) | V9.0 ham test çıktıları, [OZET.md](test-sonuclari/v9.0/OZET.md) |
+| [onizleme/v9.0/](onizleme/v9.0/) | V9.0 owner panel (tek HTML dosyası) ve ekran görüntüleri |
 | [raporlar/v8.9/](raporlar/v8.9/) | **V8.9 Local Inventory:** [00-OKU-BENI.md](raporlar/v8.9/00-OKU-BENI.md), [kullanım rehberi](raporlar/v8.9/LOCAL_INVENTORY_KULLANIM_REHBERI.md) |
 | [test-sonuclari/v8.9/](test-sonuclari/v8.9/) | V8.9 ham test çıktıları, [OZET.md](test-sonuclari/v8.9/OZET.md) |
 | [onizleme/v8.9/](onizleme/v8.9/) | V8.9 owner panel (tek HTML dosyası) ve Local Inventory ekran görüntüleri |
@@ -26,6 +29,8 @@ Ardora Wellness geliştirme paketlerinin bağımsız denetim (Optik) için herke
 | [paketler/](paketler/) | Sürüm ZIP dosyaları |
 
 ## Değişiklikleri inceleme
+- V9.0, tüm değişiklikler: @@V90@@
+- V8.9 kod yedeği: [yedek/v8.9 dalı](https://github.com/ardacelikwork-boop/Read-me-/tree/yedek/v8.9)
 - V8.9 Local Inventory, tüm değişiklikler (kod, testler, belgeler): [3374bea...2299c79](https://github.com/ardacelikwork-boop/Read-me-/compare/3374bea...2299c79)
 - Sunucu kodu V8.6 → V8.7: [V8.6 → V8.7 (sunucu)](https://github.com/ardacelikwork-boop/Read-me-/compare/474da9e...dafe7bc)
 - Sunucu commit geçmişi: [founders-server dalı](https://github.com/ardacelikwork-boop/Read-me-/commits/founders-server)

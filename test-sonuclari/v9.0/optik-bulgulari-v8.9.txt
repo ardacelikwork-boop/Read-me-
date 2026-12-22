@@ -1,0 +1,11 @@
+F01  REPRODUCED  Dec 19 stock value before / after the next day's purchase: $162.90 / $216.45
+F02  REPRODUCED  stock value added by the return / product cost reversed in profit: $24.05 / $18.10
+F03  REPRODUCED  one request sent twice -> sales, units left of 9: ['LS-000001', 'LS-000002'], 7
+F04  REPRODUCED  no restorable backup; snapshot holds only: ['card_counts', 'cards', 'created_at', 'environment', 'format', 'note', 'products', 'rules', 'sha256', 'shop']
+F05  REPRODUCED  tax in the day report: no tax field
+F06  REPRODUCED  two promises of 9 units with 9 on hand: ['open', 'open']
+F07  REPRODUCED  refund reason stored: False
+F07  REPRODUCED  by-product revenue after a full refund / total net revenue: $36.00 / $0.00
+F08  REPRODUCED  owner token after 365 days: still valid
+
+9 of 9 checks reproduce a finding in founders-server

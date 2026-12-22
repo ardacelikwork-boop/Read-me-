@@ -25,6 +25,25 @@ class Clock:
         return self.t
 
 
+class AutoId:
+    """V9.0: every change needs a request_id. These older tests make each call a new request."""
+
+    def __init__(self, li):
+        self.li, self.n = li, 0
+
+    def rid(self):
+        self.n += 1
+        return f"v89-test-{self.n:05d}"
+
+    def __getattr__(self, name):
+        fn = getattr(self.li, name)
+        if name == "update_item":
+            return lambda *a: fn(*a, request_id=self.rid())
+        if name in ("create_item", "create_sale", "adjust", "sale_action"):
+            return lambda *a: fn(*a[:-1], dict(a[-1], request_id=self.rid()))
+        return fn
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
@@ -35,7 +54,7 @@ class Base(unittest.TestCase):
         self.op = self.s.add_staff(self.owner, "operator-one", "operator")
         self.viewer = self.s.add_staff(self.owner, "viewer-one", "viewer")
         self.s.seed_catalog(self.owner)
-        self.li = L.LocalInventory(self.s)
+        self.li = AutoId(L.LocalInventory(self.s))
         self.li.seed_demo(self.owner)
 
     def item(self, sku):
@@ -262,9 +281,9 @@ class Http(Base):
         st, out = self.app.route("GET", "/api/local/summary", {}, self.op, None)
         self.assertEqual((st, out["totals"]["units"]), (200, 25))
         st, s = self.app.route("POST", "/api/local/sales", {}, self.op, {"lines": [{"sku": "L-S0024", "qty": 2}],
-                               "delivery": {"method": "pickup"}, "payment": "cash", "complete": True})
+                               "delivery": {"method": "pickup"}, "payment": "cash", "complete": True, "request_id": "http-sale-1"})
         self.assertEqual(s["status"], "completed")
-        st, it = self.app.route("POST", "/api/local/items/L-S0024/adjust", {}, self.op, {"kind": "receive", "qty": 4,
+        st, it = self.app.route("POST", "/api/local/items/L-S0024/adjust", {}, self.op, {"kind": "receive", "qty": 4, "request_id": "http-adjust-1",
                                 "expected_version": self.ver("L-S0024")})
         self.assertEqual(it["item"]["on_hand"], 10)
         st, m = self.app.route("GET", "/api/local/movements", {"sku": ["L-S0024"], "limit": ["5"]}, self.owner, None)

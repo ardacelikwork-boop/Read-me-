@@ -5,7 +5,7 @@ store was opened for, so two shops never see each other's data (also with a stol
 inside the shop only).
 
 What it does:
-  * staff login by bearer token (sha256 hash stored, constant-time compare); roles owner / operator / viewer.
+  * staff identity: V9.0 sessions, expiring access keys and second step in staffauth.py; roles owner / operator / viewer.
     Customer accounts can never be staff (ids that look like customers are refused).
   * products: draft price, cost, cost status (verified / draft / unknown) with source, date and currency, packaging,
     shipping, stock, image status. The Selfnamed source SKU and the SKU are immutable. A missing cost stays NULL.
@@ -36,6 +36,7 @@ import time
 from datetime import date, datetime, timezone
 
 import profit as PF
+import staffauth as SA
 from migrations import Migrator, connect
 
 ROLES = ("owner", "operator", "viewer")
@@ -105,7 +106,8 @@ def _v1(db):
         db.execute(t)
 
 
-MIGRATIONS = Migrator("opsadmin", [(1, "V8.7 owner operations store", _v1)])
+MIGRATIONS = Migrator("opsadmin", [(1, "V8.7 owner operations store", _v1), (2, "V9.0 sessions, key expiry, second step", SA.SCHEMA)])
+AUTH_AUDIT_MAX = 20                          # audit rows for rejected tokens per 15 minutes, so a flood can't fill the disk
 
 
 class OpsError(Exception):
@@ -134,6 +136,10 @@ class Stale(OpsError):
 
 class Invalid(OpsError):
     status = 422
+
+
+class TooMany(OpsError):
+    status = 429
 
 
 class ActivationDisabled(OpsError):
@@ -199,10 +205,12 @@ def diff(old, new):
 
 
 class OpsStore:
-    def __init__(self, path, shop, clock=time.time, env="development"):
+    def __init__(self, path, shop, clock=time.time, env="development", secret_key=None):
         if not isinstance(shop, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*\.myshopify\.com", shop):
             raise ValueError("shop must be a *.myshopify.com domain")
         self.path, self.shop, self.clock, self.env = path, shop, clock, env
+        self.auth = SA.StaffAuth(self, secret_key)
+        self._rejects = (0, 0)
         db = connect(path)
         MIGRATIONS.apply(db, clock=clock)
         db.close()
@@ -266,9 +274,9 @@ class OpsStore:
         def tx(db):
             if db.execute("SELECT 1 FROM ops_staff WHERE shop=?", (self.shop,)).fetchone():
                 raise Forbidden("already_bootstrapped", "staff already exists for this shop")
-            token = secrets.token_urlsafe(24)
-            db.execute("INSERT INTO ops_staff(shop,staff_id,role,token_hash,created_at) VALUES (?,?,?,?,?)",
-                       (self.shop, staff_id, "owner", _hash(token), self._now()))
+            token = SA.KEY_PREFIX + secrets.token_urlsafe(32)
+            db.execute("INSERT INTO ops_staff(shop,staff_id,role,token_hash,created_at,key_expires_at) VALUES (?,?,?,?,?,?)",
+                       (self.shop, staff_id, "owner", _hash(token), self._now(), self._now() + SA.KEY_DAYS * 86400))
             self._audit(db, (staff_id, "owner"), "staff.bootstrap", staff_id, True)
             return token
         return self._tx(tx)
@@ -282,28 +290,44 @@ class OpsStore:
         self._require(who, "staff", "staff.add", staff_id)
 
         def tx(db):
-            token2 = secrets.token_urlsafe(24)
+            token2 = SA.KEY_PREFIX + secrets.token_urlsafe(32)
             try:
-                db.execute("INSERT INTO ops_staff(shop,staff_id,role,token_hash,created_at) VALUES (?,?,?,?,?)",
-                           (self.shop, staff_id, role, _hash(token2), self._now()))
+                db.execute("INSERT INTO ops_staff(shop,staff_id,role,token_hash,created_at,key_expires_at) VALUES (?,?,?,?,?,?)",
+                           (self.shop, staff_id, role, _hash(token2), self._now(), self._now() + SA.KEY_DAYS * 86400))
             except sqlite3.IntegrityError:
                 raise Stale("exists", "staff id already exists")
             self._audit(db, who, "staff.add", staff_id, True, {"role": role})
             return token2
         return self._gtx(who, "staff.add", staff_id, tx)
 
-    def authenticate(self, token):
-        if not isinstance(token, str) or len(token) < 16:
-            self._audit_alone(None, "auth", None, False, {"reason": "missing_token"})
-            raise Unauthorized("unauthorized", "login required")
-        h = _hash(token)
-        rows = self._read(lambda db: db.execute(
-            "SELECT staff_id, role, token_hash FROM ops_staff WHERE shop=? AND active=1", (self.shop,)).fetchall())
-        for sid, role, th in rows:
-            if hmac.compare_digest(th, h):
-                return sid, role
-        self._audit_alone(None, "auth", None, False, {"reason": "bad_token"})
+    @staticmethod
+    def key_hash(key):
+        return _hash(key)
+
+    def _reject(self, reason):
+        win = self._now() // 900
+        n = self._rejects[1] + 1 if self._rejects[0] == win else 1
+        self._rejects = (win, n)
+        if n <= AUTH_AUDIT_MAX:
+            self._audit_alone(None, "auth", None, False, {"reason": reason, **({"note": "further rejects are not listed"}
+                                                                             if n == AUTH_AUDIT_MAX else {})})
         raise Unauthorized("unauthorized", "login required")
+
+    def authenticate(self, token):
+        """A session (what the web server uses), or an unexpired access key for local tools. Production takes sessions only."""
+        if not isinstance(token, str) or len(token) < 16:
+            self._reject("missing_token")
+        if token.startswith(SA.SESSION_PREFIX):
+            return self.auth.session_owner(token) or self._reject("bad_or_ended_session")
+        if self.env == "production":
+            self._reject("access_key_outside_login")
+        h, now = _hash(token), self._now()
+        rows = self._read(lambda db: db.execute(
+            "SELECT staff_id, role, token_hash, key_expires_at FROM ops_staff WHERE shop=? AND active=1", (self.shop,)).fetchall())
+        for sid, role, th, expires in rows:
+            if hmac.compare_digest(th, h) and expires > now:
+                return sid, role
+        self._reject("bad_or_expired_token")
 
     def _require(self, who, perm, action, target):
         if who[1] not in CAN[perm]:

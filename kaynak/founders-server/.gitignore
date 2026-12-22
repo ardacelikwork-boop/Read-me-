@@ -2,3 +2,6 @@ __pycache__/
 *.db
 *.db-wal
 *.db-shm
+results90/
+*.backup
+.env

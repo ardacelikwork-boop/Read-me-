@@ -1,0 +1,107 @@
+BEGIN TRANSACTION;
+CREATE TABLE li_items (shop TEXT NOT NULL, sku TEXT NOT NULL CHECK (sku LIKE 'L-%'), name TEXT NOT NULL, ref_sku TEXT,
+  unit_cost INTEGER NOT NULL CHECK (unit_cost >= 0), price INTEGER NOT NULL CHECK (price > 0),
+  low_stock INTEGER NOT NULL CHECK (low_stock >= 0), on_hand INTEGER NOT NULL CHECK (on_hand >= 0),
+  active INTEGER NOT NULL DEFAULT 1, version INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+  pos INTEGER NOT NULL, PRIMARY KEY (shop, sku));
+INSERT INTO "li_items" VALUES('ardora-dev.myshopify.com','L-A5857','Vitamin C Serum (local stock)','A5857',1974,3600,3,13,1,6,1797696000,1797786000,1);
+INSERT INTO "li_items" VALUES('ardora-dev.myshopify.com','L-A5861','Double Hydration Boost Gel + HA (local stock)','A5861',1560,3200,3,7,1,4,1797696000,1797786000,2);
+INSERT INTO "li_items" VALUES('ardora-dev.myshopify.com','L-S0024','Peptide Ageless AM/PM Cream (local stock)','S0024',1705,3500,3,5,1,3,1797696000,1797786000,3);
+CREATE TABLE li_movements (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, sku TEXT NOT NULL CHECK (sku LIKE 'L-%'),
+  kind TEXT NOT NULL CHECK (kind IN ('receive','decrease','correct','sale','return')), qty INTEGER NOT NULL,
+  on_hand_after INTEGER NOT NULL CHECK (on_hand_after >= 0), unit_cost INTEGER, batch TEXT, reason TEXT, ref TEXT,
+  actor TEXT NOT NULL, at INTEGER NOT NULL, local_date TEXT NOT NULL);
+INSERT INTO "li_movements" VALUES(1,'ardora-dev.myshopify.com','L-A5857','receive',9,9,1810,'DEMO-BATCH-1','opening stock',NULL,'owner-demo',1797696000,'2026-12-19');
+INSERT INTO "li_movements" VALUES(2,'ardora-dev.myshopify.com','L-A5861','receive',8,8,1560,'DEMO-BATCH-1','opening stock',NULL,'owner-demo',1797696000,'2026-12-19');
+INSERT INTO "li_movements" VALUES(3,'ardora-dev.myshopify.com','L-S0024','receive',8,8,1610,'DEMO-BATCH-1','opening stock',NULL,'owner-demo',1797696000,'2026-12-19');
+INSERT INTO "li_movements" VALUES(4,'ardora-dev.myshopify.com','L-A5857','sale',-2,7,NULL,NULL,NULL,'LS-000001','owner-demo',1797696000,'2026-12-19');
+INSERT INTO "li_movements" VALUES(5,'ardora-dev.myshopify.com','L-A5861','sale',-1,7,NULL,NULL,NULL,'LS-000001','owner-demo',1797696000,'2026-12-19');
+INSERT INTO "li_movements" VALUES(6,'ardora-dev.myshopify.com','L-A5857','receive',7,14,2137,NULL,NULL,NULL,'owner-demo',1797782400,'2026-12-20');
+INSERT INTO "li_movements" VALUES(7,'ardora-dev.myshopify.com','L-A5857','sale',-2,12,NULL,NULL,NULL,'LS-000002','owner-demo',1797782400,'2026-12-20');
+INSERT INTO "li_movements" VALUES(8,'ardora-dev.myshopify.com','L-A5861','sale',-1,6,NULL,NULL,NULL,'LS-000002','owner-demo',1797782400,'2026-12-20');
+INSERT INTO "li_movements" VALUES(9,'ardora-dev.myshopify.com','L-A5857','return',2,14,NULL,NULL,'refund, restocked','LS-000001','owner-demo',1797786000,'2026-12-20');
+INSERT INTO "li_movements" VALUES(10,'ardora-dev.myshopify.com','L-A5861','return',1,7,NULL,NULL,'refund, restocked','LS-000001','owner-demo',1797786000,'2026-12-20');
+INSERT INTO "li_movements" VALUES(11,'ardora-dev.myshopify.com','L-A5857','decrease',-1,13,NULL,NULL,'tester',NULL,'owner-demo',1797786000,'2026-12-20');
+INSERT INTO "li_movements" VALUES(12,'ardora-dev.myshopify.com','L-S0024','sale',-3,5,NULL,NULL,NULL,'LS-000005','owner-demo',1797786000,'2026-12-20');
+CREATE TABLE li_sales (shop TEXT NOT NULL, sale_id TEXT NOT NULL, seq INTEGER NOT NULL, ref TEXT, status TEXT NOT NULL
+  CHECK (status IN ('open','completed','cancelled','refunded')), version INTEGER NOT NULL, data TEXT NOT NULL,
+  PRIMARY KEY (shop, sale_id));
+INSERT INTO "li_sales" VALUES('ardora-dev.myshopify.com','LS-000001',1,NULL,'refunded',2,'{"completed_at": 1797696000, "created_at": 1797696000, "delivery": {"cost": 0, "fee": 0, "method": "pickup", "miles_tenths": null}, "discount": 333, "id": "LS-000001", "items_net": 10067, "lines": [{"name": "Vitamin C Serum (local stock)", "qty": 2, "sku": "L-A5857", "unit_cost": 1810, "unit_price": 3600}, {"name": "Double Hydration Boost Gel + HA (local stock)", "qty": 1, "sku": "L-A5861", "unit_cost": 1560, "unit_price": 3200}], "local_date": "2026-12-19", "note": null, "packaging": 150, "payment": {"fee": 278, "method": "card"}, "ref": null, "refund_local_date": "2026-12-20", "refunded_at": 1797786000, "restocked": true, "status": "refunded", "subtotal": 10400, "tax": 250, "version": 2}');
+INSERT INTO "li_sales" VALUES('ardora-dev.myshopify.com','LS-000002',2,'IG-0002','refunded',2,'{"completed_at": 1797782400, "created_at": 1797782400, "delivery": {"cost": 1200, "fee": 500, "method": "uber", "miles_tenths": null}, "discount": 0, "id": "LS-000002", "items_net": 10400, "lines": [{"name": "Vitamin C Serum (local stock)", "qty": 2, "sku": "L-A5857", "unit_cost": 1974, "unit_price": 3600}, {"name": "Double Hydration Boost Gel + HA (local stock)", "qty": 1, "sku": "L-A5861", "unit_cost": 1560, "unit_price": 3200}], "local_date": "2026-12-20", "note": null, "packaging": 150, "payment": {"fee": 293, "method": "card"}, "ref": "IG-0002", "refund_local_date": "2026-12-20", "refunded_at": 1797786000, "restocked": false, "status": "refunded", "subtotal": 10400, "tax": 0, "version": 2}');
+INSERT INTO "li_sales" VALUES('ardora-dev.myshopify.com','LS-000003',3,NULL,'open',1,'{"completed_at": null, "created_at": 1797786000, "delivery": {"cost": 0, "fee": 0, "method": "pickup", "miles_tenths": null}, "discount": 0, "id": "LS-000003", "items_net": 10400, "lines": [{"name": "Vitamin C Serum (local stock)", "qty": 2, "sku": "L-A5857", "unit_cost": null, "unit_price": 3600}, {"name": "Double Hydration Boost Gel + HA (local stock)", "qty": 1, "sku": "L-A5861", "unit_cost": null, "unit_price": 3200}], "local_date": null, "note": null, "packaging": 150, "payment": {"fee": null, "method": "card"}, "ref": null, "refund_local_date": null, "refunded_at": null, "restocked": null, "status": "open", "subtotal": 10400, "tax": 0, "version": 1}');
+INSERT INTO "li_sales" VALUES('ardora-dev.myshopify.com','LS-000004',4,NULL,'cancelled',2,'{"completed_at": null, "created_at": 1797786000, "delivery": {"cost": 0, "fee": 0, "method": "pickup", "miles_tenths": null}, "discount": 0, "id": "LS-000004", "items_net": 10400, "lines": [{"name": "Vitamin C Serum (local stock)", "qty": 2, "sku": "L-A5857", "unit_cost": null, "unit_price": 3600}, {"name": "Double Hydration Boost Gel + HA (local stock)", "qty": 1, "sku": "L-A5861", "unit_cost": null, "unit_price": 3200}], "local_date": null, "note": null, "packaging": 150, "payment": {"fee": null, "method": "card"}, "ref": null, "refund_local_date": null, "refunded_at": null, "restocked": null, "status": "cancelled", "subtotal": 10400, "tax": 0, "version": 2}');
+INSERT INTO "li_sales" VALUES('ardora-dev.myshopify.com','LS-000005',5,NULL,'completed',1,'{"completed_at": 1797786000, "created_at": 1797786000, "delivery": {"cost": 0, "fee": 0, "method": "pickup", "miles_tenths": null}, "discount": 0, "id": "LS-000005", "items_net": 10500, "lines": [{"name": "Peptide Ageless AM/PM Cream (local stock)", "qty": 3, "sku": "L-S0024", "unit_cost": 1705, "unit_price": 3500}], "local_date": "2026-12-20", "note": null, "packaging": 150, "payment": {"fee": 283, "method": "card"}, "ref": null, "refund_local_date": null, "refunded_at": null, "restocked": null, "status": "completed", "subtotal": 10500, "tax": 0, "version": 1}');
+CREATE TABLE ops_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, at INTEGER NOT NULL, actor TEXT NOT NULL,
+  role TEXT, action TEXT NOT NULL, target TEXT, allowed INTEGER NOT NULL, detail TEXT);
+INSERT INTO "ops_audit" VALUES(1,'ardora-dev.myshopify.com',1797696000,'owner-demo','owner','staff.bootstrap','owner-demo',1,NULL);
+INSERT INTO "ops_audit" VALUES(2,'ardora-dev.myshopify.com',1797696000,'owner-demo','owner','catalog.seed',NULL,1,'{"added": 9}');
+INSERT INTO "ops_audit" VALUES(3,'ardora-dev.myshopify.com',1797696000,'owner-demo','owner','local.item.create','L-A5857',1,'{"initial_qty": 9}');
+INSERT INTO "ops_audit" VALUES(4,'ardora-dev.myshopify.com',1797696000,'owner-demo','owner','local.item.create','L-A5861',1,'{"initial_qty": 8}');
+INSERT INTO "ops_audit" VALUES(5,'ardora-dev.myshopify.com',1797696000,'owner-demo','owner','local.item.create','L-S0024',1,'{"initial_qty": 8}');
+INSERT INTO "ops_audit" VALUES(6,'ardora-dev.myshopify.com',1797696000,'owner-demo','owner','local.sale.create','LS-000001',1,'{"method": "pickup", "status": "completed"}');
+INSERT INTO "ops_audit" VALUES(7,'ardora-dev.myshopify.com',1797782400,'owner-demo','owner','local.stock.receive','L-A5857',1,'{"on_hand": 14, "qty": 7}');
+INSERT INTO "ops_audit" VALUES(8,'ardora-dev.myshopify.com',1797782400,'owner-demo','owner','local.sale.create','LS-000002',1,'{"method": "uber", "status": "completed"}');
+INSERT INTO "ops_audit" VALUES(9,'ardora-dev.myshopify.com',1797786000,'owner-demo','owner','local.sale.refund','LS-000001',1,'{"status": "refunded"}');
+INSERT INTO "ops_audit" VALUES(10,'ardora-dev.myshopify.com',1797786000,'owner-demo','owner','local.sale.refund','LS-000002',1,'{"status": "refunded"}');
+INSERT INTO "ops_audit" VALUES(11,'ardora-dev.myshopify.com',1797786000,'owner-demo','owner','local.stock.decrease','L-A5857',1,'{"on_hand": 13, "qty": -1}');
+INSERT INTO "ops_audit" VALUES(12,'ardora-dev.myshopify.com',1797786000,'owner-demo','owner','local.item.update','L-S0024',1,'{"fields": ["price", "unit_cost"]}');
+INSERT INTO "ops_audit" VALUES(13,'ardora-dev.myshopify.com',1797786000,'owner-demo','owner','local.sale.create','LS-000003',1,'{"method": "pickup", "status": "open"}');
+INSERT INTO "ops_audit" VALUES(14,'ardora-dev.myshopify.com',1797786000,'owner-demo','owner','local.sale.create','LS-000004',1,'{"method": "pickup", "status": "open"}');
+INSERT INTO "ops_audit" VALUES(15,'ardora-dev.myshopify.com',1797786000,'owner-demo','owner','local.sale.cancel','LS-000004',1,'{"status": "cancelled"}');
+INSERT INTO "ops_audit" VALUES(16,'ardora-dev.myshopify.com',1797786000,'owner-demo','owner','local.sale.create','LS-000005',1,'{"method": "pickup", "status": "completed"}');
+CREATE TABLE ops_cards (shop TEXT NOT NULL, serial INTEGER NOT NULL CHECK (serial BETWEEN 1 AND 100), code_hash TEXT NOT NULL,
+  code_last4 TEXT NOT NULL, synthetic INTEGER NOT NULL, state TEXT NOT NULL CHECK (state IN
+  ('ready','reserved','awaiting_shipment','shipped','activated','lost_cancelled','in_review')), prev_state TEXT,
+  order_ref TEXT, customer_ref TEXT, version INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL, PRIMARY KEY (shop, serial));
+CREATE TABLE ops_history (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, entity TEXT NOT NULL, key TEXT NOT NULL,
+  version INTEGER NOT NULL, state TEXT, data TEXT NOT NULL, actor TEXT NOT NULL, at INTEGER NOT NULL, reason TEXT,
+  UNIQUE (shop, entity, key, version));
+INSERT INTO "ops_history" VALUES(1,'ardora-dev.myshopify.com','product','S0102',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Radiant Glow Facial Wash", "note": null, "packaging": null, "price_draft": "32.00", "shipping": null, "stock": null, "unit_cost": "15.70"}','owner-demo',1797696000,'seed');
+INSERT INTO "ops_history" VALUES(2,'ardora-dev.myshopify.com','product','A5848',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Peptide Anti-Aging Serum", "note": null, "packaging": null, "price_draft": "34.00", "shipping": null, "stock": null, "unit_cost": "15.80"}','owner-demo',1797696000,'seed');
+INSERT INTO "ops_history" VALUES(3,'ardora-dev.myshopify.com','product','A5857',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Vitamin C Serum", "note": null, "packaging": null, "price_draft": "36.00", "shipping": null, "stock": null, "unit_cost": "16.60"}','owner-demo',1797696000,'seed');
+INSERT INTO "ops_history" VALUES(4,'ardora-dev.myshopify.com','product','A5861',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Double Hydration Boost Gel + HA", "note": null, "packaging": null, "price_draft": "32.00", "shipping": null, "stock": null, "unit_cost": "14.10"}','owner-demo',1797696000,'seed');
+INSERT INTO "ops_history" VALUES(5,'ardora-dev.myshopify.com','product','S0024',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Peptide Ageless AM/PM Cream", "note": null, "packaging": null, "price_draft": "34.00", "shipping": null, "stock": null, "unit_cost": "14.60"}','owner-demo',1797696000,'seed');
+INSERT INTO "ops_history" VALUES(6,'ardora-dev.myshopify.com','product','A5817',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Brightening Eye Cream", "note": null, "packaging": null, "price_draft": "29.00", "shipping": null, "stock": null, "unit_cost": "13.50"}','owner-demo',1797696000,'seed');
+INSERT INTO "ops_history" VALUES(7,'ardora-dev.myshopify.com','product','A5876',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Pigment Perfecting Serum", "note": null, "packaging": null, "price_draft": "39.00", "shipping": null, "stock": null, "unit_cost": "17.40"}','owner-demo',1797696000,'seed');
+INSERT INTO "ops_history" VALUES(8,'ardora-dev.myshopify.com','product','S0143',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "set", "name_ref": "Anti-Age Peptide Gift Box", "note": null, "packaging": null, "price_draft": "89.00", "shipping": null, "stock": null, "unit_cost": "48.30"}','owner-demo',1797696000,'seed');
+INSERT INTO "ops_history" VALUES(9,'ardora-dev.myshopify.com','product','S0012',1,NULL,'{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "set", "name_ref": "Dark Spot Routine Duo", "note": null, "packaging": null, "price_draft": "55.00", "shipping": null, "stock": null, "unit_cost": "27.20"}','owner-demo',1797696000,'seed');
+CREATE TABLE ops_imports (shop TEXT NOT NULL, plan_id TEXT NOT NULL, plan_hash TEXT NOT NULL, body TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('dry_run','applied','expired')), created_by TEXT NOT NULL, created_at INTEGER NOT NULL,
+  PRIMARY KEY (shop, plan_id));
+CREATE TABLE ops_products (shop TEXT NOT NULL, sku TEXT NOT NULL, source_sku TEXT NOT NULL, data TEXT NOT NULL,
+  version INTEGER NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL, PRIMARY KEY (shop, sku));
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','S0102','S0102','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Radiant Glow Facial Wash", "note": null, "packaging": null, "price_draft": "32.00", "shipping": null, "stock": null, "unit_cost": "15.70"}',1,1797696000,'owner-demo');
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','A5848','A5848','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Peptide Anti-Aging Serum", "note": null, "packaging": null, "price_draft": "34.00", "shipping": null, "stock": null, "unit_cost": "15.80"}',1,1797696000,'owner-demo');
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','A5857','A5857','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Vitamin C Serum", "note": null, "packaging": null, "price_draft": "36.00", "shipping": null, "stock": null, "unit_cost": "16.60"}',1,1797696000,'owner-demo');
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','A5861','A5861','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Double Hydration Boost Gel + HA", "note": null, "packaging": null, "price_draft": "32.00", "shipping": null, "stock": null, "unit_cost": "14.10"}',1,1797696000,'owner-demo');
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','S0024','S0024','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Peptide Ageless AM/PM Cream", "note": null, "packaging": null, "price_draft": "34.00", "shipping": null, "stock": null, "unit_cost": "14.60"}',1,1797696000,'owner-demo');
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','A5817','A5817','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Brightening Eye Cream", "note": null, "packaging": null, "price_draft": "29.00", "shipping": null, "stock": null, "unit_cost": "13.50"}',1,1797696000,'owner-demo');
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','A5876','A5876','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "single", "name_ref": "Pigment Perfecting Serum", "note": null, "packaging": null, "price_draft": "39.00", "shipping": null, "stock": null, "unit_cost": "17.40"}',1,1797696000,'owner-demo');
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','S0143','S0143','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "set", "name_ref": "Anti-Age Peptide Gift Box", "note": null, "packaging": null, "price_draft": "89.00", "shipping": null, "stock": null, "unit_cost": "48.30"}',1,1797696000,'owner-demo');
+INSERT INTO "ops_products" VALUES('ardora-dev.myshopify.com','S0012','S0012','{"cost_date": null, "cost_source": "Previous price plan (scenario)", "cost_status": "draft", "currency": "USD", "image_status": "missing", "kind": "set", "name_ref": "Dark Spot Routine Duo", "note": null, "packaging": null, "price_draft": "55.00", "shipping": null, "stock": null, "unit_cost": "27.20"}',1,1797696000,'owner-demo');
+CREATE TABLE ops_rule_usage (shop TEXT NOT NULL, rule_id TEXT NOT NULL, used_qty INTEGER NOT NULL DEFAULT 0,
+  used_cents INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (shop, rule_id));
+CREATE TABLE ops_rules (shop TEXT NOT NULL, rule_id TEXT NOT NULL, version INTEGER NOT NULL, state TEXT NOT NULL,
+  data TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL, decided_by TEXT, PRIMARY KEY (shop, rule_id));
+CREATE TABLE ops_staff (shop TEXT NOT NULL, staff_id TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('owner','operator','viewer')),
+  token_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, PRIMARY KEY (shop, staff_id));
+INSERT INTO "ops_staff" VALUES('ardora-dev.myshopify.com','owner-demo','owner','cf38e57fc1f4341b7c1de2361ae0fc43c5b576153ef23f900e056b94b199bc4f',1,1797696000);
+CREATE TABLE schema_migrations (
+  module TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, checksum TEXT NOT NULL, applied_at INTEGER NOT NULL,
+  PRIMARY KEY (module, version));
+INSERT INTO "schema_migrations" VALUES('opsadmin',1,'V8.7 owner operations store','85d684a8788d4dc2',1797696000);
+INSERT INTO "schema_migrations" VALUES('localinv',1,'V8.9 local inventory (own stock, separate from Selfnamed)','85d684a8788d4dc2',1797696000);
+CREATE UNIQUE INDEX ops_cards_one_per_customer ON ops_cards(shop, customer_ref)
+  WHERE customer_ref IS NOT NULL AND state <> 'lost_cancelled';
+CREATE UNIQUE INDEX ops_cards_one_per_order ON ops_cards(shop, order_ref) WHERE order_ref IS NOT NULL AND state <> 'lost_cancelled';
+CREATE TRIGGER ops_audit_no_update BEFORE UPDATE ON ops_audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
+CREATE TRIGGER ops_audit_no_delete BEFORE DELETE ON ops_audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
+CREATE INDEX li_movements_sku ON li_movements(shop, sku);
+CREATE UNIQUE INDEX li_sales_ref ON li_sales(shop, ref) WHERE ref IS NOT NULL;
+CREATE TRIGGER li_movements_no_update BEFORE UPDATE ON li_movements BEGIN SELECT RAISE(ABORT, 'movements are append-only'); END;
+CREATE TRIGGER li_movements_no_delete BEFORE DELETE ON li_movements BEGIN SELECT RAISE(ABORT, 'movements are append-only'); END;
+DELETE FROM "sqlite_sequence";
+INSERT INTO "sqlite_sequence" VALUES('ops_audit',16);
+INSERT INTO "sqlite_sequence" VALUES('ops_history',9);
+INSERT INTO "sqlite_sequence" VALUES('li_movements',12);
+COMMIT;

@@ -1,4 +1,4 @@
-// Local Inventory core (V8.9): web/localinv.js must give the same results as localinv.py.
+// Local Inventory core (V9.0): web/localinv.js must give the same results as localinv.py.
 // node tests_js/localinv.test.js   (runs python3 tools/local_parity.py; RANDOM=n to change the random scenario count)
 const path = require("path"), { execFileSync } = require("child_process");
 const ROOT = path.join(__dirname, "..");
@@ -16,7 +16,7 @@ const SN = P.SAMPLE_CATALOG.map(r => r[0]);
 function runJS(ops) {
   const st = LI.fresh(), out = [];
   let clock = 0;
-  for (const op of ops) {
+  for (const [n, op] of ops.entries()) {
     clock = op.at;
     const role = op.as || "owner";
     const core = LI.Core(st, { now: () => clock, actor: [role + "-demo", role], selfnamed: SN, catalog: P.SAMPLE_CATALOG });
@@ -26,11 +26,13 @@ function runJS(ops) {
       : ((own.items().find(i => i.sku === a.sku) || { version: 1 }).version);
     if (a.expected_version === "@current") a.expected_version = cur();
     if (a.body && a.body.expected_version === "@current") a.body.expected_version = cur();
+    if (a.request_id === undefined) a.request_id = "parity-" + String(n).padStart(6, "0");
+    if (a.body && a.body.request_id === undefined) a.body.request_id = a.request_id;
     try {
       let r;
       switch (op.op) {
         case "create_item": r = core.createItem(a.body); break;
-        case "update_item": r = core.updateItem(a.sku, a.changes, a.expected_version); break;
+        case "update_item": r = core.updateItem(a.sku, a.changes, a.expected_version, a.request_id); break;
         case "adjust": r = core.adjust(a.sku, a.body); break;
         case "create_sale": r = core.createSale(a.body); break;
         case "sale_action": r = core.saleAction(a.id, a.act, a.body); break;
@@ -60,7 +62,7 @@ for (const sc of data.scenarios) {
 }
 // small direct checks
 const st = LI.fresh(), c = LI.Core(st, { now: () => 1797696000, selfnamed: SN, catalog: P.SAMPLE_CATALOG });
-let e1 = null; try { c.createItem({ sku: "S0102", name: "x", unit_cost: "1", price: "2" }); } catch (e) { e1 = e.code; }
+let e1 = null; try { c.createItem({ sku: "S0102", name: "x", unit_cost: "1", price: "2", request_id: "direct-0001" }); } catch (e) { e1 = e.code; }
 ok(e1 === "selfnamed_sku_refused", "Selfnamed SKU refused");
 ok(LI.localDate(1797751800) === "2026-12-19", "07:30 UTC Dec 20 is Dec 19 in Los Angeles");
 console.log(`localinv parity: ${data.scenarios.length} scenarios, ${ops} operations (${okOps} successful, ${ops - okOps} refused with the same code)`);

@@ -1,19 +1,20 @@
 // Owner panel browser tests (V8.7): browser demo (file://) and the real local server (admin_server.py --demo).
 // node tests_js/panel.test.js   (needs Playwright + Chrome; axe-core from AXE_PATH, default /tmp/axe/node_modules/axe-core)
-const path = require("path"), fs = require("fs"), os = require("os"), { spawn } = require("child_process");
+// V9.0: axe counts violations of every impact level, not only serious and critical ones.
+const path = require("path"), crypto = require("crypto"), fs = require("fs"), os = require("os"), { spawn } = require("child_process");
 const { chromium } = require(process.env.PW_PATH || "/opt/node22/lib/node_modules/playwright");
 const AXE = fs.readFileSync(path.join(process.env.AXE_PATH || "/tmp/axe/node_modules/axe-core", "axe.min.js"), "utf8");
 const ROOT = path.join(__dirname, "..");
-const PANEL = path.join(ROOT, "dist", "ardora-v8.9-owner-panel.html");
+const PANEL = path.join(ROOT, "dist", "ardora-v9.0-owner-panel.html");
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; if (process.env.VERBOSE) console.log("ok  ", m); } else { fail++; console.log("FAIL", m); } };
-const OUT = path.join(ROOT, "results89"); fs.mkdirSync(OUT, { recursive: true });
+const OUT = path.join(ROOT, "results90"); fs.mkdirSync(OUT, { recursive: true });
 const SECTIONS = ["overview", "catalog", "profit", "founders", "club", "rewards", "inventory", "local", "media", "launch", "audit"];
 
 async function axe(page, label) {
-  await page.addScriptTag({ content: AXE });
+  await page.evaluate(AXE); // not a script tag: the page policy (CSP) refuses inline scripts
   const r = await page.evaluate(async () => (await axe.run(document, { resultTypes: ["violations"] })).violations
-    .filter(v => v.impact === "serious" || v.impact === "critical").map(v => v.id + ":" + v.nodes.length));
+    .map(v => v.id + "(" + v.impact + "):" + v.nodes.length + " " + v.nodes[0].target.join(" ")));
   ok(r.length === 0, `axe ${label}: ${r.join(", ")}`);
 }
 async function toastText(page) { await page.waitForSelector("#status.show"); const t = await page.textContent("#status"); await page.evaluate(() => document.getElementById("status").className = "status"); return t; }
@@ -70,6 +71,32 @@ async function localFlow(page, label) {
   await page.waitForSelector("#liAct table");
   const hist = await page.textContent("#liAct");
   ok(hist.includes("sale") && hist.includes("receive") && hist.includes("LS-000001"), label + " local: movement history");
+  // V9.0: a double click sends one request; reservation, payment, handover and a partial refund with a reason
+  await page.selectOption("#liLines .liLs", "L-S0024");
+  await page.selectOption("#liState", "hold");
+  await page.fill("#liTax", "2.64");
+  await page.evaluate(() => { const f = document.querySelector("#liSale"); f.requestSubmit(); f.requestSubmit(); });
+  t = await toastText(page);
+  ok(/LS-000002 saved\. The units are held until/.test(t), label + " local: reserve " + t);
+  await page.waitForSelector('#liSales tr[data-id="LS-000002"]');
+  ok(!(await page.$('#liSales tr[data-id="LS-000003"]')), label + " local: double click made one sale");
+  ok(/1 promised/.test(await page.textContent('#liItems tr[data-sku="L-S0024"]')), label + " local: unit shown as promised");
+  await page.click('tr[data-id="LS-000002"] [data-sa="pay"]');
+  await page.waitForSelector('tr[data-id="LS-000002"]:has-text("paid, waiting for handover")');
+  await page.click('tr[data-id="LS-000002"] [data-sa="complete"]');
+  await page.waitForSelector('tr[data-id="LS-000002"]:has-text("completed")');
+  await page.click('tr[data-id="LS-000001"] [data-sa="refund"]');
+  await page.fill("#liRf .liRq", "1"); await page.check("#liRf .liRs"); await page.fill("#liRr", "sealed, changed mind");
+  await axe(page, label + " refund form");
+  await page.click('#liRf button[type="submit"]');
+  await page.waitForSelector('tr[data-id="LS-000001"]:has-text("partially_refunded")');
+  await page.click("#liRun");
+  await page.waitForFunction(() => /Refunds \(1\)/.test((document.querySelector("#liRep") || {}).textContent || ""));
+  const rep = await page.textContent("#liRep");
+  ok(rep.includes("All breakdowns agree") && /Collected2\.64/.test(rep), label + " local: report reconciles and shows tax");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#liCsv")]);
+  const csv = fs.readFileSync(await dl.path(), "utf8");
+  ok(/tax_net,2\.64/.test(csv) && /all,true/.test(csv) && /LS-000002/.test(csv), label + " local: CSV has tax entries and reconciliation");
   await axe(page, label + " local after flows");
 }
 
@@ -253,46 +280,89 @@ function startServer() {
   });
 }
 
+function totp(secret, step) {
+  const bits = [...secret.replace(/=+$/, "")].map(c => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2))), msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(step));
+  const h = crypto.createHmac("sha1", key).update(msg).digest(), at = h[19] & 15;
+  return String((h.readUInt32BE(at) & 0x7fffffff) % 1000000).padStart(6, "0");
+}
+
 async function server(browser) {
   const S = await startServer();
   const base = `http://127.0.0.1:${S.port}`;
   try {
-    // raw API checks
+    const post = (p, b, h) => fetch(base + p, { method: "POST", headers: Object.assign({ "Content-Type": "application/json", "X-Ardora-Ops": "1" }, h || {}), body: typeof b === "string" ? b : JSON.stringify(b) });
+    // sign in over the API: key + (for the owner) authenticator code -> cookie + CSRF value
+    let ownerSecret = null;
+    const session = async role => {
+      const cred = { staff_id: role + "-demo", key: S.tokens[role] };
+      let r = await post("/api/session/login", cred), j = await r.json();
+      if (j.status === "mfa_setup") { ownerSecret = j.secret; r = await post("/api/session/login", { ...cred, code: totp(j.secret, Math.floor(Date.now() / 30000)) }); j = await r.json(); }
+      ok(j.status === "signed_in", role + " signs in over the API");
+      const Cookie = r.headers.get("set-cookie").split(";")[0];
+      const me = await (await fetch(base + "/api/whoami", { headers: { Cookie } })).json();
+      return { Cookie, "Content-Type": "application/json", "X-Ardora-Ops": "1", "X-CSRF-Token": me.csrf };
+    };
     const r0 = await fetch(base + "/api/products");
-    ok(r0.status === 401, "no token -> 401");
+    ok(r0.status === 401, "no session -> 401");
     ok((r0.headers.get("x-robots-tag") || "").includes("noindex"), "noindex header");
     ok((r0.headers.get("content-security-policy") || "").includes("frame-ancestors 'none'"), "CSP header");
-    const hdr = (tok, extra) => Object.assign({ Authorization: "Bearer " + tok, "Content-Type": "application/json", "X-Ardora-Ops": "1" }, extra || {});
-    let r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(S.tokens.viewer), body: JSON.stringify({ changes: { unit_cost: "1.00" }, expected_version: 1 }) });
-    ok(r.status === 403, "viewer write -> 403");
-    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: { Authorization: "Bearer " + S.tokens.owner, "Content-Type": "text/plain" }, body: "{}" });
-    ok(r.status === 415, "form-style post refused");
-    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(S.tokens.owner, { Origin: "https://evil.example" }), body: JSON.stringify({ changes: { unit_cost: "1.00" }, expected_version: 1 }) });
-    ok(r.status === 403, "cross-origin post refused");
-    r = await fetch(base + "/api/rules/jan-gift/activate", { method: "POST", headers: hdr(S.tokens.owner), body: "{}" });
-    ok(r.status === 423, "activation 423 for owner");
-    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(S.tokens.owner), body: JSON.stringify({ changes: { source_sku: "X" }, expected_version: 1 }) });
-    ok(r.status === 403 && (await r.json()).error === "immutable_source_sku", "source sku immutable via API");
-    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(S.tokens.owner), body: "not json" });
-    ok(r.status === 400, "bad json 400");
-    r = await fetch(base + "/api/nope", { headers: hdr(S.tokens.owner) });
-    const nj = await r.json();
-    ok(r.status === 404 && !JSON.stringify(nj).includes("Traceback"), "safe 404");
-    r = await fetch(base + "/api/products", { method: "PUT", headers: hdr(S.tokens.owner) });
-    ok(r.status === 405, "PUT 405");
 
-    // two admins in two browser contexts editing the same product
+    // two people in two browser contexts; the owner enrols the second step in the page
     const ctxA = await browser.newContext(), ctxB = await browser.newContext();
     const A = await ctxA.newPage(), B = await ctxB.newPage();
     const errors = [];
-    for (const pg of [A, B]) { pg.on("console", m => { if (m.type() === "error") errors.push(m.text()); }); pg.on("pageerror", e => errors.push(String(e))); }
-    for (const [pg, tok] of [[A, S.tokens.owner], [B, S.tokens.operator]]) {
+    for (const pg of [A, B]) { pg.on("console", m => { if (m.type() === "error") errors.push(m.text()); }); pg.on("pageerror", e => errors.push(String(e.stack))); }
+    for (const [pg, role] of [[A, "owner"], [B, "operator"]]) {
       await pg.goto(base + "/");
-      await pg.fill("#tokenIn", tok);
+      await pg.waitForSelector("#login:not(.hide)");
+      await axe(pg, "login " + role);
+      await pg.fill("#staffIn", role + "-demo");
+      await pg.fill("#tokenIn", role === "owner" ? "wrong-key-wrong-key" : S.tokens[role]);
       await pg.click("#loginForm button");
+      if (role === "owner") {
+        await pg.waitForFunction(() => /sign-in failed/.test(document.querySelector("#loginErr").textContent));
+        await pg.fill("#tokenIn", S.tokens.owner);
+        await pg.click("#loginForm button");
+        await pg.waitForSelector("#mfaSecret");
+        ownerSecret = await pg.textContent("#mfaSecret");
+        await axe(pg, "second step setup");
+        await pg.fill("#codeIn", totp(ownerSecret, Math.floor(Date.now() / 30000)));
+        await pg.click("#loginForm button");
+        await pg.waitForSelector("#recOk");
+        ok((await pg.textContent("#recBox pre")).trim().split("\n").length === 8, "eight recovery codes shown once");
+        await axe(pg, "recovery codes");
+        await pg.click("#recOk");
+      }
       await pg.waitForSelector("#nav button");
+      ok(!(await pg.evaluate(() => document.cookie + JSON.stringify(sessionStorage) + JSON.stringify(localStorage))).includes("ses_"), role + ": page scripts can't read the session");
       await nav(pg, "catalog");
     }
+    const hOwner = { Cookie: (await ctxA.cookies()).map(c => c.name + "=" + c.value)[0], "Content-Type": "application/json", "X-Ardora-Ops": "1" };
+    hOwner["X-CSRF-Token"] = (await (await fetch(base + "/api/whoami", { headers: hOwner })).json()).csrf;
+    const hOp = await session("operator"), hView = await session("viewer");
+    const hdr = (who, extra) => Object.assign({}, who, extra || {});
+    let r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(hView), body: JSON.stringify({ changes: { unit_cost: "1.00" }, expected_version: 1 }) });
+    ok(r.status === 403, "viewer write -> 403");
+    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(hOwner, { "Content-Type": "text/plain" }), body: "{}" });
+    ok(r.status === 415, "form-style post refused");
+    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(hOwner, { Origin: "https://evil.example" }), body: JSON.stringify({ changes: { unit_cost: "1.00" }, expected_version: 1 }) });
+    ok(r.status === 403, "cross-origin post refused");
+    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(hOwner, { "X-CSRF-Token": "" }), body: "{}" });
+    ok(r.status === 403 && (await r.json()).error === "bad_csrf_token", "missing CSRF value refused");
+    r = await fetch(base + "/api/rules/jan-gift/activate", { method: "POST", headers: hdr(hOwner), body: "{}" });
+    ok(r.status === 423, "activation 423 for owner");
+    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(hOwner), body: JSON.stringify({ changes: { source_sku: "X" }, expected_version: 1 }) });
+    ok(r.status === 403 && (await r.json()).error === "immutable_source_sku", "source sku immutable via API");
+    r = await fetch(base + "/api/products/S0102", { method: "POST", headers: hdr(hOwner), body: "not json" });
+    ok(r.status === 400, "bad json 400");
+    r = await fetch(base + "/api/nope", { headers: hdr(hOwner) });
+    const nj = await r.json();
+    ok(r.status === 404 && !JSON.stringify(nj).includes("Traceback"), "safe 404");
+    r = await fetch(base + "/api/products", { method: "PUT", headers: hdr(hOwner) });
+    ok(r.status === 405, "PUT 405");
+
+    // both edit the same product
     ok((await A.textContent("#modeTag")).includes("Local server"), "server mode tag");
     await A.fill('tr[data-sku="A5848"] input[data-f="price_draft"]', "35");
     await A.click('tr[data-sku="A5848"] [data-save]');
@@ -323,24 +393,37 @@ async function server(browser) {
     await localFlow(A, "server");
     await nav(B, "local"); await B.waitForSelector("#liItems");
     ok(await B.isDisabled('#liItems tr[data-sku="L-A5857"] [data-act="correct"]'), "server operator cannot correct counts");
-    r = await fetch(base + "/api/local/sales/LS-000001/refund", { method: "POST", headers: hdr(S.tokens.operator), body: JSON.stringify({ expected_version: 1, restock: true, reason: "unopened" }) });
+    r = await fetch(base + "/api/local/sales/LS-000001/refund", { method: "POST", headers: hdr(hOp), body: JSON.stringify({ expected_version: 1, restock: true, reason: "unopened", request_id: "js-refund-001" }) });
     ok(r.status === 403, "server operator refund -> 403");
-    r = await fetch(base + "/api/local/items/L-A5857/adjust", { method: "POST", headers: hdr(S.tokens.viewer), body: JSON.stringify({ kind: "receive", qty: 1, expected_version: 1 }) });
+    r = await fetch(base + "/api/local/items/L-A5857/adjust", { method: "POST", headers: hdr(hView), body: JSON.stringify({ kind: "receive", qty: 1, expected_version: 1, request_id: "js-receive-001" }) });
     ok(r.status === 403, "server viewer receive -> 403");
-    r = await fetch(base + "/api/local/items", { method: "POST", headers: hdr(S.tokens.owner), body: JSON.stringify({ sku: "S0102", name: "x", unit_cost: "1", price: "2" }) });
+    r = await fetch(base + "/api/local/items", { method: "POST", headers: hdr(hOwner), body: JSON.stringify({ sku: "S0102", name: "x", unit_cost: "1", price: "2", request_id: "js-item-00001" }) });
     ok(r.status === 422 && (await r.json()).error === "selfnamed_sku_refused", "server Selfnamed SKU -> 422");
-    r = await fetch(base + "/api/local/check", { headers: hdr(S.tokens.viewer) });
+    r = await fetch(base + "/api/local/check", { headers: hdr(hView) });
     ok(r.status === 200 && (await r.json()).separate === true, "server separation check");
-    r = await fetch(base + "/api/products", { headers: hdr(S.tokens.owner) });
+    r = await fetch(base + "/api/products", { headers: hdr(hOwner) });
     ok(!(await r.json()).some(p => /^L-/.test(p.sku)), "Selfnamed catalog has no local SKUs");
     // report + snapshot: no personal refs
-    r = await fetch(base + "/api/snapshot", { headers: hdr(S.tokens.owner) });
+    r = await fetch(base + "/api/snapshot", { headers: hdr(hOwner) });
     const snap = await r.text();
     ok(r.status === 200 && !snap.includes("CUST-DEMO") && !snap.includes("ORD-DEMO"), "snapshot without personal refs");
-    r = await fetch(base + "/api/audit", { headers: hdr(S.tokens.owner) });
+    r = await fetch(base + "/api/audit", { headers: hdr(hOwner) });
     const au = await r.json();
     ok(au.some(a => a.action === "product.update" && !a.allowed) && au.some(a => a.action === "rule.activate" && !a.allowed), "server audit has refusals");
-    ok(errors.filter(e => !/40[13] |status of 40[1349]|409|423|422/.test(e)).length === 0, "no unexpected console errors (server): " + errors.join(" | "));
+    ok(errors.filter(e => !/40[13] |status of 40[1349]|409|423|422/.test(e)).length === 0, "no unexpected console errors (server): " + errors.filter(e => !/status of 4(0[1349]|2[23])/.test(e)).join(" | "));
+    // V9.0 staff page: the owner signs the operator out; the open page returns to sign-in
+    await nav(A, "security"); await A.waitForSelector("#secTable"); await axe(A, "server security");
+    await A.screenshot({ path: path.join(OUT, "security-desktop.png"), fullPage: true });
+    await A.click('tr[data-id="operator-demo"] [data-sec="end_sessions"]'); await A.click('tr[data-id="operator-demo"] [data-sec="end_sessions"]');
+    await A.waitForFunction(() => /Done for operator-demo/.test(document.querySelector("#status").textContent)).catch(() => 0);
+    const t = await toastText(A); ok(/Done for operator-demo/.test(t), "owner ends the operator's sessions: " + t);
+    await B.click('#nav button[data-go="local"]');
+    await B.waitForSelector("#login:not(.hide)");
+    ok(/session ended/.test(await B.textContent("#loginErr")), "operator page asks for sign-in again");
+    await A.click("#outBtn"); await A.waitForSelector("#login:not(.hide)");
+    await A.reload(); await A.waitForSelector("#login:not(.hide)");
+    ok(await A.isHidden("#app"), "signed out stays signed out after reload");
+    ok(errors.filter(e => /Content Security Policy|pageerror|TypeError|ReferenceError/.test(e)).length === 0, "no CSP or script errors (server): " + errors.filter(e => /Content Security|TypeError|ReferenceError/.test(e)).join(" ; ").slice(0,600));
     await ctxA.close(); await ctxB.close();
   } finally {
     S.p.kill(); try { fs.unlinkSync(S.file); } catch (e) {}

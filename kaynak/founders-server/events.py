@@ -15,7 +15,8 @@ the router uses the transactional-outbox / reconciliation pattern instead:
     duplicate, only a retry);
   * reconcile() compares Founders orders with Member Club orders and reports differences for the owner (report only).
 Order of modules: Founders (membership, discount/eligibility facts) -> legacy rewards/milestones/collection -> Member
-Club ledger. Privacy topics go to privacy.PrivacyRouter. Topics without a module are dead-lettered by the inbox.
+Club ledger -> V9.0 Local Inventory (orders with L- lines). Privacy topics go to privacy.PrivacyRouter. Topics without a
+module are dead-lettered by the inbox.
 """
 from migrations import connect
 
@@ -23,8 +24,8 @@ ORDER_TOPICS = ("orders/paid", "orders/cancelled", "refunds/create", "orders/upd
 
 
 class EventRouter:
-    def __init__(self, inbox, club, founders=None, sync=None, privacy=None):
-        self.q, self.club, self.f, self.sync, self.privacy = inbox, club, founders, sync, privacy
+    def __init__(self, inbox, club=None, founders=None, sync=None, privacy=None, local=None):
+        self.q, self.club, self.f, self.sync, self.privacy, self.local = inbox, club, founders, sync, privacy, local
 
     def _once(self, name, fn):
         def run(data, wid):
@@ -47,10 +48,15 @@ class EventRouter:
         if self.sync is not None:
             for t in ORDER_TOPICS:
                 h[t].append(self._once("legacy_sync", lambda d, w, _t=t: self.sync._process(_t, d, {})))
-        h["orders/paid"].append(self._once("club", lambda d, w: self.club.order_paid(d, w)))
-        h["orders/cancelled"].append(self._once("club", lambda d, w: self.club.order_cancelled(d, w)))
-        h["refunds/create"].append(self._once("club", lambda d, w: self.club.refund_created(d, w)))
-        h["orders/updated"].append(self._once("club", lambda d, w: self.club.order_updated(d, w)))
+        if self.club is not None:
+            h["orders/paid"].append(self._once("club", lambda d, w: self.club.order_paid(d, w)))
+            h["orders/cancelled"].append(self._once("club", lambda d, w: self.club.order_cancelled(d, w)))
+            h["refunds/create"].append(self._once("club", lambda d, w: self.club.refund_created(d, w)))
+            h["orders/updated"].append(self._once("club", lambda d, w: self.club.order_updated(d, w)))
+        if self.local is not None:     # V9.0 local stock, last: a refusal here never undoes the modules before it
+            h["orders/paid"].append(self._once("local", lambda d, w: self.local.ingest_shopify_order(d, w)))
+            h["orders/cancelled"].append(self._once("local", lambda d, w: self.local.shopify_order_changed(d, w)))
+            h["refunds/create"].append(self._once("local", lambda d, w: self.local.shopify_order_changed(d, w)))
         if self.privacy is not None:
             for t, fns in self.privacy.handlers().items():
                 h[t] = [self._once("privacy", fns[0])]
@@ -58,7 +64,7 @@ class EventRouter:
 
     def reconcile(self):
         """Report-only: orders Founders saw as paid that the Member Club does not know, and the reverse."""
-        if self.f is None:
+        if self.f is None or self.club is None:
             return {"founders_only": [], "club_only": []}
         fdb, cdb = self.f._connect(), connect(self.club.path)
         try:
